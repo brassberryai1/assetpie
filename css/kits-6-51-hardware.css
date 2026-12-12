@@ -97,44 +97,44 @@ html[data-theme="hwbronze"], html[data-theme="hwbronzemixed"] {
 }
 
 /* ================= Shared Hardware Matte + LED Chrome (5 ids only) ================= */
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) {
   --loss-lt: color-mix(in srgb, var(--loss) 62%, #fff 38%);
   --gain-lt: color-mix(in srgb, var(--gain) 62%, #fff 38%);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) body {
   background: radial-gradient(circle at 50% 0%, var(--chassis-hi) 0%, var(--bg) 48%, var(--chassis-lo) 100%);
   color: var(--text);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .topbar {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .topbar {
   background: var(--bg); border-bottom: 1px solid rgba(0, 0, 0, .5);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .08); backdrop-filter: none; -webkit-backdrop-filter: none;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .drawer,
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .sheet-box {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .drawer,
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .sheet-box {
   background: linear-gradient(180deg, var(--chassis-hi) 0%, var(--chassis-lo) 100%);
   border: 0; box-shadow: var(--shadow); backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 
 /* Machined Hardware Cards + Recessed Wells */
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .card {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .card {
   background: linear-gradient(180deg, var(--chassis-hi) 0%, var(--chassis-lo) 100%);
   border-radius: var(--radius); border: 0; box-shadow: var(--shadow);
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .hero .grid3 div,
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .nw-split > div {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .hero .grid3 div,
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .nw-split > div {
   background: var(--well); border-radius: 14px;
   box-shadow: var(--well-in); border-bottom: 1px solid rgba(0, 0, 0, .52);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .di-tile {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .di-tile {
   background: linear-gradient(180deg, var(--cap-top) 0%, var(--cap-bot) 100%);
   color: var(--text); border-radius: 16px; border: 0; box-shadow: var(--cap-sh);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .di-tile em { color: var(--led); }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .di-tile.dn em { color: var(--loss); }
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .di-tile em { color: var(--led); }
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .di-tile.dn em { color: var(--loss); }
 
 /* ================= Big Carved Rotary Dial Knob (161123.jpg CUSTOM button) ================= */
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body.layout-dial .dial-disc {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) body.layout-dial .dial-disc {
   background: linear-gradient(180deg, var(--cap-top) 0%, var(--cap-bot) 100%);
   color: var(--text); padding: 0; grid-template-columns: minmax(0, 100%); justify-items: center;
   box-shadow:
@@ -143,104 +143,104 @@ html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwt
     0 0 0 12px var(--well),
     0 1px 0 13px rgba(255, 255, 255, .12);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body.layout-dial .dial-disc::after {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) body.layout-dial .dial-disc::after {
   content: ""; display: block; position: absolute; left: 50%; bottom: 13%;
   width: 20px; height: 4.5px; border-radius: 999px; transform: translateX(-50%);
   background: var(--led); z-index: 3; pointer-events: none; animation: none;
   box-shadow: 0 0 8px var(--led-glow), 0 0 18px var(--led-halo);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dring {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dring {
   position: absolute; inset: -10px; width: calc(100% + 20px); height: calc(100% + 20px);
   z-index: 2; pointer-events: none; transform: rotate(-90deg); overflow: visible;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dring .dring-track {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dring .dring-track {
   fill: none; stroke: var(--well); stroke-width: 5;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dring .dring-arc {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dring .dring-arc {
   fill: none; stroke: var(--led); stroke-width: 4.5; stroke-linecap: round;
   filter: drop-shadow(0 0 5px var(--led-glow));
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body.layout-dial .dial-disc .dd-nifty { width: 68%; }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body.layout-dial .dial-disc .dn-price {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) body.layout-dial .dial-disc .dd-nifty { width: 68%; }
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) body.layout-dial .dial-disc .dn-price {
   color: var(--text); font-size: clamp(18px, 5.4vw, 23px); text-shadow: 0 2px 5px rgba(0, 0, 0, .62);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body.layout-dial .dial-disc .dn-lbl {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) body.layout-dial .dial-disc .dn-lbl {
   color: var(--led); font-size: 9px; letter-spacing: 1px;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body.layout-dial .dial-disc .dd-chart {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) body.layout-dial .dial-disc .dd-chart {
   color: var(--led); inset: 14% 18% auto 18%; height: 12%; opacity: .78;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body.layout-dial .dial-hero.up .dial-disc :is(.dn-chg, .dd-pct, .dd-big) { color: var(--gain-lt); }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body.layout-dial .dial-hero.down .dial-disc :is(.dn-chg, .dd-pct, .dd-big) { color: var(--loss-lt); }
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) body.layout-dial .dial-hero.up .dial-disc :is(.dn-chg, .dd-pct, .dd-big) { color: var(--gain-lt); }
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) body.layout-dial .dial-hero.down .dial-disc :is(.dn-chg, .dd-pct, .dd-big) { color: var(--loss-lt); }
 
 /* ================= 5 Machined Hardware Orbs with Glowing LED Slits ================= */
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dial-orb {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dial-orb {
   position: relative; border-radius: 16px; width: 58px; height: 58px; padding-bottom: 6px;
   background: linear-gradient(180deg, var(--cap-top) 0%, var(--cap-bot) 100%);
   box-shadow: var(--cap-sh), 0 0 0 3px var(--well); color: var(--muted);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dial-orb::after {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dial-orb::after {
   content: ""; position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
   width: 14px; height: 3.5px; border-radius: 999px; background: var(--led-off);
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, .55);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dial-orb.on,
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dial-orb:active {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dial-orb.on,
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dial-orb:active {
   background: linear-gradient(180deg, var(--well-mid) 0%, var(--cap-bot) 100%);
   box-shadow: var(--nf-in), 0 0 0 3px var(--well); color: #fff; transform: none;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dial-orb.on::after {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dial-orb.on::after {
   background: var(--led); box-shadow: 0 0 7px var(--led-glow), 0 0 14px var(--led-halo);
 }
 
 /* Machined Buttons, Expand & FAB */
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dd-expand,
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .fab {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dd-expand,
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .fab {
   background: linear-gradient(180deg, var(--cap-top) 0%, var(--cap-bot) 100%);
   box-shadow: var(--cap-sh), 0 0 0 3px var(--well); color: var(--led); border: 0;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .sw3d {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .sw3d {
   background: var(--well); box-shadow: var(--well-in); border: 0;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .sw3d .sw3d-knob {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .sw3d .sw3d-knob {
   background: linear-gradient(180deg, var(--cap-top) 0%, var(--cap-bot) 100%); box-shadow: var(--cap-sh);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .sw3d.on .sw3d-knob b {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .sw3d.on .sw3d-knob b {
   background: var(--led); box-shadow: 0 0 8px var(--led-glow), 0 0 16px var(--led-halo);
 }
 
 /* Big Dial Detail Sheet */
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dds-disc {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dds-disc {
   background: var(--well); box-shadow: var(--well-in);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dds-face {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .dds-face {
   inset: 12%; background: linear-gradient(180deg, var(--cap-top) 0%, var(--cap-bot) 100%);
   box-shadow: 0 10px 20px rgba(0, 0, 0, .8), inset 0 1.5px 1.5px rgba(255, 255, 255, .22);
 }
 
 /* ================= Machined Bottom Dock with Active LED Slits ================= */
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .bottom-nav {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .bottom-nav {
   background: var(--well); border: 0; border-radius: 22px; padding: 6px;
   box-shadow: var(--well-in); backdrop-filter: none; -webkit-backdrop-filter: none;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .bottom-nav button {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .bottom-nav button {
   position: relative; border-radius: 15px; padding-bottom: 9px;
   background: linear-gradient(180deg, var(--cap-top) 0%, var(--cap-bot) 100%);
   box-shadow: 0 4px 8px rgba(0, 0, 0, .70), inset 0 1px 1px rgba(255, 255, 255, .18);
   color: var(--muted);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .bottom-nav button::after {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .bottom-nav button::after {
   content: ""; position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%);
   width: 14px; height: 3px; border-radius: 999px; background: var(--led-off);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .bottom-nav button.on {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .bottom-nav button.on {
   background: linear-gradient(180deg, var(--well-mid) 0%, var(--cap-bot) 100%);
   box-shadow: var(--nf-in); color: #fff;
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .bottom-nav button.on::after {
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .bottom-nav button.on::after {
   background: var(--led); box-shadow: 0 0 7px var(--led-glow), 0 0 14px var(--led-halo);
 }
-html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .hero .pstat.warn { color: var(--well); }
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"], [data-theme="hwnavygold"], [data-theme="hwemeraldgold"], [data-theme="hwmidnightneon"], [data-theme="hwmaroongold"], [data-theme="hwnavygoldmixed"], [data-theme="hwemeraldgoldmixed"], [data-theme="hwmidnightneonmixed"], [data-theme="hwmaroongoldmixed"]) .hero .pstat.warn { color: var(--well); }
 
 /* Painted previews on the 5 Hardware LED theme picker cards */
 .thp-hwgunmetal .thp-m { background: #3A3B3F; } .thp-hwgunmetal .h { background: #1D1E22; height: 18px; } .thp-hwgunmetal .c { background: #4A4C52; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 12px rgba(0,0,0,.65); } .thp-hwgunmetal .l1, .thp-hwgunmetal .l2 { background: #FFE600; opacity: .85; border-radius: 6px; } .thp-hwgunmetal .s { background: #FFE600; box-shadow: 0 0 8px rgba(255,230,0,.85); border-radius: 999px; }
@@ -781,3 +781,83 @@ body.layout-led .led-face-val { white-space: nowrap; }
   body.layout-led .led-face-pct { font-size: 7.4cqw; }
   body.layout-led .led-dash { width: 12cqw; height: 3cqw; margin-top: 4cqw; }
 }
+
+/* ---------------- 7.05: Navy Gold LED (his 3D theme mockups, 13 Dec) ---------------- */
+html[data-theme="hwnavygold"], html[data-theme="hwnavygoldmixed"] {
+  --bg: #1E2A4A; --chassis-hi: #283760; --chassis-lo: #16203A;
+  --well: #0D1428; --well-mid: #131C34;
+  --card: #1C2846; --card2: #2E3D66; --line: #0E1528;
+  --cap-top: #34446E; --cap-bot: #222F52;
+  --text: #EEF2FA; --muted: #AEB8D0;
+  --accent: #F5C542; --accent2: #FFF1CC; --led: #F5C542;
+  --led-glow: rgba(245, 197, 66, .90); --led-halo: rgba(230, 170, 40, .42); --led-off: #6E7894;
+  --gain: #5CE6A0; --loss: #FF7B7B; --warn: #F5C542;
+  --radius: 18px; --nf-btnr: 999px;
+  --shadow: 0 12px 24px rgba(0, 0, 0, .62), inset 0 1px 1px rgba(255, 255, 255, .14);
+  --well-in: inset 0 4px 10px rgba(0, 0, 0, .88), 0 1px 0 rgba(255, 255, 255, .12);
+  --cap-sh: 0 6px 12px rgba(0, 0, 0, .76), inset 0 1.5px 1px rgba(255, 255, 255, .22);
+  --nf-in: inset 0 3px 8px rgba(0, 0, 0, .86), 0 1px 0 rgba(255, 255, 255, .10);
+  --mh-t1: #F5C542; --mh-t2: #16203A;
+}
+.thp-hwnavygold .thp-m { background: #1E2A4A; } .thp-hwnavygold .h { background: #0D1428; height: 18px; } .thp-hwnavygold .c { background: #2E3D66; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 12px rgba(0,0,0,.65); } .thp-hwnavygold .l1, .thp-hwnavygold .l2 { background: #F5C542; opacity: .85; border-radius: 6px; } .thp-hwnavygold .s { background: #F5C542; box-shadow: 0 0 8px rgba(245, 197, 66,.85); border-radius: 999px; }
+.thp-hwnavygoldmixed .thp-m { background: #1E2A4A; } .thp-hwnavygoldmixed .h { background: #0D1428; height: 18px; } .thp-hwnavygoldmixed .c { background: #2E3D66; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 12px rgba(0,0,0,.65); } .thp-hwnavygoldmixed .l1, .thp-hwnavygoldmixed .l2 { background: #F5C542; opacity: .85; border-radius: 6px; } .thp-hwnavygoldmixed .s { background: #F5C542; box-shadow: 0 0 8px rgba(245, 197, 66,.85); border-radius: 999px; }
+
+/* ---------------- 7.05: Emerald Gold LED (his 3D theme mockups, 13 Dec) ---------------- */
+html[data-theme="hwemeraldgold"], html[data-theme="hwemeraldgoldmixed"] {
+  --bg: #163A30; --chassis-hi: #1E4A3E; --chassis-lo: #0F2B23;
+  --well: #081B16; --well-mid: #0D231D;
+  --card: #153529; --card2: #24503F; --line: #0A1D17;
+  --cap-top: #2A5A48; --cap-bot: #1A3F33;
+  --text: #EAF7F1; --muted: #A6C7B9;
+  --accent: #E8B84A; --accent2: #FFF0D0; --led: #E8B84A;
+  --led-glow: rgba(232, 184, 74, .90); --led-halo: rgba(214, 160, 40, .42); --led-off: #6A8479;
+  --gain: #6EF0A8; --loss: #FF8577; --warn: #E8B84A;
+  --radius: 18px; --nf-btnr: 999px;
+  --shadow: 0 12px 24px rgba(0, 0, 0, .62), inset 0 1px 1px rgba(255, 255, 255, .14);
+  --well-in: inset 0 4px 10px rgba(0, 0, 0, .88), 0 1px 0 rgba(255, 255, 255, .12);
+  --cap-sh: 0 6px 12px rgba(0, 0, 0, .76), inset 0 1.5px 1px rgba(255, 255, 255, .22);
+  --nf-in: inset 0 3px 8px rgba(0, 0, 0, .86), 0 1px 0 rgba(255, 255, 255, .10);
+  --mh-t1: #E8B84A; --mh-t2: #0F2B23;
+}
+.thp-hwemeraldgold .thp-m { background: #163A30; } .thp-hwemeraldgold .h { background: #081B16; height: 18px; } .thp-hwemeraldgold .c { background: #24503F; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 12px rgba(0,0,0,.65); } .thp-hwemeraldgold .l1, .thp-hwemeraldgold .l2 { background: #E8B84A; opacity: .85; border-radius: 6px; } .thp-hwemeraldgold .s { background: #E8B84A; box-shadow: 0 0 8px rgba(232, 184, 74,.85); border-radius: 999px; }
+.thp-hwemeraldgoldmixed .thp-m { background: #163A30; } .thp-hwemeraldgoldmixed .h { background: #081B16; height: 18px; } .thp-hwemeraldgoldmixed .c { background: #24503F; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 12px rgba(0,0,0,.65); } .thp-hwemeraldgoldmixed .l1, .thp-hwemeraldgoldmixed .l2 { background: #E8B84A; opacity: .85; border-radius: 6px; } .thp-hwemeraldgoldmixed .s { background: #E8B84A; box-shadow: 0 0 8px rgba(232, 184, 74,.85); border-radius: 999px; }
+
+/* ---------------- 7.05: Midnight Neon LED (his 3D theme mockups, 13 Dec) ---------------- */
+html[data-theme="hwmidnightneon"], html[data-theme="hwmidnightneonmixed"] {
+  --bg: #161A2E; --chassis-hi: #1F2440; --chassis-lo: #0E1122;
+  --well: #080A16; --well-mid: #0C0F1E;
+  --card: #151A30; --card2: #262C4A; --line: #090B17;
+  --cap-top: #2C3354; --cap-bot: #1B203A;
+  --text: #EEF0FF; --muted: #A9AFD0;
+  --accent: #22F0D0; --accent2: #FFD6F0; --led: #22F0D0;
+  --led-glow: rgba(34, 240, 208, .90); --led-halo: rgba(255, 60, 170, .42); --led-off: #666C8C;
+  --gain: #3CF5C0; --loss: #FF4FA3; --warn: #22F0D0;
+  --radius: 18px; --nf-btnr: 999px;
+  --shadow: 0 12px 24px rgba(0, 0, 0, .62), inset 0 1px 1px rgba(255, 255, 255, .14);
+  --well-in: inset 0 4px 10px rgba(0, 0, 0, .88), 0 1px 0 rgba(255, 255, 255, .12);
+  --cap-sh: 0 6px 12px rgba(0, 0, 0, .76), inset 0 1.5px 1px rgba(255, 255, 255, .22);
+  --nf-in: inset 0 3px 8px rgba(0, 0, 0, .86), 0 1px 0 rgba(255, 255, 255, .10);
+  --mh-t1: #22F0D0; --mh-t2: #0E1122;
+}
+.thp-hwmidnightneon .thp-m { background: #161A2E; } .thp-hwmidnightneon .h { background: #080A16; height: 18px; } .thp-hwmidnightneon .c { background: #262C4A; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 12px rgba(0,0,0,.65); } .thp-hwmidnightneon .l1, .thp-hwmidnightneon .l2 { background: #22F0D0; opacity: .85; border-radius: 6px; } .thp-hwmidnightneon .s { background: #22F0D0; box-shadow: 0 0 8px rgba(34, 240, 208,.85); border-radius: 999px; }
+.thp-hwmidnightneonmixed .thp-m { background: #161A2E; } .thp-hwmidnightneonmixed .h { background: #080A16; height: 18px; } .thp-hwmidnightneonmixed .c { background: #262C4A; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 12px rgba(0,0,0,.65); } .thp-hwmidnightneonmixed .l1, .thp-hwmidnightneonmixed .l2 { background: #22F0D0; opacity: .85; border-radius: 6px; } .thp-hwmidnightneonmixed .s { background: #22F0D0; box-shadow: 0 0 8px rgba(34, 240, 208,.85); border-radius: 999px; }
+
+/* ---------------- 7.05: Maroon Gold LED (his 3D theme mockups, 13 Dec) ---------------- */
+html[data-theme="hwmaroongold"], html[data-theme="hwmaroongoldmixed"] {
+  --bg: #3A1820; --chassis-hi: #4A2029; --chassis-lo: #2A1016;
+  --well: #1A080C; --well-mid: #220B11;
+  --card: #331419; --card2: #4E232C; --line: #1B090D;
+  --cap-top: #57303A; --cap-bot: #3D1A22;
+  --text: #FAEEF0; --muted: #CDB0B6;
+  --accent: #F0C060; --accent2: #FFF0D4; --led: #F0C060;
+  --led-glow: rgba(240, 192, 96, .90); --led-halo: rgba(220, 160, 50, .42); --led-off: #85666C;
+  --gain: #7CE8A6; --loss: #FF8A8A; --warn: #F0C060;
+  --radius: 18px; --nf-btnr: 999px;
+  --shadow: 0 12px 24px rgba(0, 0, 0, .62), inset 0 1px 1px rgba(255, 255, 255, .14);
+  --well-in: inset 0 4px 10px rgba(0, 0, 0, .88), 0 1px 0 rgba(255, 255, 255, .12);
+  --cap-sh: 0 6px 12px rgba(0, 0, 0, .76), inset 0 1.5px 1px rgba(255, 255, 255, .22);
+  --nf-in: inset 0 3px 8px rgba(0, 0, 0, .86), 0 1px 0 rgba(255, 255, 255, .10);
+  --mh-t1: #F0C060; --mh-t2: #2A1016;
+}
+.thp-hwmaroongold .thp-m { background: #3A1820; } .thp-hwmaroongold .h { background: #1A080C; height: 18px; } .thp-hwmaroongold .c { background: #4E232C; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 12px rgba(0,0,0,.65); } .thp-hwmaroongold .l1, .thp-hwmaroongold .l2 { background: #F0C060; opacity: .85; border-radius: 6px; } .thp-hwmaroongold .s { background: #F0C060; box-shadow: 0 0 8px rgba(240, 192, 96,.85); border-radius: 999px; }
+.thp-hwmaroongoldmixed .thp-m { background: #3A1820; } .thp-hwmaroongoldmixed .h { background: #1A080C; height: 18px; } .thp-hwmaroongoldmixed .c { background: #4E232C; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 12px rgba(0,0,0,.65); } .thp-hwmaroongoldmixed .l1, .thp-hwmaroongoldmixed .l2 { background: #F0C060; opacity: .85; border-radius: 6px; } .thp-hwmaroongoldmixed .s { background: #F0C060; box-shadow: 0 0 8px rgba(240, 192, 96,.85); border-radius: 999px; }

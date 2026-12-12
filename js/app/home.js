@@ -1116,7 +1116,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && $(
 // month of daily closes for 1W, and the mfapi NAV history per fund. It is fetched only while this layout is on screen,
 // never blocks first paint, and a holding with no series for a window shows a dash for that window instead of another
 // window's number. The coverage line says how much of the value the figure covers.
-var LED_PALETTES = [['hwgunmetal', 'Gunmetal Amber', '#FFE600'], ['hwcarboncyan', 'Carbon Cyan', '#00E5FF'], ['hwtitanium', 'Titanium Emerald', '#2BFF88'], ['hwobsidian', 'Obsidian Crimson', '#FF3B5C'], ['hwbronze', 'Bronze Warm Gold', '#FFB830']];
+var LED_PALETTES = [['hwgunmetal', 'Gunmetal Amber', '#FFE600'], ['hwcarboncyan', 'Carbon Cyan', '#00E5FF'], ['hwtitanium', 'Titanium Emerald', '#2BFF88'], ['hwobsidian', 'Obsidian Crimson', '#FF3B5C'], ['hwbronze', 'Bronze Warm Gold', '#FFB830'], ['hwnavygold', 'Navy Gold', '#F5C542'], ['hwemeraldgold', 'Emerald Gold', '#E8B84A'], ['hwmidnightneon', 'Midnight Neon', '#22F0D0'], ['hwmaroongold', 'Maroon Gold', '#F0C060']];
 function ledPaletteId(base) { return base + (/mixed$/.test(String((S.settings && S.settings.theme) || '')) ? 'mixed' : ''); }
 // 6.74: the full ladder he asked for - 1D, 1W, 1M, 3M, 6M, 1Y, 3Y, ALL. Index 0 is a day ago (the previous close, the
 // app's own day figure) and the last index is today for the newer handle and what he paid for the older one.

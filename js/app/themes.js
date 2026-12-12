@@ -48,6 +48,15 @@ var THEME_KITS = [['auto', 'Default', 'Classic look, light or dark with your pho
   ['hwtitaniummixed', 'Titanium Emerald LED Mixed', 'Hardware matte: titanium chassis, machined caps, emerald LED slits, dial face opens the big dial'],
   ['hwobsidianmixed', 'Obsidian Crimson LED Mixed', 'Hardware matte: obsidian chassis, carved sockets, crimson LED slits, dial face opens the big dial'],
   ['hwbronzemixed', 'Bronze Warm Gold LED Mixed', 'Hardware matte: bronze chassis, warm machined caps, gold LED slits, dial face opens the big dial'],
+  // 7.05: four more LED colours from his 3D mockups (navy, emerald, midnight neon, maroon)
+  ['hwnavygold', 'Navy Gold LED', 'Hardware matte: navy chassis, gold LED slits'],
+  ['hwemeraldgold', 'Emerald Gold LED', 'Hardware matte: emerald chassis, gold LED slits'],
+  ['hwmidnightneon', 'Midnight Neon LED', 'Hardware matte: midnight chassis, teal LED with pink glow'],
+  ['hwmaroongold', 'Maroon Gold LED', 'Hardware matte: maroon chassis, gold LED slits'],
+  ['hwnavygoldmixed', 'Navy Gold LED Mixed', 'Hardware matte: navy chassis, gold LED slits, dial face opens the big dial'],
+  ['hwemeraldgoldmixed', 'Emerald Gold LED Mixed', 'Hardware matte: emerald chassis, gold LED slits, dial face opens the big dial'],
+  ['hwmidnightneonmixed', 'Midnight Neon LED Mixed', 'Hardware matte: midnight chassis, teal LED with pink glow, dial face opens the big dial'],
+  ['hwmaroongoldmixed', 'Maroon Gold LED Mixed', 'Hardware matte: maroon chassis, gold LED slits, dial face opens the big dial'],
   // 6.48: the seven sculpted 3D dials from his own sheet, and the two reverse-colour variants of them
   ['embersolar', 'Ember Solar Dial', 'Sculpted 3D dial: matte charcoal base, raised plates, gold-to-red carved arc'],
   ['kyotomatcha', 'Kyoto Matcha & Lacquer', 'Sculpted 3D dial: deep matcha base, sage-to-lacquer arc, cream ink'],
@@ -72,12 +81,12 @@ function themesPickerHtml() {
   // 6.60: the ten hardware tiles fold into two Theme Plus entries; each one opens the five colours from his source
   // 6.64: the seven sculpted 3D dials fold into a third entry the same way, with a chooser of seven
   const rest = nw.filter(k => { return !/^hw/.test(k[0]) && !isScTheme(k[0]); });
-  return blockHtml('themplus', '✦ Theme Plus', hwPlusGroupHtml(cur), 'Two hardware layouts, five colours each, and the seven sculpted 3D dials. Tap one to choose its colour.') +
+  return blockHtml('themplus', '✦ Theme Plus', hwPlusGroupHtml(cur), 'Two hardware layouts, nine colours each, and the seven sculpted 3D dials. Tap one to choose its colour.') +
     (rest.length ? blockHtml('newthemes', '✨ New themes', grid(rest), rest.length + ' themes from the last rounds') : '') +
     blockHtml('oldthemes', 'Older themes', grid(old), old.length + ' themes, Default first');
 }
 // ================= 6.60: Theme Plus = two hardware layouts x the five colours from his Assets Pie source =================
-var HW_PALETTES = [['hwgunmetal', 'Gunmetal Amber', '#FFE600'], ['hwcarboncyan', 'Carbon Cyan', '#00E5FF'], ['hwtitanium', 'Titanium Emerald', '#2BFF88'], ['hwobsidian', 'Obsidian Crimson', '#FF3B5C'], ['hwbronze', 'Bronze Warm Gold', '#FFB830']];
+var HW_PALETTES = [['hwgunmetal', 'Gunmetal Amber', '#FFE600'], ['hwcarboncyan', 'Carbon Cyan', '#00E5FF'], ['hwtitanium', 'Titanium Emerald', '#2BFF88'], ['hwobsidian', 'Obsidian Crimson', '#FF3B5C'], ['hwbronze', 'Bronze Warm Gold', '#FFB830'], ['hwnavygold', 'Navy Gold', '#F5C542'], ['hwemeraldgold', 'Emerald Gold', '#E8B84A'], ['hwmidnightneon', 'Midnight Neon', '#22F0D0'], ['hwmaroongold', 'Maroon Gold', '#F0C060']];
 function hwGroupOf(id) { if (!/^hw/.test(id || '')) return ''; return /mixed$/.test(id) ? 'mixed' : 'led'; }
 function hwPaletteOf(id) { const g = hwGroupOf(id); if (!g) return null; const base = String(id).replace(/mixed$/, ''); return HW_PALETTES.filter(p => { return p[0] === base; })[0] || null; }
 function hwPlusHtml(cur) {
@@ -87,7 +96,7 @@ function hwPlusHtml(cur) {
     const pal = on ? hwPaletteOf(cur) : null;
     return '<button type="button" class="thp thp-hw' + (on ? ' on' : '') + '" data-tphw="' + kind + '" aria-pressed="' + on + '">' +
       '<span class="hw-slit" style="--hwled:' + (pal ? pal[2] : '#7B7E85') + '"></span>' +
-      '<b>' + label + (on ? ' \u2713' : '') + '</b><small>' + (on ? esc(pal[1]) : 'Five colours to choose from') + '</small></button>';
+      '<b>' + label + (on ? ' \u2713' : '') + '</b><small>' + (on ? esc(pal[1]) : 'Nine colours to choose from') + '</small></button>';
   };
   return '<div class="thp-grid thp-grid-hw">' + entry('led', 'Hardware LED') + entry('mixed', 'Hardware Mixed') + '</div>';
 }
@@ -108,7 +117,7 @@ function openHwPaletteSheet(kind, root) {
   const label = kind === 'mixed' ? 'Hardware Mixed' : 'Hardware LED';
   openSheet('Colour for ' + label, body => {
     const list = HW_PALETTES.map(p => { return [p[0] + (kind === 'mixed' ? 'mixed' : ''), p[1], p[2]]; });
-    body.innerHTML = '<p class="hint">Same layout, five colours. The one in use is marked.</p>' + palRowsHtml(list, S.settings.theme || '', 'hwpal');
+    body.innerHTML = '<p class="hint">Same layout, nine colours. The one in use is marked.</p>' + palRowsHtml(list, S.settings.theme || '', 'hwpal');
     $$('[data-hwpal]', body).forEach(b => {
       b.onclick = () => { setThemeChoice(b.getAttribute('data-hwpal'), root || document); try { closeTop(); } catch (e) { } };
     });

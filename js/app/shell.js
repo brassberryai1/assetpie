@@ -295,7 +295,9 @@ function hideSplash(now, done) {
   try {
     firstRun = !(window.CACHE && CACHE.lastRefresh) && !(typeof S !== 'undefined' && S && S.holdings && S.holdings.length);
   } catch (e) { firstRun = true; }
-  const wait = now ? 0 : Math.max(0, splashHoldMs(firstRun) - (Date.now() - t0));
+  // 7.04: a moving cover gets its full 3.2s on every open (a 0.6s warm open ended before the video showed)
+  const vidLeft = document.querySelector('#splash .splash-video') ? 3200 - (Date.now() - t0) : 0;
+  const wait = now ? 0 : Math.max(0, splashHoldMs(firstRun) - (Date.now() - t0), vidLeft);
   clearTimeout(hideSplash._t);
   hideSplash._t = setTimeout(() => {
     sp.classList.add('out'); updateThemeColor();

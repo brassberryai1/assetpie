@@ -88,6 +88,7 @@
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
 var VERSION = 'b2-web-v7.04';
+VERSION += '-fix1'; // video cover: cached + longer hold
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/kits-6-10.css', 'css/kits-6-24.css', 'css/layout-dial.css', 'css/kits-6-37.css', 'css/kits-6-42.css', 'css/fix-6-42.css', 'css/glass-6-42.css', 'css/touch-6-44.css', 'css/kits-6-45.css', 'css/kits-6-47-sculpted.css', 'css/dial-detail-6-48.css', 'css/fix-7-02.css', 'css/fix-7-03.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/cover-thumb-p1.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/app/calls.js', 'js/app/splashstill.js',
@@ -127,6 +128,29 @@ self.addEventListener('activate', e => {
   }));
 });
 
+function mediaFromCache(req, url) {
+  const key = url.origin + url.pathname;
+  return caches.open('mv-media-v1').then(c => c.match(key).then(hit => {
+    if (hit) return hit;
+    return fetch(key, { cache: 'no-cache' }).then(res => {
+      if (!res || !res.ok || res.status !== 200) return res;
+      return c.put(key, res.clone()).then(() => res, () => res);
+    });
+  })).then(res => {
+    const range = req.headers.get('range');
+    if (!range || !res || res.status !== 200) return res;
+    return res.blob().then(b => {
+      const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+      let start = m[1] ? parseInt(m[1], 10) : 0, end = m[2] ? parseInt(m[2], 10) : b.size - 1;
+      if (!m[1] && m[2]) { start = Math.max(0, b.size - parseInt(m[2], 10)); end = b.size - 1; }
+      end = Math.min(end, b.size - 1);
+      if (start > end || start >= b.size) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + b.size } });
+      return new Response(b.slice(start, end + 1), { status: 206, statusText: 'Partial Content', headers: {
+        'Content-Type': res.headers.get('Content-Type') || 'video/mp4', 'Content-Range': 'bytes ' + start + '-' + end + '/' + b.size,
+        'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+    });
+  });
+}
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -143,8 +167,12 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('mv-ocr-v1').then(c => c.match(req)).then(hit => { return hit || fetch(req); }).catch(() => fetch(req)));
     return;
   }
-  // 7.04: the moving cover (img/*.mp4) streams with range requests, so it is never cached here
-  if (/\.(mp4|webm)$/.test(url.pathname)) return;
+  // 7.04: the moving cover (img/*.mp4) is fetched once, kept whole in its own cache, and range requests are cut
+  // from that copy, so later opens play at once with no download. Any cache error falls back to the network.
+  if (/\.(mp4|webm)$/.test(url.pathname)) {
+    e.respondWith(mediaFromCache(req, url).catch(() => fetch(req)));
+    return;
+  }
   if (req.mode === 'navigate') {
     // app shell for navigations (works offline); falls back to network for unknown pages
     e.respondWith(caches.match('index.html', { cacheName: VERSION, ignoreSearch: true }).then(r => { return r || fetch(req); }));

@@ -1,0 +1,58 @@
+/* 7.03: the Indian side of Live calls is a list of houses, each a tap to its own research page. */
+.cl-houses { padding-bottom: 20px; }
+.cl-house { display: flex; align-items: center; gap: 12px; padding: 13px 4px; border-bottom: 1px solid var(--line);
+  text-decoration: none; color: var(--text); }
+.cl-house:last-child { border-bottom: 0; }
+.cl-house .cl-main { flex: 1 1 auto; min-width: 0; }
+.cl-house .cl-name { font-weight: 700; }
+.cl-house .cl-meta { font-size: 12px; color: var(--muted, #9aa3ad); margin-top: 2px; }
+.cl-house .cl-go { flex: 0 0 auto; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--accent); white-space: nowrap; }
+.cl-house:hover .cl-go, .cl-house:focus-visible .cl-go { background: var(--accent); color: #071019; border-color: var(--accent); }
+.cl-house:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+
+/* 7.03: the sheet that holds the full list of houses, opened from the All houses chip. */
+.cl-pick { display: flex; flex-direction: column; }
+.cl-pick-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%;
+  padding: 12px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; }
+.cl-pick-row:last-child { border-bottom: 0; }
+.cl-pick-row b { font-weight: 700; }
+.cl-pick-row small { color: var(--muted, #9aa3ad); font-size: 12px; white-space: nowrap; }
+.cl-pick-row.on { color: var(--accent); }
+.cl-pick-row.on b::after { content: ' \2713'; }
+.cl-chip-all { font-weight: 700; }
+
+/* 7.03: the India / World switch belongs to the theme instead of sitting on top of it as a solid orange block.
+   It is the same frosted glass the rest of the app uses, with the theme's own accent on the selected side, and it
+   keeps a clear edge in both light and dark modes. */
+.cl-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 1px 2px rgba(0,0,0,.14); }
+.cl-switch .cl-seg { border: 0 !important; background: transparent !important; color: var(--text);
+  opacity: .58; font-weight: 700; padding: 8px 22px; border-radius: 999px; transition: opacity .18s ease, background .18s ease; }
+.cl-switch .cl-seg:hover { opacity: .82; }
+.cl-switch .cl-seg.on { opacity: 1; color: var(--accent);
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.07)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 2px 10px rgba(0,0,0,.20); }
+html:not(.dark) .cl-switch { background: rgba(255,255,255,.62); border-color: rgba(20,18,40,.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 3px rgba(20,18,40,.10); }
+html:not(.dark) .cl-switch .cl-seg { color: #2a2740; }
+html:not(.dark) .cl-switch .cl-seg.on { color: var(--accent);
+  background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.70)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,1), 0 2px 8px rgba(20,18,40,.14); }
+
+/* 7.03: the opening cover is his glass-bars picture, full bleed. It drifts and zooms very slowly (transform and opacity
+   only, so the phone's graphics chip does it and the main thread stays free). js/app/splashstill.js adds .still, which
+   freezes it, on data saver, 2G and a low battery. Reduced motion is already handled in app.css. */
+.splash-cover { object-position: 50% 62%; transform-origin: 50% 60%; animation: splashGlass 9s cubic-bezier(.25,.6,.3,1) both; will-change: transform; }
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  /* wide screens crop the picture rather than stretch it: keep the towers and their antennas, let the sheet run off the bottom */
+  .splash-cover { object-position: 50% 24%; transform-origin: 50% 30%; }
+  /* the name sits on busy traces here, so the floor under it is deeper */
+  .splash::after { height: 52%; background: linear-gradient(180deg, rgba(8,14,32,0) 0%, rgba(8,14,32,.34) 38%, rgba(8,14,32,.72) 66%, rgba(8,14,32,.88) 100%); }
+}
+.splash.still .splash-cover { animation: none; opacity: 1; transform: none; will-change: auto; }
+@keyframes splashGlass { from { opacity: 0; transform: scale(1) translate3d(0, 0, 0); } 10% { opacity: 1; } to { opacity: 1; transform: scale(1.07) translate3d(-1.2%, -.8%, 0); } }
+@media (prefers-reduced-motion: reduce) { .splash-cover { animation: none; opacity: 1; transform: none; } }

@@ -24,11 +24,28 @@ function syncPayload() {
   return (ACC.withDocs && window.Vault ? Vault.exportDocs().then(d => { obj.docs = d; }) : Promise.resolve()).then(() => { return obj; });
 }
 function profileJson() { return JSON.stringify({ app: 'DugarPortfolio', userId: ACC.userId, email: ACC.email, created: ACC.created, appVersion: APP_VERSION, updated: new Date().toISOString() }); }
+// 7.05: Firestore first, Drive as backup. Both hold the same sealed envelope; the newer stamp wins.
+function fsOn() { return !!(window.FStore && FStore.configured()); }
+function cloudFind() {
+  const dr = GDrive.findFile(GCFG.DRIVE_FILE).then(f => { if (f) f.src = 'drive'; return f; });
+  if (!fsOn()) return dr;
+  const fs = FStore.findFile(GCFG.DRIVE_FILE).catch(e => { console.warn('Firestore', e); return null; });
+  return Promise.all([fs, dr.catch(e => { return fs.then(x => { if (x) return null; throw e; }); })]).then(r => {
+    const a = r[0], b = r[1]; if (b) ACC.fileId = b.id;
+    if (!a) return b; if (!b) return a;
+    return (+((a.appProperties || {}).stamp || 0)) >= (+((b.appProperties || {}).stamp || 0)) ? a : b;
+  });
+}
+function cloudDownload(file) { return file.src === 'fs' ? FStore.download(file) : GDrive.download(file.id); }
 function uploadNow(stamp) {
   stamp = stamp || ACC.localStamp || Date.now();
   return syncPayload().then(obj => { return Account.sealState(DEK, ACC.keyring, obj, { stamp: stamp, userId: ACC.userId, appVersion: APP_VERSION, savedAt: obj.savedAt }); })
-    .then(env => { return GDrive.upload(GCFG.DRIVE_FILE, JSON.stringify(env), { stamp: String(stamp), userId: ACC.userId, v: '1' }, ACC.fileId); })
-    .catch(e => { if (ACC.fileId && e.status === 404) { ACC.fileId = ''; return uploadNow(stamp); } throw e; })
+    .then(env => {
+      const txt = JSON.stringify(env), props = { stamp: String(stamp), userId: ACC.userId, v: '1' };
+      const fsP = fsOn() ? FStore.upload(GCFG.DRIVE_FILE, txt, props).catch(e => { console.warn('Firestore', e); return null; }) : Promise.resolve(null);
+      const drP = GDrive.upload(GCFG.DRIVE_FILE, txt, props, ACC.fileId).catch(e => { if (ACC.fileId && e.status === 404) { ACC.fileId = ''; return GDrive.upload(GCFG.DRIVE_FILE, txt, props, ''); } throw e; });
+      return Promise.all([fsP, drP.catch(e => e)]).then(r => { if (r[1] instanceof Error) { if (r[0]) return { id: ACC.fileId }; throw r[1]; } return r[1]; });
+    })
     .then(f => {
       ACC.fileId = f.id || ACC.fileId; ACC.syncedStamp = stamp; ACC.lastSync = Date.now(); acctSave();
       if (ACC.profileId) return;
@@ -49,7 +66,7 @@ function applyRemote(obj, env) {
   return (Array.isArray(obj.docs) && window.Vault ? Vault.importDocs(obj.docs, true).catch(() => { }) : Promise.resolve());
 }
 function downloadRemote(file) {
-  return GDrive.download(file.id).then(t => { const env = JSON.parse(t); return Account.openState(env, DEK).then(obj => { return { obj: obj, env: env }; }); });
+  return cloudDownload(file).then(t => { const env = JSON.parse(t); return Account.openState(env, DEK).then(obj => { return { obj: obj, env: env }; }); });
 }
 // o: { auto, open, restore } — manual calls come from a tap, so Google's window may open
 function syncNow(o) {
@@ -61,9 +78,9 @@ function syncNow(o) {
   syncBusy = true; setSyncMsg('syncing…');
   return getTok.then(() => { const tk = GDrive.token(); return tk && tk.email ? tk : GDrive.userInfo(); }).then(u => {
     if (!Account.sameGoogleEmail(u.email, ACC.email)) { GDrive.signOut(); throw new Error(`Google account ${u.email} is not ${ACC.email} (this account’s Gmail)`); }
-    return GDrive.findFile(GCFG.DRIVE_FILE);
+    return cloudFind();
   }).then(file => {
-    if (file) ACC.fileId = file.id;
+    if (file && file.src === 'drive') ACC.fileId = file.id;
     const remote = file ? +((file.appProperties || {}).stamp || 0) || 1 : 0;
     const act = o.restore ? 'download' : Account.decide(ACC.localStamp, ACC.syncedStamp, remote);
     if (act === 'upload') return uploadNow().then(() => { return 'Saved to Drive'; });

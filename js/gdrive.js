@@ -112,7 +112,7 @@
 
   const GDrive = {
     SCOPES: SCOPES, GMAIL_SEND: GMAIL_SEND, HOSTS: /(^|\.)(accounts\.google\.com|googleapis\.com|gstatic\.com|googleusercontent\.com)$/i,
-    configured: configured, signIn: signIn, signOut: signOut, hasToken: hasToken, token: () => { return tok ? { email: tok.email, exp: tok.exp, scope: tok.scope } : null; },
+    configured: configured, signIn: signIn, signOut: signOut, hasToken: hasToken, accessToken: () => { return tok && tok.exp > Date.now() ? tok.access_token : ''; }, token: () => { return tok ? { email: tok.email, exp: tok.exp, scope: tok.scope } : null; },
     userInfo: userInfo, findFile: findFile, download: download, upload: upload, sendMail: sendMail,
     buildMail: buildMail, multipart: multipart, listUrl: listUrl
   };

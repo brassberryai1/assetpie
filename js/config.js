@@ -9,7 +9,14 @@
   const MARKETPULSE_CONFIG = {
     GOOGLE_CLIENT_ID: '251686329970-ike0ldsa01ad29cnau1lpo8knkd4usab.apps.googleusercontent.com',
     DRIVE_FILE: 'dugar-portfolio.enc',
-    PROFILE_FILE: 'dugar-portfolio-profile.json'
+    PROFILE_FILE: 'dugar-portfolio-profile.json',
+    // 7.05: Firebase web config (public values; access is limited by Firestore rules to each user's own folder)
+    FIREBASE: {
+      apiKey: 'AIzaSyD7FB1ObUT9UzqJqPjP_kC9yc4q7JteUfc',
+      authDomain: 'dugar-portfolio.firebaseapp.com',
+      projectId: 'dugar-portfolio',
+      appId: '1:251686329970:web:760259584d4094c4ac6ceb'
+    }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = MARKETPULSE_CONFIG;
   else root.MARKETPULSE_CONFIG = MARKETPULSE_CONFIG;

@@ -1,0 +1,161 @@
+/* MarketPulse Pro service worker.
+ * App shell + libraries: cache-first (precached on install, versioned).
+ * Everything cross-origin (prices, NAVs, news, relays, and since 2.9.0 accounts.google.com, *.googleapis.com):
+ * not intercepted -> network only, never cached.
+ * 2.10.0: jsPDF + AutoTable + the PDF font are precached so Downloads (PDF / ZIP) work offline.
+ * 2.11.0: js/gsearch.js (global search) added; new bull app icons (same file names).
+ * 2.12.3: rose-gold MarketPulse Pro opening screen, Stock Analysis module and brand refresh.
+ * 2.12.4: side menu scrolling and labels no longer clip on small screens; desktop width preserved.
+ * 2.12.5: Stock Analysis handles unavailable historical P/E without failing chart display.
+ * 2.12.6: mutual fund names wrap up to three lines without overlapping row values.
+ * 2.12.7: six selectable navigation presets, detailed family PDFs, optional charts and Excel exports.
+ * 2.13.0: Settings > Theme (fonts, patterns, card styles, Harbor), laptop sidebar, 8 navigation styles; js/themeopts.js + 7 fonts.
+ * 2.13.1: six more fonts (Roboto, IBM Plex Sans, Plus Jakarta Sans, Source Sans 3, Hindi-capable Mukta and Noto Sans Devanagari); MF PDF folio summary order.
+ * 2.13.2: independent dark menu colour, glass-style reminders and pending DP ID tracking.
+ * 2.13.3: animated startup splash with staged logo reveal, ripples, orbit and market-line entrance.
+ * 2.13.4: family candlestick pattern menu scans latest daily candles and explains bullish, bearish and neutral matches.
+ * 2.13.5: separate fundamental analysis menu for company, valuation, performance, metrics, historical P/E and shareholding fields.
+ * 2.13.6: clicked menu tiles receive a short zoom animation across drawer, grid, bottom and popup navigation.
+ * 2.13.7: Stock Analysis is merged into Fundamental & Stock Analysis as a submenu.
+ * 2.13.8: 5-second startup splash and direct exit with no confirmation or reopen prompt.
+ * 2.13.9: removed the exit-screen fallback; web/PWA exit leaves without an Open-again screen.
+ * 2.13.10: restores confirmation on every exit and adds light, dark and custom menu colours.
+ * 2.13.11: extends the animated startup to 7 seconds, then presents the fingerprint / PIN unlock prompt.
+ * 2.13.12: adds menu icon styling choices (current, theme-coloured or distinct colours).
+ * 2.13.13: puts Stock Analysis, candlestick scans and all fundamental sections under one analysis menu.
+ * 2.13.14: fixes startup theme initialization and avoids candlestick rerendering with no saved stocks.
+ * 2.13.15: calculates MF SIP installment units from historical NAV for the entered amount and date.
+ * 2.13.16: reuses portfolio summaries during each render and avoids redundant post-refresh renders.
+ * 2.13.17: auto-accrues scheduled MF SIP installments, shows renewal FD rates in the renewal chain, and adds a navigation menu-colour toggle.
+ * 2.14.3: after an update, open windows are reloaded once; cache misses revalidate with the server.
+ * 2.14.4: bull & bear cover opening screen; img/cover-bull-bear.webp precached (the .jpg fallback is cached on first use).
+ * 2.14.5: day change guards (previous NAV from mfapi history, Last session label) and matured FDs kept until marked redeemed.
+ * 2.14.6: Sovereign Gold Bonds and bonds as their own asset classes (screens, forms, detection from demat holdings).
+ * 2.14.8: holdings import reads files by content (xlsx / xls / CSV / UTF-16 text), fuzzy headers; title lower on the cover.
+ * 2.14.7: statement import captures purchase date, identifiers and P&L; realised P&L report; responsive full-screen cover.
+ * 2.14.9: start screen: FACTOR 68 lettering as its own image (img/factor68.*), lettering-free portrait cover, landscape cover for wide screens (all .webp precached).
+ * 2.15.0: ISIN & BSE codes filled from BSE search (Settings › ISIN & BSE codes, auto every 6 h).
+ * 2.16.0: js/commodities.js (gold / silver ₹, NCDEX pepper) precached; NCDEX / IBJA pages stay network-only (cross-origin).
+ * 2.17.0: js/mflist.js + data/mf-schemes.json (every AMFI scheme, ~8.9k) precached for instant offline fund search.
+ * 2.19.3: js/herochart.js (Home hero: real Nifty 50 chart + gold ticker); Yahoo chart requests stay network-only (cross-origin).
+ * 2.19.4: js/datacheck.js (Check accounts: duplicate holdings, stray single-word names, Delete name).
+ * 2.19.5: js/foldtree.js (collapsible folder groups in Holdings); Home hero gold cube replaces the ticker strip.
+ * 2.19.6 (brassberry2): own cache prefix b2-web- (fp-web- was shared with the main app); cached charts and source badges are in app.js.
+ * 6.33: js/stocklist.js + data/stock-list.json (the full NSE / BSE equity list, 6054 companies) precached, so search
+ * is instant offline; the list refreshes itself weekly and on a search miss from Upstox's instrument master.
+ * 2.20.0: Signals page; js/barstore.js (daily candles in IndexedDB), js/mfrating.js + data/mf-cats.json (MF star rating).
+ * 3.01 (brassberryeight.github.io): candlestick patterns + weekly bearish screener in Signals; also clears this site's old app cache fp-web-v2.8.2.
+ * 3.02: refreshes this site's shell after removing the stale Downloads badge and clarifying update notes.
+ * 3.03: optional selected-person portfolio value and day change in the market cube.
+ * 3.04: advanced Downloads options: document selection, custom export name and export version label.
+ * 3.05: selective backup/restore, encrypted pre-restore safety copies, weekly/daily local snapshots, and double-confirmed data deletion.
+ * 3.13: js/app.js split into js/app.js + js/app/*.js; index.html loads only what Home needs, the rest loads on first use
+ *       (js/app/lazy.js). Every split file and library stays precached here, so screens still open offline.
+ * 4.01: css/kits-3-16.css (eight theme kits from the unpublished 3.16 work).
+ * 3.15: css/kits-3-15.css (five new theme kits) + bundled Rajdhani and Jost fonts (no Google Fonts requests).
+ * 4.02 (hellorajiv1008.github.io): css/kits-4-02.css (seven theme kits); also clears this site's old 2.9.0 cache fp-web-v2.9.0.
+ * 6.17: no Roman-script Hindi (Hinglish) anywhere in the app: the one-line meaning under each scan is proper Hindi in
+ *       Devanagari or English, picked in Settings > Behaviour > Language (js/scans.js, js/app/scans.js, js/app/settings.js, css/app.css).
+ * 6.18: Settings > Theme picker previews for the six 6.10 themes (css/kits-6-10.css); before this their cards were an empty box.
+ * 6.19: Upstox Analytics Token price source (js/app/upstox.js): read-only, keyed by ISIN, kept in the key vault as a side secret
+ *       (never in a backup); each price shows its source and the time it arrived, or says there is no price today.
+ * Bump VERSION whenever any shell file changes so clients pick up the new build.
+
+
+ * 6.06: back arrow in the header of inner pages for the looks without a menu button
+ * 6.04: dial shows its session label; a cached chart cut short before the close is refetched
+ * 6.03: Dial layout shows NIFTY 50 with the session chart behind it, smaller dial, animated green / red ring
+ * 6.02: layouts Dial, P&L card and Silver strip (css/layout-dial.css, dialHeroHtml in js/app/home.js); each new theme picks its layout (THEME_LAYOUT in shell.js); light-theme banner title fix
+ * 6.01: twelve new themes from the reference screens (css/kits-6-01.css), hero gauge (js/app/home.js), no-blur fallback (js/app/shell.js)
+ * 5.01: who is buying / selling (promoters, FIIs, DIIs), goals, notes, results calendar, tax estimate, backgrounds, voice search, quick card, 3 metallic covers (js/v5.js, js/app/v5.js)
+ * 4.29: Lean stale fallback, dividend calendar, portfolio health, target / stop-loss alerts, monthly PDF, opening cover picker (js/health.js, js/app/plus.js, js/app/cover.js, img/cover-*).
+ * 4.28: sleeker edge panel (slimmer strip, smaller icons, finer glass; css/kits-4-21.css only); no new files.
+ * 4.27: Buy/Sell leans on signal tables + swipeable edge-panel pages (js/app/signals.js, js/app/nav.js, css/kits-4-21.css); no new files.
+ * 4.26: Samsung Edge style side panel (styles appended to css/kits-4-21.css, js/app/nav.js); no new files.
+ * 4.25: new candles, weekly candles, trend and volume signals, pattern alerts, candle chart, track record, table export (no new files).
+ * 4.24: Compact / Detail view (styles appended to css/kits-4-21.css); no new files.
+ * 4.23: simple menu gets sub menus (styles appended to css/kits-4-21.css); no new files.
+ * 4.22: simple menu also shows Charts & patterns and P/E & ratios; no new files.
+ * 4.21: simple menu mode, price alerts, evening summary, Editorial themes, per-person tax table (css/kits-4-21.css, js/app/alerts.js).
+ * 4.20: Settings > Behaviour > Refresh speed (Normal 5 min / Fast 1 min / Fastest 30 s); relay setup guide; no new files.
+ * 4.19: shorter start screen (about 3 s), "Old" label on commodity prices that failed to refresh, easier live ticker on phones; no new files.
+ * 4.18: Soft Glass themes in the New themes picker (previews added to css/softglass.css), contrast fixes; no new files.
+ * 4.17: Soft Glass 3D colour themes (css/softglass.css).
+ * 4.16: ES6 modernisation inside functions (let/const, arrow callbacks, template literals); top-level shared globals unchanged.
+ * 4.15: opt-in 3D style (css/ui3d.css, Settings > Theme > 3D style).
+ * 4.14: safe cleanups (pinch-zoom, escaped app name in HTML, FACTOR 68 splash image removed).
+ * 4.05: import fix (js/app/import.js).
+ * 4.04: import fix only (js/app/import.js).
+ * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
+var VERSION = 'b2-web-v7.03';
+var SHELL = [
+  './', 'index.html', 'manifest.webmanifest',
+  'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/kits-6-10.css', 'css/kits-6-24.css', 'css/layout-dial.css', 'css/kits-6-37.css', 'css/kits-6-42.css', 'css/fix-6-42.css', 'css/glass-6-42.css', 'css/touch-6-44.css', 'css/kits-6-45.css', 'css/kits-6-47-sculpted.css', 'css/dial-detail-6-48.css', 'css/fix-7-02.css', 'css/fix-7-03.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/app/calls.js', 'js/app/splashstill.js',
+  'js/boot-pre.js', 'js/boot-cover.js', 'js/config.js', 'js/holidays.js', 'js/mfcodes.js', 'js/isinmap.js', 'js/recordcheck.js', 'js/bsemap.js', 'js/stocklist.js', 'data/stock-list.json', 'js/core.js', 'js/vault.js', 'js/secure.js', 'js/account.js', 'js/gdrive.js', 'js/sectors.js', 'js/analytics.js', 'js/pdfdocs.js', 'js/net.js', 'js/livedata.js', 'js/charts.js', 'js/fdparse.js', 'js/fdocr.js', 'js/fdgroup.js', 'js/gsearch.js', 'js/stockanalysis.js', 'js/signals.js', 'js/themeopts.js', 'js/herochart.js', 'js/datacheck.js', 'js/foldtree.js', 'js/appname.js', 'js/app.js',
+  // 3.13: start-up part of the app (index.html), then the parts js/app/lazy.js loads on first use
+  'js/app/lazy.js', 'js/app/symalias.js', 'js/app/prices.js', 'js/app/upstox.js', 'js/app/shell.js', 'js/app/common.js', 'js/app/sheets.js', 'js/app/holdings.js', 'js/app/home.js', 'js/app/dial.js', 'js/app/folders.js', 'js/app/recordfix.js', 'js/app/lock.js', 'js/app/reminders.js', 'js/app/nav.js', 'js/app/account.js', 'js/app/mfcodes.js', 'js/app/boot.js',
+  'js/app/reports.js', 'js/app/news.js', 'js/app/signals.js', 'js/app/mfstars.js', 'js/app/detail.js', 'js/app/fds.js', 'js/app/fdscan.js', 'js/app/forms.js', 'js/app/debt.js', 'js/app/stocks.js', 'js/app/import.js', 'js/app/themes.js', 'js/app/settings.js', 'js/app/organise.js', 'js/app/family.js', 'js/app/profiles.js', 'js/app/analysis.js', 'js/app/fundamentals.js', 'js/app/acctui.js', 'js/app/downloads.js',
+  'css/fonts/poppins-latin-400.woff2', 'css/fonts/poppins-latin-600.woff2', 'css/fonts/poppins-latin-700.woff2',
+  'css/fonts/montserrat-latin-500.woff2', 'css/fonts/montserrat-latin-700.woff2', 'css/fonts/montserrat-latin-800.woff2',
+  'css/fonts/inter-latin-var.woff2', 'css/fonts/nunito-latin-var.woff2', 'css/fonts/dmsans-latin-var.woff2', 'css/fonts/outfit-latin-var.woff2',
+  'css/fonts/manrope-latin-var.woff2', 'css/fonts/lora-latin-var.woff2', 'css/fonts/jetbrainsmono-latin-var.woff2',
+  'css/fonts/roboto-latin-var.woff2', 'css/fonts/ibmplexsans-latin-var.woff2', 'css/fonts/plusjakartasans-latin-var.woff2', 'css/fonts/sourcesans3-latin-var.woff2',
+  'css/fonts/mukta-latin-400.woff2', 'css/fonts/mukta-latin-600.woff2', 'css/fonts/mukta-latin-700.woff2',
+  'css/fonts/mukta-devanagari-400.woff2', 'css/fonts/mukta-devanagari-600.woff2', 'css/fonts/mukta-devanagari-700.woff2',
+  'css/fonts/notosansdevanagari-latin-var.woff2', 'css/fonts/notosansdevanagari-devanagari-var.woff2',
+  'css/fonts/rajdhani-latin-500.woff2', 'css/fonts/rajdhani-latin-600.woff2', 'css/fonts/jost-latin-var.woff2',
+  'lib/xlsx.full.min.js', 'lib/pdf.min.js', 'lib/pdf.worker.min.js',
+  'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/pdf-fonts.js',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png',
+  'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'img/market-hero.svg', 'img/cover-glass.webp', 'img/cover-glass.jpg'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => {
+    return c.addAll(SHELL.map(u => { return new Request(u, { cache: 'reload' }); }));
+  }).then(() => { return self.skipWaiting(); }));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => {
+    return Promise.all(keys.filter(k => { return ((k.indexOf('b2-web-') === 0 || k.indexOf('mv-web-') === 0) && k !== VERSION) || k === 'fp-web-v2.13.17' || k === 'fp-web-v2.8.2' || k === 'fp-web-v2.9.0'; /* this app's last fp-web- build; never another app's caches */ }).map(k => { return caches.delete(k); }));
+  }).then(() => { return self.clients.claim(); }).then(() => {
+    // 2.14.3: open windows still run the old build; reload them once so the new version shows right away
+    return self.clients.matchAll({ type: 'window' }).then(cs => {
+      cs.forEach(c => { try { if (c.navigate) c.navigate(c.url); } catch (err) { } });
+    });
+  }));
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // APIs and relays: network only
+  // (2.9.0: Google sign-in / Drive / Gmail hosts are cross-origin too, so they are never cached or intercepted)
+  if (/version\.json$/.test(url.pathname)) return;   // update check: always network
+  // 6.71: the scanner engine (tesseract + its cores + the English data, 10.5 MB) lives in its own cache, so it is
+  // fetched once per device instead of once per app update. SHELL is re-downloaded on every update; this is not.
+  // 6.73: serve the engine from its own cache when the file is already there, otherwise a plain network fetch. Storing
+  // is the warm's job (it puts the files itself), so this handler never writes, and if the cache itself errors the
+  // request still goes to the network - a scan must never fail because of the cache.
+  if (url.pathname.indexOf('/lib/ocr/') >= 0) {
+    e.respondWith(caches.open('mv-ocr-v1').then(c => c.match(req)).then(hit => { return hit || fetch(req); }).catch(() => fetch(req)));
+    return;
+  }
+  if (req.mode === 'navigate') {
+    // app shell for navigations (works offline); falls back to network for unknown pages
+    e.respondWith(caches.match('index.html', { cacheName: VERSION, ignoreSearch: true }).then(r => { return r || fetch(req); }));
+    return;
+  }
+  e.respondWith(caches.match(req, { cacheName: VERSION, ignoreSearch: true }).then(hit => {
+    if (hit) return hit;
+    return fetch(req, { cache: 'no-cache' }).then(res => {
+      if (res && res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(VERSION).then(c => { c.put(req, copy); }); }
+      return res;
+    });
+  }));
+});
+
+// "Update now" button: let a freshly installed worker take over immediately
+self.addEventListener('message', e => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });

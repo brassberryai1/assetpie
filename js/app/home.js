@@ -955,7 +955,17 @@ function heroChartSvg() {
   const s = heroData()['^NSEI'];
   const p = s && s.points ? HeroChart.chartPaths(s, 1000, 300, 26, 34) : null;
   if (!p) return '';
-  return `<svg class="mh-chart ${(p.up ? 'up' : 'dn')}" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><linearGradient id="mhFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".42"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>${(isFinite(p.prevY) ? `<line class="mh-prev" x1="0" x2="1000" y1="${p.prevY}" y2="${p.prevY}"/>` : '')}<path class="mh-area" d="${p.area}" fill="url(#mhFill)"/><path class="mh-line" d="${p.line}"/></svg>`;
+  return `<svg class="mh-chart ${(p.up ? 'up' : 'dn')}" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><linearGradient id="mhFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".42"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>${(isFinite(p.prevY) ? `<line class="mh-prev" x1="0" x2="1000" y1="${p.prevY}" y2="${p.prevY}"/>` : '')}${heroBarsSvg(s, p)}<path class="mh-area" d="${p.area}" fill="url(#mhFill)"/><path class="mh-line" d="${p.line}"/></svg>`;
+}
+// 7.05-fix3: Pulse 3D draws a bar strip under the line, as in his mockup: one bar per slice of the session, its height the
+// size of that slice's move, coloured up or down. Hidden by CSS on every other theme.
+function heroBarsSvg(s, p) {
+  if (!/^pulse/.test(String((S.settings && S.settings.theme) || ''))) return '';
+  const pts = s.points; const n = Math.min(48, pts.length - 1); if (n < 4) return '';
+  const w = Math.max(1, p.lastX) / n; const mv = [];
+  for (let i = 0; i < n; i++) { const a = pts[Math.floor(i * (pts.length - 1) / n)][1]; const b = pts[Math.floor((i + 1) * (pts.length - 1) / n)][1]; mv.push(b - a); }
+  const mx = Math.max.apply(null, mv.map(Math.abs)) || 1;
+  return '<g class="mh-bars">' + mv.map((d, i) => { const h = Math.max(6, Math.abs(d) / mx * 90); return '<rect class="' + (d < 0 ? 'dn' : 'up') + '" x="' + (i * w + w * 0.18).toFixed(1) + '" y="' + (300 - h).toFixed(1) + '" width="' + (w * 0.64).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3"/>'; }).join('') + '</g>';
 }
 function heroStatusHtml() {
   const d = new Date();

@@ -17,6 +17,25 @@
       s[2].srcset = o.p + '.webp';
       img.src = o.p + '.jpg';
     }
+    // 7.04: a moving cover plays a muted, looping video over its still poster. Skipped on data saver, a 2G link
+    // or reduced motion (the poster stays). The service worker does not cache .mp4, so it streams from the site.
+    if (o.v) {
+      var conn = navigator.connection || {};
+      var calm = conn.saveData || /(^|-)2g$/.test(String(conn.effectiveType || '')) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!calm) {
+        var v = document.createElement('video');
+        v.className = 'splash-video';
+        v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+        v.preload = 'auto'; v.poster = img.currentSrc || img.src; v.src = o.v;
+        var st = v.style;
+        st.position = 'absolute'; st.left = '0'; st.top = '0'; st.width = '100%'; st.height = '100%';
+        st.objectFit = 'cover'; st.objectPosition = '50% 50%'; st.opacity = '0'; st.transition = 'opacity .5s ease';
+        v.addEventListener('playing', function () { st.opacity = '1'; });
+        pic.parentNode.insertBefore(v, pic.nextSibling);
+        var p = v.play(); if (p && p.catch) p.catch(function () { });
+      }
+    }
   }
 
   try {

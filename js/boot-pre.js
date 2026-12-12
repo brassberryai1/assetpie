@@ -4,11 +4,13 @@
   'use strict';
   // 4.29: the opening cover is the user's pick (Settings > Opening cover); only that cover's files are fetched
   var id = 'orig', wide = matchMedia('(min-width: 700px) and (min-aspect-ratio: 1/1)').matches;
-  try { id = localStorage.getItem('fp_cover') || 'orig'; } catch (e) { }
+  // 7.04: the default is the moving 'Market pulse' cover (p1); an explicit pick (orig included) is kept
+  try { id = localStorage.getItem('fp_cover') || 'p1'; } catch (e) { }
   var b = id === 'orig' ? 'img/cover-bull-bear-2' : 'img/cover-royal-' + id;
   var w = id === 'orig' ? 'img/cover-bull-bear-wide' : b + '-wide';
-  if (!/^(orig|r1|v[12]|m[1-3]|custom)$/.test(id)) { id = 'orig'; b = 'img/cover-bull-bear-2'; w = 'img/cover-bull-bear-wide'; }
+  if (id !== 'p1' && !/^(orig|r1|v[12]|m[1-3]|custom)$/.test(id)) { id = 'orig'; b = 'img/cover-bull-bear-2'; w = 'img/cover-bull-bear-wide'; }
   var o = { id: id, p: b, w: w };
+  if (id === 'p1') o.v = 'img/cover-pulse.mp4';
   if (id === 'custom') {
     try { o.pd = localStorage.getItem('fp_cover_p'); o.wd = localStorage.getItem('fp_cover_w'); } catch (e) { }
     if (!o.pd || !o.wd) { o.id = 'orig'; o.p = 'img/cover-bull-bear-2'; o.w = 'img/cover-bull-bear-wide'; delete o.pd; delete o.wd; }

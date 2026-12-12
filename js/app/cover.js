@@ -4,6 +4,7 @@
  * before the opening screen draws. Only the chosen cover's files are ever downloaded; thumbnails are ~4 KB each. */
 'use strict';
 const COVERS = [
+  { id: 'p1', name: 'Market pulse', sub: 'Moving neon candles (video)', base: 'img/cover-royal-p1', wide: 'img/cover-royal-p1-wide' },
   { id: 'orig', name: 'Glass sheet', sub: 'Glass bars on a circuit sheet', base: 'img/cover-glass', wide: 'img/cover-glass' },
   { id: 'r1', name: 'Royal original', sub: 'Gold bull and silver bear, face to face', base: 'img/cover-royal-r1', wide: 'img/cover-royal-r1-wide' },
   { id: 'v1', name: 'Gold bull', sub: 'Full bull, charging', base: 'img/cover-royal-v1', wide: 'img/cover-royal-v1-wide' },
@@ -12,7 +13,7 @@ const COVERS = [
   { id: 'm2', name: 'Rose-gold bull', sub: 'Rose gold against platinum bear', base: 'img/cover-royal-m2', wide: 'img/cover-royal-m2-wide' },
   { id: 'm3', name: 'Bronze bull and bear', sub: 'Aged bronze, green patina', base: 'img/cover-royal-m3', wide: 'img/cover-royal-m3-wide' }
 ];
-function coverChoice() { try { return localStorage.getItem('fp_cover') || 'orig'; } catch (e) { return 'orig'; } }
+function coverChoice() { try { return localStorage.getItem('fp_cover') || 'p1'; } catch (e) { return 'p1'; } }
 // resize a picked photo to cover-sized JPEGs. Portrait: centre crop. Wide: the photo centred (soft edges) on its own edge colour.
 function coverFromPhoto(file) {
   return new Promise((res, rej) => {

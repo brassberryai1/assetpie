@@ -1,0 +1,213 @@
+/* MarketPulse Pro - UI. 3.13: this file is the app core (version, storage, network, script loader); the screens live in
+ * js/app/*.js (classic scripts sharing globals; order in index.html). Screens other than Home load on first use (js/app/lazy.js). */
+'use strict';
+var C = window.Core;
+var $ = (s, r) => { return (r || document).querySelector(s); };
+var $$ = (s, r) => { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+var STATE_KEY = 'fp_state_v1', CACHE_KEY = 'fp_cache_v1', AUTO_BACKUP_KEY = 'fp_state_v1_auto_backup';
+var APP_VERSION = '7.03';
+// 3.14: Home top holdings show the invested value (FD: principal); % change list, heatmap tiles and Stocks / Mutual funds rows show today's ₹ move per share / unit (LTP or NAV minus previous close)
+// 3.13: faster start: js/app.js is split into js/app/*.js; Home loads first, other screens, xlsx, pdf.js, signals and PDFs load on first use (js/app/lazy.js). 3.12: Home 'sorted by % change' rows show LTP (NAV for funds) and today's ₹ gain (overall ₹ P&L in Overall mode)
+// 3.11: the name and the line under it come from Settings › App name (js/appname.js); before the state loads (sign-in,
+// lock screen) the last values shown on this device are read from the UI hint
+var APP_NAME = 'MarketPulse Pro', APP_FAMILY = 'Portfolio tracker';
+((() => { try {
+  const h = JSON.parse(localStorage.getItem('fp_ui_hint') || 'null') || {};
+  const n = window.AppName ? AppName.get({ appName: h.appName, appSub: h.appSub }) : null;
+  if (n) { APP_NAME = n.name; APP_FAMILY = n.sub; }
+} catch (e) { } }))();
+var Bridge = window.AndroidBridge || null;
+// Web build: no native bridge, so HTTP goes through js/net.js (CORS relays, queue, cache)
+var WEB = !(Bridge && Bridge.httpGet) && !!window.WebNet;
+
+function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function cls(n) { return n > 0 ? 'gain' : (n < 0 ? 'loss' : ''); }
+function sgn(n, f) { return (n > 0 ? '+' : '') + f(n); }
+
+// ---------------- storage ----------------
+var S, CACHE;
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(STATE_KEY); S = JSON.parse(raw); } catch (e) { S = null; }
+  if (!S || !S.members) S = C.emptyState();
+  if ((S.version || 1) < 2 && raw) {
+    // one-time safety copy of the pre-2.0 data before migrating (persons, folder kinds, holding sources)
+    try { if (!localStorage.getItem(STATE_KEY + '_pre2')) localStorage.setItem(STATE_KEY + '_pre2', raw); } catch (e) { }
+  }
+  if ((S.version || 1) < 3 && raw) {
+    // 2.7.0: one-time untouched copy of the 2.6 data before the v3 migration (main names / sub-folders, data style)
+    try { if (!localStorage.getItem(STATE_KEY + '_pre27')) localStorage.setItem(STATE_KEY + '_pre27', raw); } catch (e) { }
+  }
+  const preDebt = !!raw && !(S.settings && S.settings.debt2146);
+  S = C.migrate(S);
+  if (S.settings && S.settings.hideAmtOpen) S.settings.hideAmt = true; // 2.18.0: privacy mode on every launch
+  // 2.14.6: untouched copy of the data before SGBs / bonds were moved out of stocks / Other > Gold
+  if (preDebt && S.settings.debt2146 && S.settings.debt2146.ids.length) { try { if (!localStorage.getItem(STATE_KEY + '_pre2146')) localStorage.setItem(STATE_KEY + '_pre2146', raw); localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch (e) { } }
+  C.setMfMap(S.mfCodeMap || {});
+  // 2.19.11: stocks imported with an ISIN (or a name like 'TRENT-EQTY') as symbol get their real NSE symbol
+  // from the built-in NSE list; the ISIN moves to h.isin. Yahoo had no data for 'INE....NS'.
+  ((() => {
+    const M = window.ISIN_NSE || {};
+    let ch = 0;
+    const isIsin = v => { return /^IN[A-Z0-9]{9}\d$/.test(String(v || '').trim().toUpperCase()); };
+    (S.holdings || []).forEach(h => {
+      if (h.type !== 'stock') return;
+      const sy = String(h.symbol || '').trim().toUpperCase();
+      const isin = String(h.isin || (isIsin(sy) ? sy : '')).trim().toUpperCase();
+      if (!isin || !M[isin]) return;
+      if (!h.isin) { h.isin = isin; ch = 1; }
+      if (h.symbolManual) return;
+      if (isIsin(sy) || (/[^A-Z0-9&-]|-EQTY$|-EQ$/.test(sy) && sy !== M[isin])) { h.symbol = M[isin]; h.exchange = 'NSE'; ch = 1; }
+    });
+    if (ch) { try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch (e) { } }
+  }))();
+  // 2.19.12: fill ISIN + BSE code from the built-in BSE / NSE lists; a stock not on NSE is priced by its BSE code
+  // (Yahoo CODE.BO). Symbols like a BSE ticker or a 6-digit code are resolved too. Typed (manual) symbols are kept.
+  ((() => {
+    let ch = 0;
+    const isIsin = v => { return /^IN[A-Z0-9]{9}\d$/.test(String(v || '').trim().toUpperCase()); };
+    (S.holdings || []).forEach(h => {
+      if (h.type !== 'stock') return;
+      const sy = String(h.symbol || '').trim().toUpperCase();
+      const info = C.listedInfo(h.isin) || C.listedInfo(h.bseCode) || C.listedInfo(sy) || C.listedInfo(h.name) || C.listedByName(h.name) || C.listedByName(sy);
+      if (!info) return;
+      if (!isIsin(h.isin)) { h.isin = info.isin; ch = 1; }
+      if (!/^\d{6}$/.test(String(h.bseCode || '')) && info.bseCode) { h.bseCode = info.bseCode; ch = 1; }
+      if (!h.bseSymbol && info.bseTicker) { h.bseSymbol = info.bseTicker; ch = 1; }
+      if (h.symbolManual) return;
+      const want = info.nse || info.bseTicker || info.bseCode;
+      const ex = info.nse ? 'NSE' : 'BSE';
+      if (want && C.yahooSymbol(sy, h.exchange) !== info.yahoo) { h.symbol = want; h.exchange = ex; ch = 1; }
+    });
+    if (ch) { try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch (e) { } }
+  }))();
+  // 2.8.2: FDs are grouped Person > Bank; every FD keeps a short bank name derived from its bank field
+  if (window.FdGroup && FdGroup.migrateFds(S)) { try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); } catch (e) { } }
+  // 2.13.10: exit confirmation is shown on every exit attempt.
+  S.settings.backAsk = 0;
+  S.settings.backMode = 'none';
+  C.setCustomBrokers(S.customBrokers || []); C.setExtraHolidays(S.settings && S.settings.extraHolidays);
+  if (window.ThemeOpts) ThemeOpts.sanitize(S.settings); // 2.13.0: unknown font / pattern / style values fall back to the theme
+  S.names = S.names || {}; C.setNameMap(S.names); S.isinSym = S.isinSym || {}; C.setIsinMap(S.isinSym);
+  if (S.settings.breadthView === 'color') S.settings.breadthView = 'table';
+  // give every portfolio its own colour (older imports reused an 8-colour palette)
+  const usedC = {};
+  S.members.forEach((m, i) => {
+    if (!m.color || usedC[m.color]) { const free = Charts.PALETTE.filter(c => { return !usedC[c]; }); m.color = free[0] || Charts.PALETTE[i % Charts.PALETTE.length]; }
+    usedC[m.color] = 1;
+  });
+  try { CACHE = JSON.parse(localStorage.getItem(CACHE_KEY)) || {}; } catch (e) { CACHE = {}; }
+  CACHE.quotes = CACHE.quotes || {}; CACHE.navs = CACHE.navs || {}; CACHE.news = CACHE.news || {};
+  // 2.10.1: broker fund codes (Angel One 0P0001RK6R...) saved as stocks are mutual funds: checked on every open (all folders)
+  mfReclassify(raw);
+}
+function save() {
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); }
+  catch (e) { toast('Could not save: device storage is full'); }
+  maybeAutoBackup();
+  acctChanged(); // 2.9.0: queue an encrypted upload to Google Drive
+}
+var autoBackupFailed = false;
+function autoBackupPrefs() {
+  const p = S && S.settings && S.settings.autoBackup;
+  return { enabled: !p || p.enabled !== false, frequency: p && p.frequency === 'daily' ? 'daily' : 'weekly' };
+}
+function maybeAutoBackup() {
+  if (!S || autoBackupFailed) return;
+  const prefs = autoBackupPrefs();
+  if (!prefs.enabled) return;
+  let prior = null;
+  try { prior = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || 'null'); } catch (e) { }
+  const interval = prefs.frequency === 'daily' ? 86400000 : 604800000;
+  if (prior && isFinite(prior.createdAt) && Date.now() - prior.createdAt < interval) return;
+  const d = new Date();
+  const snapshot = { app: 'DugarPortfolio', version: C.STATE_VERSION, appVersion: APP_VERSION, exportedAt: d.toISOString(), createdAt: d.getTime(), sections: ['portfolio', 'settings'], state: S };
+  try { localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(snapshot)); }
+  catch (e2) { autoBackupFailed = true; toast('Automatic local backup failed: device storage is full'); }
+}
+var cacheTimer;
+function saveCache() {
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(() => {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(CACHE)); }
+    catch (e) {
+      // 2.19.10: storage full (three apps share this site's storage): drop what can be fetched again, keep the prices
+      CACHE.news = {}; CACHE.charts = {};
+      Object.keys(CACHE.candles || {}).forEach(k => {
+        const L = CACHE.candles[k];
+        const ks = Object.keys(L).sort();
+        while (ks.length > 10) delete L[ks.shift()];
+      });
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(CACHE)); } catch (e2) { try { console.warn('cache not saved: storage full'); } catch (e3) { } }
+    }
+  }, 300);
+}
+
+// ---------------- network (native bridge = no CORS) ----------------
+var pending = {}, reqN = 0;
+window.__nativeHttp = (id, ok, status, b64) => {
+  const p = pending[id]; if (!p) return; delete pending[id];
+  let text = '';
+  try {
+    const bin = atob(b64 || '');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    text = new TextDecoder('utf-8').decode(bytes);
+  } catch (e) { text = ''; }
+  if (ok && status >= 200 && status < 300) p.res(text); else p.rej(new Error(`HTTP ${status}${(text && status ? '' : ` ${text.slice(0, 120)}`)}`));
+};
+// 2.17.0: fund search reads the saved AMFI scheme list (js/mflist.js) first; mfapi.in only when nothing matches
+function mfSearchText(q) {
+  const online = x => { return httpGet(`https://api.mfapi.in/mf/search?q=${encodeURIComponent(x)}`); };
+  return window.MFLIST ? window.MFLIST.searchText(q, online) : online(q);
+}
+function httpGet(url, headers, hopts) {
+  headers = Object.assign({ 'User-Agent': UA, 'Accept': 'application/json,text/plain,application/xml,*/*', 'Accept-Language': 'en-IN,en;q=0.9' }, headers || {});
+  if (Bridge && Bridge.httpGet) {
+    return new Promise(function (res, rej) {
+      const id = `r${(++reqN)}`;
+      pending[id] = { res: res, rej: rej };
+      Bridge.httpGet(id, url, JSON.stringify(headers));
+      setTimeout(() => { if (pending[id]) { delete pending[id]; rej(new Error('Timeout')); } }, 35000);
+    });
+  }
+  if (WEB) return window.WebNet.get(url, { ttl: webTtl(url), pri: !!(hopts && hopts.pri) }); // 2.19.1: pri = the user is waiting on it
+  return fetch(url).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); });
+}
+// in-memory response cache lifetimes for the web network layer
+// 6.26: the intervals are exactly his four (Amit, 10 Dec 8:19am: "1 3 5 30 min option hona chaye"), default 1 minute
+// while the market is open. Any stored value that is not one of them (the old normal/fast/fastest) is read as 1 minute.
+var RF_CHOICES = ['1', '3', '5', '30'];
+function refreshMinutes() { const v = String((typeof S !== 'undefined' && S && S.settings && S.settings.refreshSpeed) || '1'); return RF_CHOICES.indexOf(v) >= 0 ? +v : 1; }
+// the installed app keeps its own 60 s cache, which is now the web default too, so phone and laptop behave the same.
+// A closed market never polls: the automatic refresh only runs while the exchange is open, so this only sets market hours.
+function quoteTtl() { const mins = refreshMinutes(); return C.isMarketOpen() ? (WEB ? mins * 60000 : 60000) : 15 * 60000; } // 4.20: Settings > Behaviour > Refresh speed
+function webTtl(url) {
+  if (/news\.google\.com/.test(url)) return 3 * 3600000;
+  if (/\/v8\/finance\/chart\/[^?]*\?range=5d&interval=5m/.test(url)) return C.isMarketOpen() ? 60000 : 10 * 60000; // 2.19.3: Home hero chart
+  if (/\/v[78]\/finance\/(chart|spark)/.test(url)) return /range=1d&/.test(url) ? 60000 : 30 * 60000; // 6.26: the chart keeps its own minute whatever Refresh speed says
+  if (/\/finance\/search|mfapi\.in\/mf\/search/.test(url)) return 10 * 60000;
+  if (/mfapi\.in|amfiindia/.test(url)) return 30 * 60000;
+  if (/screener\.in\/company\//.test(url)) return 30 * 60000;
+  if (/nseindia\.com\/api\/(quote|NextApi)|getScripHeaderData/.test(url)) return 60000;
+  if (/getQouteSearch/.test(url)) return 24 * 3600000;
+  return 0;
+}
+function yahoo(path, pri) {
+  const o = pri ? { pri: true } : null;
+  return httpGet(`https://query1.finance.yahoo.com${path}`, null, o).catch(() => {
+    return httpGet(`https://query2.finance.yahoo.com${path}`, null, o);
+  });
+}
+function pool(items, n, fn) {
+  let i = 0;
+  const out = [];
+  function next() { if (i >= items.length) return Promise.resolve(); const k = i++; return Promise.resolve(fn(items[k], k)).then(r => { out[k] = r; }, e => { out[k] = e; }).then(next); }
+  const runners = [];for (let j = 0; j < Math.min(n, items.length); j++) runners.push(next());
+  return Promise.all(runners).then(() => { return out; });
+}
+
+// ---------------- script loader; Downloads state (the Downloads screen itself is js/app/downloads.js since 3.13) ----------------
+var dlScope = null, pdfLibP = null;
+var scriptP = {}; function loadScript(src) { if (!scriptP[src]) scriptP[src] = new Promise(function (res, rej) { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete scriptP[src]; if (s.parentNode) s.parentNode.removeChild(s); rej(new Error(`Could not load ${src}`)); }; document.head.appendChild(s); }); return scriptP[src]; } // 3.13: each script is injected once; a failed load can be retried

@@ -7,7 +7,7 @@
  */
 'use strict';
 
-var DIAL7 = ['hwgunmetal', 'hwcarboncyan', 'hwtitanium', 'hwobsidian', 'hwbronze', 'hwgunmetalmixed', 'hwcarboncyanmixed', 'hwtitaniummixed', 'hwobsidianmixed', 'hwbronzemixed', 'hwnavygold', 'hwemeraldgold', 'hwmidnightneon', 'hwmaroongold', 'hwnavygoldmixed', 'hwemeraldgoldmixed', 'hwmidnightneonmixed', 'hwmaroongoldmixed', 'embersolar', 'kyotomatcha', 'graphitelime', 'midnightemerald', 'royalplum', 'satrana', 'olivecitron'];
+var DIAL7 = ['hwgunmetal', 'hwcarboncyan', 'hwtitanium', 'hwobsidian', 'hwbronze', 'hwgunmetalmixed', 'hwcarboncyanmixed', 'hwtitaniummixed', 'hwobsidianmixed', 'hwbronzemixed', 'embersolar', 'kyotomatcha', 'graphitelime', 'midnightemerald', 'royalplum', 'satrana', 'olivecitron', 'pulsenavy', 'pulseemerald', 'pulsemidnight', 'pulsemaroon'];
 // 6.49: the ring as his own sheet draws it - one fat closed track with a round-capped value arc lying on top of it,
 // so the bare track shows in the gap between the two ends. One constant stroke width, matte, no bevel anywhere.
 // pct is 0-100; the arc starts at 12 o'clock and runs clockwise.
@@ -34,7 +34,7 @@ function dial7() {
 }
 
 // 6.55: the five Mixed hardware themes draw no corner button; the dial face itself is the door to the same sheet
-var MIXED_THEMES = ['hwgunmetalmixed', 'hwcarboncyanmixed', 'hwtitaniummixed', 'hwobsidianmixed', 'hwbronzemixed', 'hwnavygoldmixed', 'hwemeraldgoldmixed', 'hwmidnightneonmixed', 'hwmaroongoldmixed'];
+var MIXED_THEMES = ['hwgunmetalmixed', 'hwcarboncyanmixed', 'hwtitaniummixed', 'hwobsidianmixed', 'hwbronzemixed'];
 function dialMixedTheme() { try { return MIXED_THEMES.indexOf(String((S.settings && S.settings.theme) || '')) >= 0; } catch (e) { return false; } }
 
 // the five orbs sit under the dial and are the dial's class selector: the chosen one stays sunk in its well

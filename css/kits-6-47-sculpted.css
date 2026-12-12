@@ -97,32 +97,32 @@ html[data-theme="olivecitron"] {
 
 /* ================= Shared Sculpted 3D Matte Chrome (7 themes only, zero glass) ================= */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) {
   --loss-lt: color-mix(in srgb, var(--loss) 56%, #fff 44%);
   --gain-lt: color-mix(in srgb, var(--gain) 56%, #fff 44%);
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body {
   background: var(--bg); color: var(--text);
 }
 
 /* Top bar & drawer: pure matte sculpted surface, zero blur */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .topbar {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .topbar {
   background: var(--bg); border-bottom: 1px solid rgba(0, 0, 0, .38);
   box-shadow: 0 8px 20px rgba(0, 0, 0, .35); backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .drawer,
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .drawer,
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .sheet-box {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .sheet-box {
   background: var(--card); border: 0; box-shadow: var(--shadow);
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 
 /* Raised matte sculpted plates */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .card {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .card {
   background: linear-gradient(160deg, var(--card2) 0%, var(--card) 100%);
   border-radius: var(--radius); border: 0; box-shadow: var(--shadow);
   backdrop-filter: none; -webkit-backdrop-filter: none;
@@ -130,15 +130,15 @@ html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="grap
 
 /* Embossed stacked metric panel rows with 1px engraved recessed grooves */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .hero .grid3 div,
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .hero .grid3 div,
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .nw-split > div {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .nw-split > div {
   background: var(--bg-well); border-radius: 14px;
   border-bottom: 1px solid rgba(0, 0, 0, .42);
   box-shadow: inset 3px 3px 8px rgba(0, 0, 0, .58), inset -1px -1px 3px rgba(255, 255, 255, .06);
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dds-rows > div {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dds-rows > div {
   border-bottom: 1px solid rgba(0, 0, 0, .42);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
   padding: 10px 12px;
@@ -146,7 +146,7 @@ html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="grap
 
 /* ================= Carved Recessed 3D Dial + Fat Rounded-Cap SVG Ring ================= */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc {
   background: radial-gradient(circle at 38% 30%, var(--card2) 0%, var(--card) 56%, var(--bg-well) 100%);
   color: var(--text); padding: 0; grid-template-columns: minmax(0, 100%); justify-items: center;
   box-shadow:
@@ -156,117 +156,117 @@ html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="grap
     0 18px 36px rgba(0, 0, 0, .58);
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc::after {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc::after {
   content: none; display: none; background: none;
 }
 
 /* SVG Ring: matte track + fat round-cap 2-color gradient arc with sculpted drop-shadow */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dring {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dring {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;
   transform: rotate(-90deg); overflow: visible;
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dring .dring-track {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dring .dring-track {
   fill: none; stroke: var(--track); stroke-width: 13.5;
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dring .dring-arc {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dring .dring-arc {
   fill: none; stroke: url(#dringG); stroke-width: 13.5; stroke-linecap: round;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .55));
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dring stop.s0 { stop-color: var(--accent); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dring stop.s0 { stop-color: var(--accent); }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dring stop.s1 { stop-color: var(--accent2); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dring stop.s1 { stop-color: var(--accent2); }
 
 /* Dial inner typography: clean 62% column inside the fat ring */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dd-nifty { width: 62%; }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dd-nifty { width: 62%; }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dn-pl { max-width: 100%; font-size: 9.5px; margin-top: 2px; }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dn-pl { max-width: 100%; font-size: 9.5px; margin-top: 2px; }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dn-pl .nwv { white-space: nowrap; }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dn-pl .nwv { white-space: nowrap; }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dn-price {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dn-price {
   color: var(--text); font-size: clamp(17px, 5.4vw, 22px); text-shadow: 0 2px 6px rgba(0, 0, 0, .55);
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dn-lbl { font-size: 9px; letter-spacing: 1px; color: var(--accent); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dn-lbl { font-size: 9px; letter-spacing: 1px; color: var(--accent); }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dn-day,
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dn-day,
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dn-chg { font-size: 10px; }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dn-chg { font-size: 10px; }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dd-chart {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dd-chart {
   color: var(--accent); inset: 15% 19% auto 19%; height: 12%; clip-path: inset(0); opacity: .82;
   -webkit-mask: radial-gradient(50% 62% at 50% 28%, #000 38%, rgba(0, 0, 0, .55) 70%, transparent 100%);
   mask: radial-gradient(50% 62% at 50% 28%, #000 38%, rgba(0, 0, 0, .55) 70%, transparent 100%);
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dd-chart .mh-line { stroke-width: 2px; }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dd-chart .mh-line { stroke-width: 2px; }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-hero.up .dial-disc :is(.dn-chg, .dd-pct, .dd-big) { color: var(--gain-lt); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-hero.up .dial-disc :is(.dn-chg, .dd-pct, .dd-big) { color: var(--gain-lt); }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-hero.down .dial-disc :is(.dn-chg, .dd-pct, .dd-big) { color: var(--loss-lt); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-hero.down .dial-disc :is(.dn-chg, .dd-pct, .dd-big) { color: var(--loss-lt); }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) body.layout-dial .dial-disc .dd-big { text-shadow: 0 2px 7px rgba(0, 0, 0, .6); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body.layout-dial .dial-disc .dd-big { text-shadow: 0 2px 7px rgba(0, 0, 0, .6); }
 
 /* ================= Raised Circular Shadow Buttons (5 Orbs, Expand, FAB) ================= */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dial-orb {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dial-orb {
   background: linear-gradient(145deg, var(--card2), var(--card));
   box-shadow: var(--orb-shadow); color: var(--text);
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dial-orb.on,
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dial-orb.on,
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dial-orb:active {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dial-orb:active {
   background: var(--bg-well); box-shadow: var(--nf-in); color: var(--accent); transform: none;
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dd-expand,
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dd-expand,
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .fab {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .fab {
   background: linear-gradient(145deg, var(--card2), var(--card));
   box-shadow: var(--orb-shadow); color: var(--accent); border: 0;
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dd-expand:active,
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dd-expand:active,
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .fab:active {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .fab:active {
   background: var(--bg-well); box-shadow: var(--nf-in);
 }
 
 /* Big Round Dial Detail Sheet */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dds-disc {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dds-disc {
   background: var(--bg-well);
   box-shadow: inset 8px 10px 20px rgba(0, 0, 0, .68), 0 18px 36px rgba(0, 0, 0, .55);
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dds-face {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dds-face {
   inset: 14%;
   background: radial-gradient(circle at 38% 30%, var(--card2) 0%, var(--card) 60%, var(--bg-well) 100%);
   box-shadow: inset 0 6px 14px rgba(0, 0, 0, .52), inset 0 -3px 8px rgba(255, 255, 255, .05);
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .dds-val { text-shadow: 0 2px 7px rgba(0, 0, 0, .58); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .dds-val { text-shadow: 0 2px 7px rgba(0, 0, 0, .58); }
 
 /* ================= Sculpted Raised Bottom Dock ================= */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .bottom-nav {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .bottom-nav {
   background: linear-gradient(180deg, var(--card2) 0%, var(--card) 100%);
   border: 0; border-radius: 22px;
   box-shadow: 0 14px 26px rgba(0, 0, 0, .54), inset 0 1px 1px rgba(255, 255, 255, .10);
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .bottom-nav button {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .bottom-nav button {
   background: transparent; box-shadow: none; border-radius: 999px;
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .bottom-nav button.on {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .bottom-nav button.on {
   background: var(--bg-well);
   box-shadow: inset 0 3px 7px rgba(0, 0, 0, .62), 0 1px 0 rgba(255, 255, 255, .08);
   color: var(--accent);
@@ -274,18 +274,18 @@ html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="grap
 
 /* Index tiles & allocation donuts */
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .di-tile {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .di-tile {
   background: linear-gradient(160deg, var(--card2) 0%, var(--card) 100%);
   color: var(--text); border-radius: 16px; box-shadow: var(--shadow); border: 0;
 }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .di-tile em { color: var(--accent); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .di-tile em { color: var(--accent); }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .di-tile.dn em { color: var(--accent2); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .di-tile.dn em { color: var(--accent2); }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .hero .pstat.warn { color: var(--bg); }
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .hero .pstat.warn { color: var(--bg); }
 html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="graphitelime"], [data-theme="midnightemerald"],
-        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"]) .alloc-card canvas {
+        [data-theme="royalplum"], [data-theme="satrana"], [data-theme="olivecitron"], [data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .alloc-card canvas {
   filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .42));
 }
 
@@ -297,3 +297,58 @@ html:is([data-theme="embersolar"], [data-theme="kyotomatcha"], [data-theme="grap
 .thp-royalplum .thp-m { background: #3A0353; } .thp-royalplum .h { background: #F8D299; height: 18px; } .thp-royalplum .c { background: #4B1266; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 8px 14px rgba(14,0,24,.50); } .thp-royalplum .l1, .thp-royalplum .l2 { background: #F59E51; opacity: .75; border-radius: 6px; } .thp-royalplum .s { background: linear-gradient(90deg, #F8D299, #F59E51); border-radius: 999px; }
 .thp-satrana .thp-m { background: #043934; } .thp-satrana .h { background: #C49A5B; height: 18px; } .thp-satrana .c { background: #0E5F56; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 8px 14px rgba(0,0,0,.48); } .thp-satrana .l1, .thp-satrana .l2 { background: #FCECD5; opacity: .75; border-radius: 6px; } .thp-satrana .s { background: linear-gradient(90deg, #C49A5B, #FCECD5); border-radius: 999px; }
 .thp-olivecitron .thp-m { background: #2A2621; } .thp-olivecitron .h { background: #C9C555; height: 18px; } .thp-olivecitron .c { background: #3A352E; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 8px 14px rgba(0,0,0,.45); } .thp-olivecitron .l1, .thp-olivecitron .l2 { background: #E8E6DC; opacity: .75; border-radius: 6px; } .thp-olivecitron .s { background: linear-gradient(90deg, #C9C555, #E8E6DC); border-radius: 999px; }
+
+/* ================= 7.05: Pulse 3D (his 3D mockups, 13 Dec): sculpted dial layout + glass cards, gradient hero, gold pills. 4 colours ================= */
+html[data-theme="pulsenavy"] {
+  --bg: #16213E; --bg-well: #0E1630; --card: #1F2D52; --card2: #2A3A66; --track: #33446F;
+  --text: #EEF2FA; --muted: #AEB8D0; --line: #0D1428;
+  --accent: #F5C542; --accent2: #2DD4BF; --gain: #5CE6A0; --loss: #FF7B7B; --warn: #F5C542;
+  --radius: 22px; --nf-btnr: 999px;
+  --shadow: 0 16px 32px rgba(0, 0, 0, .50), inset 0 1px 1px rgba(255, 255, 255, .12);
+  --orb-shadow: 0 10px 18px rgba(0, 0, 0, .55), -2px -2px 6px rgba(255, 255, 255, .06), inset 0 1.5px 1px rgba(255, 255, 255, .16);
+  --nf-in: inset 5px 5px 12px rgba(0, 0, 0, .66), inset -2px -2px 5px rgba(255, 255, 255, .07);
+  --mh-t1: #F5C542; --mh-t2: #16213E;
+  --pu-h1: #24357A; --pu-h2: #121C3C; --pu-glow: rgba(245, 197, 66, .55);
+}
+.thp-pulsenavy .thp-m { background: #16213E; } .thp-pulsenavy .h { background: linear-gradient(135deg, #24357A, #121C3C); height: 18px; } .thp-pulsenavy .c { background: #2A3A66; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.15); } .thp-pulsenavy .l1, .thp-pulsenavy .l2 { background: #F5C542; border-radius: 6px; } .thp-pulsenavy .s { background: #F5C542; border-radius: 999px; box-shadow: 0 0 8px rgba(245, 197, 66,.7); }
+html[data-theme="pulseemerald"] {
+  --bg: #0F2B23; --bg-well: #081B16; --card: #163A30; --card2: #1F4A3D; --track: #2A5A48;
+  --text: #EAF7F1; --muted: #A6C7B9; --line: #0A1D17;
+  --accent: #E8B84A; --accent2: #5EEAD4; --gain: #6EF0A8; --loss: #FF8577; --warn: #E8B84A;
+  --radius: 22px; --nf-btnr: 999px;
+  --shadow: 0 16px 32px rgba(0, 0, 0, .50), inset 0 1px 1px rgba(255, 255, 255, .12);
+  --orb-shadow: 0 10px 18px rgba(0, 0, 0, .55), -2px -2px 6px rgba(255, 255, 255, .06), inset 0 1.5px 1px rgba(255, 255, 255, .16);
+  --nf-in: inset 5px 5px 12px rgba(0, 0, 0, .66), inset -2px -2px 5px rgba(255, 255, 255, .07);
+  --mh-t1: #E8B84A; --mh-t2: #0F2B23;
+  --pu-h1: #1D5A47; --pu-h2: #0C2A21; --pu-glow: rgba(232, 184, 74, .55);
+}
+.thp-pulseemerald .thp-m { background: #0F2B23; } .thp-pulseemerald .h { background: linear-gradient(135deg, #1D5A47, #0C2A21); height: 18px; } .thp-pulseemerald .c { background: #1F4A3D; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.15); } .thp-pulseemerald .l1, .thp-pulseemerald .l2 { background: #E8B84A; border-radius: 6px; } .thp-pulseemerald .s { background: #E8B84A; border-radius: 999px; box-shadow: 0 0 8px rgba(232, 184, 74,.7); }
+html[data-theme="pulsemidnight"] {
+  --bg: #0E1122; --bg-well: #080A16; --card: #171C34; --card2: #222846; --track: #2C3354;
+  --text: #EEF0FF; --muted: #A9AFD0; --line: #090B17;
+  --accent: #22F0D0; --accent2: #FF3CAA; --gain: #3CF5C0; --loss: #FF4FA3; --warn: #22F0D0;
+  --radius: 22px; --nf-btnr: 999px;
+  --shadow: 0 16px 32px rgba(0, 0, 0, .50), inset 0 1px 1px rgba(255, 255, 255, .12);
+  --orb-shadow: 0 10px 18px rgba(0, 0, 0, .55), -2px -2px 6px rgba(255, 255, 255, .06), inset 0 1.5px 1px rgba(255, 255, 255, .16);
+  --nf-in: inset 5px 5px 12px rgba(0, 0, 0, .66), inset -2px -2px 5px rgba(255, 255, 255, .07);
+  --mh-t1: #22F0D0; --mh-t2: #0E1122;
+  --pu-h1: #2A2160; --pu-h2: #0E1122; --pu-glow: rgba(34, 240, 208, .55);
+}
+.thp-pulsemidnight .thp-m { background: #0E1122; } .thp-pulsemidnight .h { background: linear-gradient(135deg, #2A2160, #0E1122); height: 18px; } .thp-pulsemidnight .c { background: #222846; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.15); } .thp-pulsemidnight .l1, .thp-pulsemidnight .l2 { background: #22F0D0; border-radius: 6px; } .thp-pulsemidnight .s { background: #22F0D0; border-radius: 999px; box-shadow: 0 0 8px rgba(34, 240, 208,.7); }
+html[data-theme="pulsemaroon"] {
+  --bg: #2A1016; --bg-well: #1A080C; --card: #3A1820; --card2: #4A2029; --track: #57303A;
+  --text: #FAEEF0; --muted: #CDB0B6; --line: #1B090D;
+  --accent: #F0C060; --accent2: #F59E8B; --gain: #7CE8A6; --loss: #FF8A8A; --warn: #F0C060;
+  --radius: 22px; --nf-btnr: 999px;
+  --shadow: 0 16px 32px rgba(0, 0, 0, .50), inset 0 1px 1px rgba(255, 255, 255, .12);
+  --orb-shadow: 0 10px 18px rgba(0, 0, 0, .55), -2px -2px 6px rgba(255, 255, 255, .06), inset 0 1.5px 1px rgba(255, 255, 255, .16);
+  --nf-in: inset 5px 5px 12px rgba(0, 0, 0, .66), inset -2px -2px 5px rgba(255, 255, 255, .07);
+  --mh-t1: #F0C060; --mh-t2: #2A1016;
+  --pu-h1: #6B1E30; --pu-h2: #2A1016; --pu-glow: rgba(240, 192, 96, .55);
+}
+.thp-pulsemaroon .thp-m { background: #2A1016; } .thp-pulsemaroon .h { background: linear-gradient(135deg, #6B1E30, #2A1016); height: 18px; } .thp-pulsemaroon .c { background: #4A2029; border-radius: 12px; top: 28px; height: 40px; box-shadow: 0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.15); } .thp-pulsemaroon .l1, .thp-pulsemaroon .l2 { background: #F0C060; border-radius: 6px; } .thp-pulsemaroon .s { background: #F0C060; border-radius: 999px; box-shadow: 0 0 8px rgba(240, 192, 96,.7); }
+html:is([data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) body { background: radial-gradient(120% 60% at 50% 0%, var(--pu-h1) 0%, var(--bg) 55%, var(--bg-well) 100%) fixed; color: var(--text); }
+html:is([data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .topbar { background: linear-gradient(135deg, var(--pu-h1), var(--pu-h2)); border-bottom: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+html:is([data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .card { background: linear-gradient(160deg, color-mix(in srgb, var(--card2) 88%, #fff 12%) 0%, var(--card) 60%, color-mix(in srgb, var(--card) 80%, #000 20%) 100%); border: 1px solid rgba(255, 255, 255, .10); border-radius: var(--radius); box-shadow: var(--shadow); }
+html:is([data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .card.hero, html:is([data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .hero { background: linear-gradient(150deg, var(--pu-h1) 0%, var(--pu-h2) 100%); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 18px 36px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .18); }
+html:is([data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .btn.primary, html:is([data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) button.primary, html:is([data-theme="pulsenavy"], [data-theme="pulseemerald"], [data-theme="pulsemidnight"], [data-theme="pulsemaroon"]) .fab { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, #fff 20%), var(--accent)); color: #1a1405; border: 0; border-radius: 999px; box-shadow: 0 6px 14px var(--pu-glow), inset 0 1px 0 rgba(255, 255, 255, .5); }

@@ -1,4 +1,4 @@
-# MarketPulse Pro (web app) v6.105
+# MarketPulse Pro (web app) v7.01
 
 **MarketPulse Pro** · Portfolio tracker
 
@@ -6,6 +6,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 7.01
+
+7.01 is the same app as 6.105, with only the version line moved. He asked for a big version on a big update: Live calls and the quicker warm open are both big, so this build is 7.01 rather than 6.106. Nothing else changed in this build - no price, no figure, no screen, no label - and the two changes that earned the number are described in the 6.104 and 6.105 notes below.
 
 ## New in 6.105
 

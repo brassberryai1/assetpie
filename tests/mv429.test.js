@@ -106,8 +106,8 @@ check('Monthly report is in the Downloads catalogue and builds without IDs', fun
   assert.ok(it && it.group === 'Reports' && !it.sensitive); var d = it.build(); assert.ok(/Monthly report/.test(d.title)); assert.ok(d.blocks.length >= 6);
 });
 check('versions agree and the release is 5.01; guide says 5.01 everywhere and covers going from 4.18', function () {
-  var v = JSON.parse(rd('version.json')); assert.ok(/^(5\.01|6\.[0-9]{2,3})$/.test(v.version)); assert.strictEqual(v.history[0].version, v.version);
-  assert.ok(/APP_VERSION = '(5\.01|6\.[0-9]{2,3})'/.test(rd('js/app.js')) && /b2-web-v(5\.01|6\.[0-9]{2,3})/.test(rd('sw.js')));
+  var v = JSON.parse(rd('version.json')); assert.ok(/^(5\.01|6\.[0-9]{2,3}|7\.[0-9]{2}(\.[0-9]+)?)$/.test(v.version)); assert.strictEqual(v.history[0].version, v.version);
+  assert.ok(/APP_VERSION = '(5\.01|6\.[0-9]{2,3}|7\.[0-9]{2}(\.[0-9]+)?)'/.test(rd('js/app.js')) && /b2-web-v(5\.01|6\.[0-9]{2,3}|7\.[0-9]{2}(\.[0-9]+)?)/.test(rd('sw.js')));
   var g = rd('UPLOAD-GUIDE.txt'); assert.ok(g.includes('encrypted backup') && g.includes('Do not delete site data'));
 });
 console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);

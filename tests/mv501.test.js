@@ -55,6 +55,6 @@ check('wiring: lazy group, stubs, settings rows, home slot, service worker, vers
   ['m1', 'm2', 'm3'].forEach(function (k) { ['', '-wide'].forEach(function (w) { ['jpg', 'webp'].forEach(function (e) { assert.ok(fs.existsSync(path.join(root, 'img/cover-royal-' + k + w + '.' + e)), k + w + e); }); }); assert.ok(fs.existsSync(path.join(root, 'img/cover-thumb-' + k + '.webp'))); });
   ['v3', 'v4', 'v5'].forEach(function (k) { assert.ok(!fs.existsSync(path.join(root, 'img/cover-royal-' + k + '.jpg')), k + ' replaced'); });
   assert.ok(/fp_bg/.test(rd('index.html') + rd('js/boot-pre.js')) && /gs-mic/.test(rd('js/app/nav.js')) && /SpeechRecognition/.test(rd('js/app/nav.js')));
-  assert.ok(/^(5\.01|6\.[0-9]{2,3})$/.test(JSON.parse(rd('version.json')).version)); assert.ok(/APP_VERSION = '(5\.01|6\.[0-9]{2,3})'/.test(rd('js/app.js')));
+  assert.ok(/^(5\.01|6\.[0-9]{2,3}|7\.[0-9]{2}(\.[0-9]+)?)$/.test(JSON.parse(rd('version.json')).version)); assert.ok(/APP_VERSION = '(5\.01|6\.[0-9]{2,3}|7\.[0-9]{2}(\.[0-9]+)?)'/.test(rd('js/app.js')));
 });
 console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);

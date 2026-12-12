@@ -339,18 +339,20 @@ check('6.69: the market cap row prints the arithmetic behind it', function () {
 });
 
 // ---------------- version ----------------
-check('version 6.105 everywhere, with this build in the notes', function () {
+check('version 7.01 everywhere, with this build in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.105');
-  assert.strictEqual(v.history[0].version, '6.105');
+  assert.strictEqual(v.version, '7.01');
+  assert.strictEqual(v.history[0].version, '7.01');
   var notes = v.notes.join(' ');
   assert.ok(notes.indexOf('Screener') >= 0, 'the notes say what changed');
-  assert.ok(/mutual funds/i.test(notes) || /other domestic institutions/i.test(notes), 'and name the category fix');
+  // 7.01: notes is a rolling window, so this fact is checked in the history where the 6.68 release recorded it
+  var all = v.history.map(function (x) { return (x.notes || []).join(' '); }).join(' ');
+  assert.ok(/mutual funds/i.test(all) || /other domestic institutions/i.test(all), 'and name the category fix');
   // 6.30's own note stays in the history: the screen itself was built then, this build fixes it
   var h = v.history.filter(function (x) { return x.version === '6.30'; })[0];
   assert.ok(h && h.notes.join(' ').indexOf('Screener screen') > 0, '6.30 still records the screen being added');
-  assert.ok(/APP_VERSION = '6\.105'/.test(rd('js/app.js')), 'APP_VERSION');
-  assert.ok(/b2-web-v6\.105/.test(rd('sw.js')), 'service worker version');
+  assert.ok(/APP_VERSION = '7\.01'/.test(rd('js/app.js')), 'APP_VERSION');
+  assert.ok(/b2-web-v7\.01/.test(rd('sw.js')), 'service worker version');
 });
 
 process.exit(fails ? 1 : 0);

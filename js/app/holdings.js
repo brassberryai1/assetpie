@@ -270,12 +270,10 @@ function renderHoldings(el, opts) {
   const t = C.summarize(S, ctx(), scopeOpts());
   let rows = C.filterRows(t.rows, holdFilter.cls === 'dead' ? Object.assign({}, holdFilter, { cls: 'all' }) : holdFilter);
   if (lock === 'stock' && holdFilter.cap && holdFilter.cap !== 'all') rows = rows.filter(r => { return capOfH(r.h) === holdFilter.cap; });
-  // 7.08: the Stocks and Mutual funds panels keep their own sort order (js/sort-7-08.js); the All holdings panel keeps the app's own sort
-  const srt = (window.SortMenu && lock) ? SortMenu.state(lock) : { k: S.settings.sort, d: S.settings.sortDir };
-  rows = C.sortRows(rows, srt.k, srt.d);
+  rows = C.sortRows(rows, S.settings.sort, S.settings.sortDir);
   const mfAll = lock === 'mf' ? rows.slice() : null;
   if (lock === 'mf' && holdFilter.plat) rows = rows.filter(r => { return (mfPlatformOf(r.h) || '__none') === holdFilter.plat; });
-  if (srt.k === 'broker') { const bdir = srt.d === 'desc' ? -1 : 1; rows = rows.slice().sort((a, b) => { return bdir * brokerKeyOf(a).localeCompare(brokerKeyOf(b)) || b.value - a.value; }); }
+  if (S.settings.sort === 'broker') { const bdir = S.settings.sortDir === 'desc' ? -1 : 1; rows = rows.slice().sort((a, b) => { return bdir * brokerKeyOf(a).localeCompare(brokerKeyOf(b)) || b.value - a.value; }); }
   const deadRows = rows.filter(r => { return deadKind(r); });
   if (holdFilter.cls === 'dead') { rows = deadRows; }
   else rows = rows.filter(r => { return !deadKind(r); });
@@ -285,7 +283,7 @@ function renderHoldings(el, opts) {
   let day = 0;
   rows.forEach(r => { inv += r.invested; val += r.value; pnl += r.pnl; day += r.dayChange; });
   let h = (opts.top || '') + '<div class="toolbar"><input class="search" id="hq" placeholder="Search ' + (lock === 'stock' ? 'stocks' : (lock === 'mf' ? 'mutual funds' : 'holdings')) + '" value="' + esc(holdFilter.q) + '">';
-  h += ((window.SortMenu && lock) ? SortMenu.pillHtml(lock) : `<button class="btn ghost sm" id="sortBtn">⇅ ${esc((SORTS.filter(s => { return s[0] === S.settings.sort; })[0] || SORTS[0])[1])}${(S.settings.sortDir === 'asc' ? ' ↑' : ' ↓')}</button>`) + '</div>';
+  h += `<button class="btn ghost sm" id="sortBtn">⇅ ${esc((SORTS.filter(s => { return s[0] === S.settings.sort; })[0] || SORTS[0])[1])}${(S.settings.sortDir === 'asc' ? ' ↑' : ' ↓')}</button></div>`;
   holdView = S.settings.holdView === 'combined' ? 'combined' : (S.settings.holdView === 'folders' ? 'folders' : 'list');
   const comb = holdView === 'combined';
   const foldersOn = holdView === 'folders';
@@ -311,7 +309,7 @@ function renderHoldings(el, opts) {
   if (!comb && rows.length > 1 && holdFilter.cls !== 'dead') h += weightDonutHtml(rows, val);   // 6.98: the weight donut
   if (comb) { }
   else if (!rows.length) h += `<div class="card empty"><div class="em">📭</div>${(S.holdings.length ? 'No holdings match these filters.' : 'No holdings yet. Tap + to add one, or use Import.')}</div>`;
-  else if (foldersOn || srt.k === 'member') h += foldTreeHtml(rows);
+  else if (foldersOn || S.settings.sort === 'member') h += foldTreeHtml(rows);
   else {
     if (isWide()) {
       h += `<div class="card wide">${tableHtml('hold', holdCols(), rows, { sort: 'value', rowAttr: r => { return ` data-id="${esc(r.id)}"`; } })}</div>`;
@@ -321,9 +319,9 @@ function renderHoldings(el, opts) {
       let lh = '';
       const shownRows = rows.slice(0, holdLimit);
       shownRows.forEach(r => {
-        if (srt.k === 'member' && r.member !== lastGroup) { lastGroup = r.member; lh += `<div class="section-title" style="margin:12px 0 0">${esc(r.member)}</div>`; }
-        if (srt.k === 'broker' && brokerKeyOf(r) !== lastGroup) { lastGroup = brokerKeyOf(r); lh += `<div class="section-title" style="margin:12px 0 0">${esc(lastGroup.replace(/^~/, ''))}</div>`; }
-        if (srt.k === 'type' && r.cls !== lastGroup) { lastGroup = r.cls; lh += `<div class="section-title" style="margin:12px 0 0">${esc(C.CLASS_LABEL[r.cls] || r.cls)}</div>`; }
+        if (S.settings.sort === 'member' && r.member !== lastGroup) { lastGroup = r.member; lh += `<div class="section-title" style="margin:12px 0 0">${esc(r.member)}</div>`; }
+        if (S.settings.sort === 'broker' && brokerKeyOf(r) !== lastGroup) { lastGroup = brokerKeyOf(r); lh += `<div class="section-title" style="margin:12px 0 0">${esc(lastGroup.replace(/^~/, ''))}</div>`; }
+        if (S.settings.sort === 'type' && r.cls !== lastGroup) { lastGroup = r.cls; lh += `<div class="section-title" style="margin:12px 0 0">${esc(C.CLASS_LABEL[r.cls] || r.cls)}</div>`; }
         lh += rowHtml(r);
       });
       h += `<div class="card" style="padding:4px 14px">${cboxHtml(`hold-${(lock || 'all')}`, lh, shownRows.length)}</div>`; // 4.01: compact box
@@ -352,8 +350,6 @@ function renderHoldings(el, opts) {
   $$('[data-pnl]', el).forEach(b => { b.onclick = () => { const v = b.getAttribute('data-pnl'); holdFilter.pnl = holdFilter.pnl === v ? '' : v; again(); }; });
   $$('[data-pos]', el).forEach(b => { b.onclick = () => { holdFilter.position = holdFilter.position ? '' : 'short'; if (holdFilter.position && !lock) holdFilter.cls = 'all'; again(); }; });
   $('#sortBtn', el).onclick = () => {
-    // 7.08: the Stocks and Mutual funds panels open the grouped sort menu; every other panel keeps the old picker
-    if (window.SortMenu && lock) return SortMenu.open(lock, rows, again);
     picker('Sort holdings by', SORTS.map(s => {
       const on = S.settings.sort === s[0];
       return { label: s[1] + (on ? (S.settings.sortDir === 'asc' ? '  ↑ (tap to flip)' : '  ↓ (tap to flip)') : ''), on: on, value: s[0] };
@@ -703,4 +699,4 @@ function debtSettingsHtml() {
 }
 function bindDebtSettings(el) {
   $$('[data-dshow]', el).forEach(c => { c.onchange = () => { const k = c.getAttribute('data-dshow'); S.settings[DEBT[k].set] = c.checked ? 1 : 0; save(); render(true); if (c.checked) toast(DEBT[k].long + ' screen added · Menu › Home tiles'); }; });
-}
+    }

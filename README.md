@@ -1,4 +1,4 @@
-# MarketPulse Pro (web app) v7.11
+# MarketPulse Pro (web app) v7.12
 
 **MarketPulse Pro** · Portfolio tracker
 
@@ -6,6 +6,9 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 7.12
+- Home › Portfolio breakdown › any class (Equity Stocks, Mutual Funds, Fixed Deposits, SGBs, Bonds): a **Sort** button in the sheet header opens a *Sort by* bottom sheet (section icon + title, two pill buttons each, RESET / APPLY), styled from the theme's `.chip` / `.btn`. Orders: Alphabetical, Return in <window> % and ₹ (follows the Home Return Window), Today's change % and ₹, Market value, Invested value, Overall gain/loss ₹ and %, Avg buy price, LTP; orders with no data for the class are hidden. Rows with no figure go last. The header shows "Sorted: …". Per-sheet order kept in `S.settings.sortP` (7.08 keys reused). `js/sort-7-12.js` + `css/sort-7-12.css` replace `js/sort-7-08.js` / `css/sort-7-08.css`. Tests: `tests/7.12.test.js`.
 
 ## New in 7.11
 - Firebase moved to the new project `marketpulse-pro-acc36` (Spark plan); phone alerts VAPID key set, so the Phone alerts switch now registers the phone. Tap Sync now once after updating.

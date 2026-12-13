@@ -23,6 +23,9 @@ Persons (individuals, HUF) hold folders (demat accounts, MF accounts, FD folders
 ## SGBs and bonds
 SGB interest (2.5 %), value from gold price, matured-until-redeemed rule; bonds with accrued coupon. Turn the screens on in Settings › SGBs & bonds.
 
+## Home Portfolio breakdown sort (7.12)
+Tap a class in Home › Portfolio breakdown to open its sheet; the **Sort** button in its header opens *Sort by*: Alphabetical, Return in the Home Return Window (% and ₹, relabelled to the window chosen), Today's change (% and ₹), Market value, Invested value, Overall gain/loss (₹ and %), Avg buy price, LTP, each with two directions, plus RESET / APPLY. Orders a class has no data for are hidden (FDs: no LTP, average price or day move). Holdings without a figure for the chosen order sort last. The sheet header says "Sorted: …"; each sheet keeps its own order (`S.settings.sortP`, `js/sort-7-12.js`).
+
 ## Signals
 Daily candles (stored in IndexedDB `b2_bars`), candlestick patterns split Bullish / Bearish / Neutral, weekly bearish screener, moving averages (`js/signals.js`).
 

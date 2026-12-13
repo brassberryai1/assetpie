@@ -1473,9 +1473,24 @@ function openLedClsSheet(k) {
   const from = ledFrom, to = ledToIdx();
   const w = ledWindow(t, from, to);
   const pct = (w.classes || {})[k] && isFinite(w.classes[k].pct) ? w.classes[k].pct : NaN;
-  // 7.08: this sheet has a sort menu of its own (js/sort-7-08.js), kept apart from the Stocks tab's order
-  const lock = k === 'stock' ? 'sheetStock' : (k === 'mf' ? 'sheetMf' : (k === 'fd' ? 'sheetFd' : ''));
-  const listNow = () => { const st = (window.SortMenu && lock) ? SortMenu.state(lock) : null; return st ? C.sortRows(rows, st.k, st.d) : rows; };
+  // 7.12: one Sort button in this sheet's header opens a "Sort by" bottom sheet (js/sort-7-12.js); the return orders
+  // follow the Return Window on Home, and each sheet keeps its own order in S.settings.sortP (as 7.08 did)
+  const lock = 'sheet' + k.charAt(0).toUpperCase() + k.slice(1);
+  const W = ledWinLabel();
+  const native = (from === 0 && to === LED_LAST) ? 'day' : ((from === LED_LAST && to === LED_LAST) ? 'all' : '');
+  const ctx = { win: r => {
+    const p = ledRowPct(r, from, to);
+    let amt = NaN;
+    if (native === 'day') amt = +r.dayChange;
+    else if (native === 'all') amt = +r.pnl;
+    else { const e = ledEnds(r, from, to); amt = e ? e.v1 - e.v0 : NaN; }
+    return { pct: p, amt: amt };
+  } };
+  const SS = window.SheetSort || null;
+  const opts = SS ? SS.options(k, rows, ctx) : [];
+  const stNow = () => { return SS ? SS.state(lock, opts) : null; };
+  const listNow = () => { const st = stNow(); return st ? SS.sortRows(rows, st.k, st.d, ctx) : rows; };
+  const sortLine = () => { const st = stNow(); return st ? '<small class="s12-line" data-s12line="1">' + esc(SS.summary(st.k, st.d, W)) + '</small>' : ''; };
   const rowsHtml = list => { return list.length ? list.map(r => {
     const p = ledRowPct(r, from, to);
     return '<div><span class="dds-rn">' + esc(r.name || '\u2014') + '<small class="muted">' + esc(r.sub || '') + '</small></span><b data-amt>' + C.fmtShort(r.value || 0) + '<small class="' + (isFinite(p) ? cls(p) : 'muted') + '">' + (isFinite(p) ? C.fmtPct(p) : '\u2014') + '</small></b></div>';
@@ -1484,30 +1499,32 @@ function openLedClsSheet(k) {
     body.innerHTML = '<div class="dds">' +
       '<div class="ledcls-head"><small class="dds-lbl">' + esc(meta[1]) + '</small>' +
       '<b class="dds-val" data-amt>' + C.fmtShort(t.value || 0) + '</b>' +
-      '<span class="dds-day ' + (isFinite(pct) ? cls(pct) : 'muted') + '">' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + ' \u00B7 ' + esc(ledWinLabel()) + '</span>' +
-      '<small class="dds-sub">' + rows.length + (rows.length === 1 ? ' holding' : ' holdings') + ' \u00B7 invested ' + C.fmtShort(t.invested || 0) + '</small></div>' +
+      '<span class="dds-day ' + (isFinite(pct) ? cls(pct) : 'muted') + '">' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + ' \u00B7 ' + esc(W) + '</span>' +
+      '<small class="dds-sub">' + rows.length + (rows.length === 1 ? ' holding' : ' holdings') + ' \u00B7 invested ' + C.fmtShort(t.invested || 0) + '</small>' + sortLine() + '</div>' +
       '<div class="dds-rows ledcls-rows">' + rowsHtml(listNow()) + '</div>' +
       '<div class="row gap wrap mt"><button type="button" class="btn ghost sm" data-ledclsf="1">Show only this on Home</button></div>' +
       '</div>';
     const f = $('[data-ledclsf]', body);
     if (f) f.onclick = () => { closeTop(); setClsFilter(k); };
-    if (!lock || !window.SortMenu) return;
+    if (!SS) return;
     const host = body.closest('.sheet');
-    const bindSort = btn => { if (btn) btn.onclick = () => SortMenu.open(lock, rows, again); };
+    const bindSort = btn => { if (btn) btn.onclick = () => SS.open({ lock: lock, title: meta[1], rows: rows, cls: k, ctx: ctx, W: W, onApply: again }); };
     const again = () => {
       const box = $('.ledcls-rows', body);
       if (box) box.innerHTML = rowsHtml(listNow());
-      const old = host ? $('#sortBtn', host) : null;
+      const ln = $('[data-s12line]', body);
+      if (ln) ln.outerHTML = sortLine();
+      const old = host ? $('[data-s12sort]', host) : null;
       if (old) {
         const tmp = document.createElement('div');
-        tmp.innerHTML = SortMenu.pillHtml(lock);
+        tmp.innerHTML = SS.buttonHtml(stNow(), W);
         const nb = tmp.firstElementChild;
         old.replaceWith(nb);
         bindSort(nb);
       }
     };
-    bindSort(host ? $('#sortBtn', host) : null);
-  }, (window.SortMenu && lock) ? SortMenu.pillHtml(lock) : '', { size: 'form' });
+    bindSort(host ? $('[data-s12sort]', host) : null);
+  }, SS ? SS.buttonHtml(stNow(), W) : '', { size: 'form' });
 }
 function bindLedRows(root) {
   $$('[data-ledk]', root || document).forEach(b => { b.onclick = () => openLedClsSheet(b.getAttribute('data-ledk')); });

@@ -1,0 +1,50 @@
+/* MarketPulse Pro 7.12 · Sort button and "Sort by" bottom sheet for the Home Portfolio breakdown sheets
+   (js/sort-7-12.js). Built on the app's own .chip and .btn, so every theme styles it; colours come from the theme
+   variables only. */
+
+/* the way in: a labelled pill in the sheet header, beside the close button */
+.sheet-head .s12-btn {
+  position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 38px; padding: 0 14px; margin: 0; font-weight: 700; font-size: 14px;
+  border: 1px solid var(--accent); color: var(--text); white-space: nowrap; cursor: pointer;
+}
+.sheet-head .s12-btn .s12-bic { width: 17px; height: 17px; color: var(--accent); flex: 0 0 auto; }
+.sheet-head .s12-btn .s12-dot {
+  position: absolute; top: 3px; right: 4px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 2px var(--card);
+}
+.sheet-head .s12-btn .new-dot { position: absolute; top: -3px; left: -3px; }
+
+/* the active order, under the holdings count */
+.ledcls-head .s12-line { display: block; margin-top: 4px; font-size: 12px; font-weight: 650; color: var(--accent); }
+
+/* the sort sheet */
+.s12 { display: flex; flex-direction: column; }
+.s12-for { margin: 0 0 6px; font-size: 12.5px; color: var(--muted); }
+.s12-for b { color: var(--text); }
+.s12-sec { padding: 12px 2px 14px; border-bottom: 1px solid var(--line); }
+.s12-st { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; color: var(--text); margin-bottom: 10px; }
+.s12-ic { width: 22px; height: 22px; flex: 0 0 auto; color: var(--muted); }
+.s12-sec.on .s12-ic { color: var(--accent); }
+.s12-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.s12-pair .s12-pb {
+  margin: 0; min-height: 40px; justify-content: center; text-align: center; font-size: 13.5px; font-weight: 600;
+  border: 1px solid var(--line); color: var(--text); cursor: pointer; width: 100%;
+}
+.s12-pair .s12-pb.on {
+  border-color: var(--accent); color: var(--accent); font-weight: 750;
+  background: color-mix(in srgb, var(--accent) 16%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.s12-pair .s12-pb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.s12-note { margin: 12px 2px 4px; font-size: 12px; color: var(--muted); }
+.s12-ft {
+  position: sticky; bottom: calc(-28px - env(safe-area-inset-bottom, 0px)); z-index: 2;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px -14px 0;
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.s12-ft .btn { width: 100%; min-height: 46px; margin: 0; font-weight: 750; letter-spacing: .04em; }
+/* an order other than the default is on: the theme's own .chip.on colours carry it, so the glyph and dot follow its text colour */
+.sheet-head .s12-btn.on .s12-bic { color: currentColor; }
+.sheet-head .s12-btn.on .s12-dot { background: currentColor; box-shadow: none; }

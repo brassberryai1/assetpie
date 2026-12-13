@@ -45,7 +45,66 @@ function pulseHeroHtml(t) {
   let chart = ''; try { chart = heroChartSvg().replace(/mhFill/g, 'puFill'); } catch (e) { }
   return `<div class="pu-hero span2 ${up ? 'up' : 'down'}">${arc}<div class="pu-val"><b>${C.fmtINR(t.value, 0)}</b><small>${esc(dayWord(true))} <span class="nwv">${sgn(t.dayChange, C.fmtShort)} (${C.fmtPct(t.dayChangePct)})</span></small></div></div>${rings ? `<div class="pu-rings span2">${rings}</div>` : ''}${chart ? `<div class="pu-chart span2"><small>NIFTY 50 · ${esc(dialSessionLabelShort())}</small>${chart}</div>` : ''}`;
 }
+// 7.05-fix5: Royal Navy, Aurora Orb and Liquid Gold each draw their own top of Home (css/kits-6-47-sculpted.css, the
+// 7.05-fix5 block). Every figure is the same summary the net worth card uses; nothing here is invented. No half gauge.
+var TRIO_THEMES = ['royalnavy', 'auroraorb', 'liquidgold'];
+function trioTheme() { const th = String((S.settings && S.settings.theme) || ''); return TRIO_THEMES.indexOf(th) >= 0 ? th : ''; }
+// the biggest classes as a share of the whole portfolio, biggest first
+function trioClasses(t, n) {
+  const tot = t.value || 0; if (!(tot > 0)) return [];
+  return Object.keys(t.byClass || {}).map(k => ({ k, v: t.byClass[k] })).filter(x => isFinite(x.v) && x.v > 0).sort((a, b) => b.v - a.v).slice(0, n)
+    .map(x => ({ k: x.k, label: C.CLASS_LABEL[x.k] || x.k, pct: x.v / tot * 100, v: x.v }));
+}
+// the first saved goal with a target, as Home's goal ring reads it
+function trioGoal(t) {
+  try {
+    const goals = (S.settings && S.settings.v5 && S.settings.v5.goals) || [];
+    const g0 = goals.filter(g => { return g && +g.target > 0; })[0];
+    if (g0) return { name: g0.name || 'Goal', target: +g0.target, p: Math.max(0, Math.min(1, t.value / (+g0.target))) };
+  } catch (e) { }
+  return null;
+}
+// the Nifty session as n bar heights (25..100), its shape only: highest price = tallest bar
+function trioNiftyBars(n) {
+  try {
+    const sd = heroData()['^NSEI']; const pts = sd && sd.points; if (!pts || pts.length < 4) return null;
+    const v = []; for (let i = 0; i < n; i++) v.push(pts[Math.round(i * (pts.length - 1) / (n - 1))][1]);
+    const lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = (hi - lo) || 1;
+    return { h: v.map(x => 25 + (x - lo) / sp * 75), up: (sd.pct || 0) >= 0, label: dialSessionLabelShort() };
+  } catch (e) { return null; }
+}
+var TRIO_COLORS = { royalnavy: ['#2EE6C3', '#FF4D8D', '#F5C542', '#9D8BFF'], auroraorb: ['#3D6BFF', '#00E5A0', '#FDCB6E', '#FF9F43'] };
+function trioHeroHtml(t, th) {
+  const up = (t.dayChange || 0) >= 0, dir = up ? 'up' : 'down';
+  const nw = C.fmtINR(t.value, 0);
+  const day = `${sgn(t.dayChange, C.fmtShort)} (${C.fmtPct(t.dayChangePct)})`;
+  if (th === 'royalnavy') {
+    const cl = trioClasses(t, 4), col = TRIO_COLORS.royalnavy, R = 22, L = 2 * Math.PI * R;
+    const ribbon = cl.length ? `<div class="rn-ribbon" aria-hidden="true">${cl.map((c, i) => `<i style="width:${c.pct.toFixed(2)}%;--c:${col[i]}"></i>`).join('')}</div>` : '';
+    const rings = cl.map((c, i) => `<div class="rn-ring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="rn-rt" cx="28" cy="28" r="${R}"/><circle class="rn-rf" cx="28" cy="28" r="${R}" stroke="${col[i]}" stroke-dasharray="${(L * c.pct / 100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 28 28)"/></svg><span>${esc(c.label)}</span><b>${c.pct.toFixed(0)}%</b></div>`).join('');
+    return `<div class="rn-hero span2 ${dir}"><small class="rn-k">Net worth</small><b class="rn-nw" data-amt>${nw}</b><span class="rn-chip"><span class="rn-dw">${esc(dayWord())}</span> <span class="nwv" data-amt>${day}</span></span>${ribbon}<div class="rn-two"><div><small>Invested</small><b data-amt>${C.fmtShort(t.invested)}</b></div><div><small>Total P&amp;L</small><b data-amt>${sgn(t.pnl, C.fmtShort)}</b><em>${C.fmtPct(t.pnlPct)}</em></div></div></div>` +
+      (rings ? `<div class="rn-rings span2">${rings}</div>` : '') +
+      `<div class="rn-btns span2"><button type="button" class="rn-pill" data-act="add">+ Add</button><button type="button" class="rn-pill o" data-act="reports">Report</button></div>`;
+  }
+  if (th === 'auroraorb') {
+    const cl = trioClasses(t, 4), col = TRIO_COLORS.auroraorb;
+    const planets = cl.map((c, i) => `<span class="ao-pl" style="--c:${col[i]};animation-delay:${-3 * i}s"><span>${esc(c.label.replace('Mutual Funds', 'MF').replace('Fixed Deposits', 'FD'))} ${c.pct.toFixed(0)}%</span></span>`).join('');
+    const bars = trioNiftyBars(18);
+    return `<div class="ao-hero span2 ${dir}"><div class="ao-cap">${esc(APP_NAME)} · Aurora</div><div class="ao-stage"><i class="ao-ring" aria-hidden="true"></i>${planets}<div class="ao-orb${nw.length > 12 ? ' long' : ''}"><small>Net worth</small><b data-amt>${nw}</b><small class="nwv" data-amt>${sgn(t.dayChange, C.fmtShort)} · ${C.fmtPct(t.dayChangePct)} ${esc(dayWord(true))}</small></div></div></div>` +
+      `<div class="ao-chips span2"><button type="button" data-act="add">\u26A1 Quick add</button><button type="button" class="p" data-qt="holdings">\u2665 Holdings</button><button type="button" data-qt="analysis">\u21C4 Analysis</button><button type="button" data-act="reports">\u2913 Report</button></div>` +
+      (bars ? `<div class="ao-bars span2 ${bars.up ? 'up' : 'dn'}"><small>NIFTY 50 · ${esc(bars.label)}</small><div class="ao-bi" aria-hidden="true">${bars.h.map((h, i) => `<i style="height:${h.toFixed(0)}%;animation-delay:${i * 50}ms"></i>`).join('')}</div></div>` : '');
+  }
+  // liquidgold
+  const g = trioGoal(t);
+  const lvl = g ? g.p * 100 : Math.max(8, Math.min(92, 50 + (t.pnlPct || 0) / 2));
+  const capTxt = g ? `${Math.round(g.p * 100)}% of ${esc(g.name)} ${C.fmtShort(g.target)}` : `Total return ${C.fmtPct(t.pnlPct)}`;
+  const sq = trioClasses(t, 4).map(c => `<div><b>${c.pct.toFixed(0)}%</b><span>${esc(c.label.replace('Mutual Funds', 'MF').replace('Fixed Deposits', 'FD'))}</span></div>`).join('');
+  return `<div class="lg-hero span2 ${dir}"><small class="lg-k">Net worth</small><b class="lg-nw" data-amt>${nw}</b><small class="lg-d nwv" data-amt>${sgn(t.dayChange, C.fmtShort)} · ${C.fmtPct(t.dayChangePct)} ${esc(dayWord(true))}</small><div class="lg-cap"><div class="lg-liq" style="height:${Math.max(4, Math.min(100, lvl)).toFixed(0)}%"></div><span data-amt>${capTxt}</span></div></div>` +
+    (sq ? `<div class="lg-sq span2">${sq}</div>` : '') +
+    `<button type="button" class="lg-cta span2" data-act="add">Add investment</button>`;
+}
 function dialHeroHtml(t) {
+  const trio = trioTheme(); if (trio) return trioHeroHtml(t, trio);
   if (pulseTheme()) return pulseHeroHtml(t);
   const up = (t.dayChange || 0) >= 0;
   // 6.55: the Mixed hardware themes drop the corner button and make the face itself the door

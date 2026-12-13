@@ -60,7 +60,11 @@ var THEME_KITS = [['auto', 'Default', 'Classic look, light or dark with your pho
   ['pulsenavy', 'Pulse 3D Royal Navy', 'Pulse 3D: navy glass, gold buttons, 3D dial and rings'],
   ['pulseemerald', 'Pulse 3D Emerald', 'Pulse 3D: emerald glass, gold buttons, 3D dial and rings'],
   ['pulsemidnight', 'Pulse 3D Midnight Neon', 'Pulse 3D: midnight glass, teal and pink neon, 3D dial and rings'],
-  ['pulsemaroon', 'Pulse 3D Royal Maroon', 'Pulse 3D: maroon glass, gold buttons, 3D dial and rings']];
+  ['pulsemaroon', 'Pulse 3D Royal Maroon', 'Pulse 3D: maroon glass, gold buttons, 3D dial and rings'],
+  // 7.05-fix5: three looks from his 13-design sheet, each its own layout, font, buttons and bottom bar (Theme Plus tiles)
+  ['royalnavy', 'Royal Navy', 'Navy glass cards, gold pill buttons, allocation ribbon and rings, floating glass bar'],
+  ['auroraorb', 'Aurora Orb', 'Moving aurora, glowing 3D orb with your net worth and orbiting classes, neon outline buttons, floating dock'],
+  ['liquidgold', 'Liquid Gold', 'Black marble, serif type, liquid gold capsule, embossed square tiles, text tab bar']];
 function themesPickerHtml() {
   const cur = S.settings.theme || 'auto';
   const grid = list => {
@@ -76,8 +80,8 @@ function themesPickerHtml() {
   const old = listed.filter(k => { return NEW_THEMES.indexOf(k[0]) < 0; });
   // 6.60: the ten hardware tiles fold into two Theme Plus entries; each one opens the five colours from his source
   // 6.64: the seven sculpted 3D dials fold into a third entry the same way, with a chooser of seven
-  const rest = nw.filter(k => { return !/^hw/.test(k[0]) && !isScTheme(k[0]) && !isPuTheme(k[0]); });
-  return blockHtml('themplus', '✦ Theme Plus', hwPlusGroupHtml(cur), 'Two hardware layouts, the seven sculpted 3D dials, and Pulse 3D in four colours. Tap one to choose its colour.') +
+  const rest = nw.filter(k => { return !/^hw/.test(k[0]) && !isScTheme(k[0]) && !isPuTheme(k[0]) && !isTrioTheme(k[0]); });
+  return blockHtml('themplus', '✦ Theme Plus', hwPlusGroupHtml(cur), 'Two hardware layouts, the seven sculpted 3D dials, Pulse 3D in four colours, and Royal Navy, Aurora Orb and Liquid Gold. Tap one to choose.') +
     (rest.length ? blockHtml('newthemes', '✨ New themes', grid(rest), rest.length + ' themes from the last rounds') : '') +
     blockHtml('oldthemes', 'Older themes', grid(old), old.length + ' themes, Default first');
 }
@@ -98,7 +102,7 @@ function hwPlusHtml(cur) {
 }
 // 6.66: one grid for the three Theme Plus entries, so the dials group looks and behaves like the hardware pair
 function hwPlusGroupHtml(cur) {
-  return hwPlusHtml(cur).replace('</div>', '') + scPlusHtml(cur) + puPlusHtml(cur) + '</div>';
+  return hwPlusHtml(cur).replace('</div>', '') + scPlusHtml(cur) + puPlusHtml(cur) + trioPlusHtml(cur) + '</div>';
 }
 // 6.66: one row style for both colour sheets - dot, name, and what tapping does - so the dials sheet and the
 // hardware sheet are the same sheet with different lists.
@@ -156,6 +160,17 @@ function openPuPaletteSheet(root) {
       b.onclick = () => { setThemeChoice(b.getAttribute('data-pupal'), root || document); try { closeTop(); } catch (e) { } };
     });
   }, '', { size: 'narrow' });
+}
+// 7.05-fix5: Royal Navy, Aurora Orb and Liquid Gold. One look each (no colour sheet), so a tap applies it straight away.
+var TRIO_TILES = [['royalnavy', 'Royal Navy', 'Navy glass, gold pills', '#F5C542'], ['auroraorb', 'Aurora Orb', 'Glowing orb, neon dock', '#38F2D0'], ['liquidgold', 'Liquid Gold', 'Marble, serif, gold', '#F3D27A']];
+function isTrioTheme(id) { return TRIO_TILES.some(p => { return p[0] === id; }); }
+function trioPlusHtml(cur) {
+  return TRIO_TILES.map(p => {
+    const on = cur === p[0];
+    return '<button type="button" class="thp thp-hw thp-trio thp-' + p[0] + (on ? ' on' : '') + '" data-thk="' + p[0] + '" aria-pressed="' + on + '">' + newDot('th-' + p[0]) +
+      '<span class="hw-slit" style="--hwled:' + p[3] + '"></span>' +
+      '<b>' + esc(p[1]) + (on ? ' \u2713' : '') + '</b><small>' + esc(p[2]) + '</small></button>';
+  }).join('');
 }
 function themeSummary() {
   const T = window.ThemeOpts;

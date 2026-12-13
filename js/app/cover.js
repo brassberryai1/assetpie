@@ -1,10 +1,14 @@
 /* MarketPulse Pro · 4.29: opening-cover picker (Settings > Look & feel > Opening cover). On demand (group 'cover').
- * The choice is kept on this device only: localStorage fp_cover = orig | r1 | v1 | v2 | m1..m3 | custom. A photo you pick yourself is
+ * The choice is kept on this device only: localStorage fp_cover = p1 | n1 | a1 | g1 | orig | r1 | v1 | v2 | m1..m3 | custom. A photo you pick yourself is
  * resized here (768x1376 portrait + 2400x1080 wide) and stored as fp_cover_p / fp_cover_w. index.html reads them
  * before the opening screen draws. Only the chosen cover's files are ever downloaded; thumbnails are ~4 KB each. */
 'use strict';
 const COVERS = [
   { id: 'p1', name: 'Market pulse', sub: 'Moving neon candles (video)', base: 'img/cover-royal-p1', wide: 'img/cover-royal-p1-wide' },
+  // 7.05-fix5: one moving 3D cover per new theme
+  { id: 'n1', name: 'Royal Navy', sub: 'Spinning gold coin, rising gold columns (video)', base: 'img/cover-royal-n1', wide: 'img/cover-royal-n1-wide' },
+  { id: 'a1', name: 'Aurora Orb', sub: 'Glowing orb, orbiting planets, aurora (video)', base: 'img/cover-royal-a1', wide: 'img/cover-royal-a1-wide' },
+  { id: 'g1', name: 'Liquid Gold', sub: 'Liquid gold capsule, coin stacks (video)', base: 'img/cover-royal-g1', wide: 'img/cover-royal-g1-wide' },
   { id: 'orig', name: 'Glass sheet', sub: 'Glass bars on a circuit sheet', base: 'img/cover-glass', wide: 'img/cover-glass' },
   { id: 'r1', name: 'Royal original', sub: 'Gold bull and silver bear, face to face', base: 'img/cover-royal-r1', wide: 'img/cover-royal-r1-wide' },
   { id: 'v1', name: 'Gold bull', sub: 'Full bull, charging', base: 'img/cover-royal-v1', wide: 'img/cover-royal-v1-wide' },

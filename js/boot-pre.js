@@ -8,9 +8,12 @@
   try { id = localStorage.getItem('fp_cover') || 'p1'; } catch (e) { }
   var b = id === 'orig' ? 'img/cover-bull-bear-2' : 'img/cover-royal-' + id;
   var w = id === 'orig' ? 'img/cover-bull-bear-wide' : b + '-wide';
-  if (id !== 'p1' && !/^(orig|r1|v[12]|m[1-3]|custom)$/.test(id)) { id = 'orig'; b = 'img/cover-bull-bear-2'; w = 'img/cover-bull-bear-wide'; }
+  // 7.05-fix5: three more moving covers, one per new theme (n1 Royal Navy, a1 Aurora Orb, g1 Liquid Gold)
+  var vids = { p1: 'img/cover-pulse.mp4', n1: 'img/cover-n1.mp4', a1: 'img/cover-a1.mp4', g1: 'img/cover-g1.mp4' };
+  var hasV = Object.prototype.hasOwnProperty.call(vids, id);
+  if (!hasV && !/^(orig|r1|v[12]|m[1-3]|custom)$/.test(id)) { id = 'orig'; b = 'img/cover-bull-bear-2'; w = 'img/cover-bull-bear-wide'; }
   var o = { id: id, p: b, w: w };
-  if (id === 'p1') o.v = 'img/cover-pulse.mp4';
+  if (hasV) o.v = vids[id];
   if (id === 'custom') {
     try { o.pd = localStorage.getItem('fp_cover_p'); o.wd = localStorage.getItem('fp_cover_w'); } catch (e) { }
     if (!o.pd || !o.wd) { o.id = 'orig'; o.p = 'img/cover-bull-bear-2'; o.w = 'img/cover-bull-bear-wide'; delete o.pd; delete o.wd; }

@@ -168,17 +168,11 @@ function renderFds(el) {
   all.forEach(r => { const f = r.m.fd || {}; const p0 = +r.h.principal || 0; P += p0; cur += r.value; mat += (f.maturity || p0); accr += f.interestEarned || 0; wr += p0 * (f.rate || 0); });
   let x = '<div class="dgrid">';
   x += `<div class="kpis span2 asset-kpis"><div class="kpi k1"><small>FDs in net worth</small><b>${all.length}</b><span>${(matured.length ? matured.length + ' matured · ' + C.fmtShort(pendAmt) + ' credit pending' : esc(scopeName()))}</span></div><div class="kpi k2"><small>Principal</small><b>${C.fmtShort(P)}</b><span>avg rate ${(P ? (wr / P).toFixed(2) : '0')}%</span></div><div class="kpi k3"><small>Value today</small><b>${C.fmtShort(cur)}</b><span>interest so far ${C.fmtShort(accr)}</span></div><div class="kpi k4"><small>At maturity</small><b>${C.fmtShort(mat)}</b><span>interest ${C.fmtShort(mat - P)}</span></div></div>`;
-  x += '<div class="card span2"><div class="row between wrap gap"><h3 style="margin:0">Fixed deposits <span class="muted small">calculated · compounding quarterly unless set</span></h3><div class="row gap">' + ((window.SortMenu) ? SortMenu.pillHtml('fd') : '') + '<button class="btn sm" data-act="addfd">+ Add / scan FD</button></div></div>';
+  x += '<div class="card span2"><div class="row between wrap gap"><h3 style="margin:0">Fixed deposits <span class="muted small">calculated · compounding quarterly unless set</span></h3><div class="row gap"><button class="btn sm" data-act="addfd">+ Add / scan FD</button></div></div>';
   if (!all0.length) x += '<div class="empty"><div class="em">🏦</div>No FDs yet. Add one, or scan an FD receipt (PDF / photo): with the principal known, the maturity amount, interest and today’s value are calculated.</div>';
   let list = live.slice().sort((a, b) => { return ((a.m.fd && a.m.fd.daysLeft) || 9e9) - ((b.m.fd && b.m.fd.daysLeft) || 9e9); });
   // 6.75: matured FDs are out of net worth but always listed first, with their credit pending, until credited or renewed
   list = matured.slice().sort((a, b) => { return a.m.fd.maturityDate - b.m.fd.maturityDate; }).concat(list);
-  // 7.08: the FD panel's own sort order (js/sort-7-08.js). Maturity stays the default, and matured FDs stay on top.
-  const fdSrt = (window.SortMenu) ? SortMenu.state('fd') : { k: 'maturity', d: 'asc' };
-  if (fdSrt.k !== 'maturity') {
-    const byFd = arr => { return C.sortRows(arr, fdSrt.k, fdSrt.d); };
-    list = byFd(matured).concat(byFd(live));
-  }
   function fdCard(r) {
     const f = r.m.fd || {};
     const h = r.h;
@@ -238,7 +232,5 @@ function renderFds(el) {
   $$('[data-act="fdmat"]', el).forEach(n => { n.onclick = () => { fdShowMatured = !fdShowMatured; render(true); }; });
   $$('[data-act="fdclosed"]', el).forEach(n => { n.onclick = () => { fdShowClosed = !fdShowClosed; render(true); }; });
   $$('[data-fdg]', el).forEach(b => { b.onclick = () => { S.settings.fdGroup = b.getAttribute('data-fdg'); save(); render(true); }; });
-  const sBtn = $('#sortBtn', el);
-  if (sBtn && window.SortMenu) sBtn.onclick = () => { SortMenu.open('fd', all0, () => { render(true); }); };
   bindFdActs(el);
 }

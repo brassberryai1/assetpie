@@ -29,7 +29,24 @@ function dialSessionLabelShort() {
   const i = s.lastIndexOf('\u00B7');
   return i >= 0 ? s.slice(i + 1).trim() : s;
 }
+// 7.05-fix4: Pulse 3D home top, as in his mockup: a half-round gauge with net worth and today's P&L, then four rings for the
+// biggest investment classes (share of the portfolio), then the Nifty chart card with its bar strip.
+function pulseTheme() { return /^pulse/.test(String((S.settings && S.settings.theme) || '')); }
+function pulseHeroHtml(t) {
+  const up = (t.dayChange || 0) >= 0;
+  const gain = t.invested ? (t.value - t.invested) / t.invested * 100 : 0;
+  const fr = Math.max(0.04, Math.min(1, 0.5 + gain / 100));
+  const L = Math.PI * 140;
+  const arc = `<svg class="pu-gauge" viewBox="0 0 320 175" aria-hidden="true"><defs><linearGradient id="puG" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset=".8" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><path class="pu-track" d="M20 160 A140 140 0 0 1 300 160" fill="none" stroke-width="18" stroke-linecap="round"/><path class="pu-fill" d="M20 160 A140 140 0 0 1 300 160" fill="none" stroke="url(#puG)" stroke-width="18" stroke-linecap="round" stroke-dasharray="${(L * fr).toFixed(1)} ${L.toFixed(1)}"/></svg>`;
+  const tot = t.value || 1;
+  const cls = Object.keys(t.byClass || {}).map(k => ({ k, v: t.byClass[k] })).filter(x => isFinite(x.v) && x.v > 0).sort((a, b) => b.v - a.v).slice(0, 4);
+  const C2 = 2 * Math.PI * 22;
+  const rings = cls.map((x, i) => { const p = x.v / tot * 100; return `<div class="pu-ring"><svg viewBox="0 0 56 56"><circle class="pu-rt" cx="28" cy="28" r="22" fill="none" stroke-width="6"/><circle cx="28" cy="28" r="22" fill="none" stroke-width="6" stroke-linecap="round" stroke="${i ? 'var(--accent2)' : 'var(--accent)'}" stroke-dasharray="${(C2 * p / 100).toFixed(1)} ${C2.toFixed(1)}" transform="rotate(-90 28 28)"/></svg><span>${esc(C.CLASS_LABEL[x.k] || x.k)}</span><b>${p.toFixed(0)}%</b></div>`; }).join('');
+  let chart = ''; try { chart = heroChartSvg().replace(/mhFill/g, 'puFill'); } catch (e) { }
+  return `<div class="pu-hero span2 ${up ? 'up' : 'down'}">${arc}<div class="pu-val"><b>${C.fmtINR(t.value, 0)}</b><small>${esc(dayWord(true))} <span class="nwv">${sgn(t.dayChange, C.fmtShort)} (${C.fmtPct(t.dayChangePct)})</span></small></div></div>${rings ? `<div class="pu-rings span2">${rings}</div>` : ''}${chart ? `<div class="pu-chart span2"><small>NIFTY 50 · ${esc(dialSessionLabelShort())}</small>${chart}</div>` : ''}`;
+}
 function dialHeroHtml(t) {
+  if (pulseTheme()) return pulseHeroHtml(t);
   const up = (t.dayChange || 0) >= 0;
   // 6.55: the Mixed hardware themes drop the corner button and make the face itself the door
   const mixedFace = (typeof dialMixedTheme === 'function' && dialMixedTheme());

@@ -1491,27 +1491,44 @@ function openLedClsSheet(k) {
   const stNow = () => { return SS ? SS.state(lock, opts) : null; };
   const listNow = () => { const st = stNow(); return st ? SS.sortRows(rows, st.k, st.d, ctx) : rows; };
   const sortLine = () => { const st = stNow(); return st ? '<small class="s12-line" data-s12line="1">' + esc(SS.summary(st.k, st.d, W)) + '</small>' : ''; };
-  const rowsHtml = list => { return list.length ? list.map(r => {
+  const rowsOld = list => { return list.length ? list.map(r => {
     const p = ledRowPct(r, from, to);
     return '<div><span class="dds-rn">' + esc(r.name || '\u2014') + '<small class="muted">' + esc(r.sub || '') + '</small></span><b data-amt>' + C.fmtShort(r.value || 0) + '<small class="' + (isFinite(p) ? cls(p) : 'muted') + '">' + (isFinite(p) ? C.fmtPct(p) : '\u2014') + '</small></b></div>';
   }).join('') : '<div class="muted small">Nothing in this class yet.</div>'; };
+  // 7.13: a small table with a heading row (Stock | Price | Value; FDs and Other: name | Value) from js/sheetrows-7-13.js
+  const SR = window.SheetRows || null;
+  const tableHtml = list => { const st = stNow(); return SR ? SR.tableHtml(list, k, ctx.win, st ? st.k : '') : '<div class="dds-rows ledcls-rows">' + rowsOld(list) + '</div>'; };
   openSheet('\u25C9 ' + meta[1], body => {
     body.innerHTML = '<div class="dds">' +
       '<div class="ledcls-head"><small class="dds-lbl">' + esc(meta[1]) + '</small>' +
       '<b class="dds-val" data-amt>' + C.fmtShort(t.value || 0) + '</b>' +
       '<span class="dds-day ' + (isFinite(pct) ? cls(pct) : 'muted') + '">' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + ' \u00B7 ' + esc(W) + '</span>' +
       '<small class="dds-sub">' + rows.length + (rows.length === 1 ? ' holding' : ' holdings') + ' \u00B7 invested ' + C.fmtShort(t.invested || 0) + '</small>' + sortLine() + '</div>' +
-      '<div class="dds-rows ledcls-rows">' + rowsHtml(listNow()) + '</div>' +
+      tableHtml(listNow()) +
       '<div class="row gap wrap mt"><button type="button" class="btn ghost sm" data-ledclsf="1">Show only this on Home</button></div>' +
       '</div>';
     const f = $('[data-ledclsf]', body);
     if (f) f.onclick = () => { closeTop(); setClsFilter(k); };
-    if (!SS) return;
     const host = body.closest('.sheet');
+    // 7.13: the heading row sticks to the top of the scrolling sheet, on the sheet's own colour
+    const s13Fit = () => {
+      const hd = $('.s13-head', body);
+      if (!hd) return;
+      try {
+        const cs = getComputedStyle(body);
+        const top = (-(parseFloat(cs.paddingTop) || 0)) + 'px';
+        $$('.s13-h', hd).forEach(c => { c.style.top = top; });
+        const bg = host ? getComputedStyle(host).backgroundColor : '';
+        if (bg && !/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) hd.style.setProperty('--s13bg', bg);
+      } catch (e) { }
+    };
+    s13Fit();
+    if (!SS) return;
     const bindSort = btn => { if (btn) btn.onclick = () => SS.open({ lock: lock, title: meta[1], rows: rows, cls: k, ctx: ctx, W: W, onApply: again }); };
     const again = () => {
       const box = $('.ledcls-rows', body);
-      if (box) box.innerHTML = rowsHtml(listNow());
+      if (box) box.outerHTML = tableHtml(listNow());
+      s13Fit();
       const ln = $('[data-s12line]', body);
       if (ln) ln.outerHTML = sortLine();
       const old = host ? $('[data-s12sort]', host) : null;

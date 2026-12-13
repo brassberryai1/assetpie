@@ -1,0 +1,41 @@
+/* MarketPulse Pro 7.13 · Table rows in the Home Portfolio breakdown sheets (js/sheetrows-7-13.js).
+   One grid for the whole list (rows use display: contents), so the columns line up and size to their widest figure.
+   Colours come from the theme variables only; gains / losses use the app's .gain / .loss. */
+
+.s13-tbl { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; column-gap: 14px; }
+.s13-tbl.s13-2 { grid-template-columns: minmax(0, 1fr) max-content; }
+.s13-tbl > .s13-head, .s13-tbl > .s13-row { display: contents; }
+
+/* heading row: muted small caps like the sheet's class label, kept in view while the list scrolls */
+.s13-h {
+  position: sticky; top: 0; z-index: 2; background: var(--s13bg, var(--card));
+  padding: 8px 0 6px; border-bottom: 1px solid var(--line);
+  font-size: 10.5px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: var(--muted);
+  white-space: nowrap;
+}
+.s13-head .s13-on { color: var(--accent); }
+.s13-head .s13-cp, .s13-head .s13-cv { text-align: right; }
+/* cells reach across the column gap, so row lines run unbroken and the sticky heading hides the list under it */
+.s13-tbl > * > :not(:last-child) { margin-right: -14px; padding-right: 14px; }
+
+/* cells */
+.s13-c { min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.s13-cn { overflow: hidden; }
+.s13-nm, .s13-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s13-sub { font-size: 11px; opacity: .68; margin-top: 1px; color: var(--muted); }
+.s13-cp, .s13-cv { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.s13-cp b, .s13-cv b { display: block; font-weight: 750; }
+.s13-cp b { font-weight: 650; }
+.s13-cp small, .s13-cv small { display: block; font-size: 11.5px; font-weight: 800; margin-top: 1px; }
+.s13-c small.gain { color: var(--gain); }
+.s13-c small.loss { color: var(--loss); }
+.s13-empty { grid-column: 1 / -1; padding: 10px 0; }
+
+/* narrow phones: a little tighter so three columns fit at 360 px */
+@media (max-width: 380px) {
+  .s13-tbl { column-gap: 10px; }
+  .s13-tbl > * > :not(:last-child) { margin-right: -10px; padding-right: 10px; }
+  .s13-nm { font-size: 14px; }
+  .s13-cp b, .s13-cv b { font-size: 13.5px; }
+  .s13-cp small, .s13-cv small { font-size: 11px; }
+}

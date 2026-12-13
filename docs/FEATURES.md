@@ -26,6 +26,9 @@ SGB interest (2.5 %), value from gold price, matured-until-redeemed rule; bonds 
 ## Home Portfolio breakdown sort (7.12)
 Tap a class in Home › Portfolio breakdown to open its sheet; the **Sort** button in its header opens *Sort by*: Alphabetical, Return in the Home Return Window (% and ₹, relabelled to the window chosen), Today's change (% and ₹), Market value, Invested value, Overall gain/loss (₹ and %), Avg buy price, LTP, each with two directions, plus RESET / APPLY. Orders a class has no data for are hidden (FDs: no LTP, average price or day move). Holdings without a figure for the chosen order sort last. The sheet header says "Sorted: …"; each sheet keeps its own order (`S.settings.sortP`, `js/sort-7-12.js`).
 
+## Home Portfolio breakdown table (7.13)
+Each breakdown sheet lists its holdings as a small table under a heading row that stays in view while scrolling: *Stock | Price | Value* (funds *Fund | NAV | Value*; SGBs and bonds *Price* too). Price is the latest price per share or NAV per unit, with the return for the Home Return Window under it; Value is the holding amount with that window's ₹ gain or loss under it ("—" when there is no price or history). Fixed deposits and Other have no unit price, so they show *FD | Value* / *Holding | Value* with the window % under the amount. Hide amounts blurs the value, ₹ gain and %; the per-share price stays visible, as in the Holdings list. The heading column the active Sort reads is tinted (`js/sheetrows-7-13.js`).
+
 ## Signals
 Daily candles (stored in IndexedDB `b2_bars`), candlestick patterns split Bullish / Bearish / Neutral, weekly bearish screener, moving averages (`js/signals.js`).
 

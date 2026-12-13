@@ -1,0 +1,71 @@
+/* MarketPulse Pro 7.13 · Table rows for the Home Portfolio breakdown sheets (Equity Stocks, Mutual Funds, SGBs, Bonds,
+ * Fixed Deposits, Other; opened by openLedClsSheet in js/app/home.js).
+ * A heading row ("Stock | Price | Value", "Fund | NAV | Value") stays visible above the list. Classes with a price per
+ * share / unit get three columns: name, the price (LTP / NAV) with the Return Window % under it, and the holding value
+ * with the window's rupee gain or loss under it. Classes without a unit price (FDs, Other) keep name | value, value with
+ * the window % under it, as before.
+ * Hide amounts: the value, the rupee gain and the % carry data-amt (blurred, as the rows were before); the per-share
+ * price stays visible, as LTP / NAV does in the Holdings list.
+ * Pure string builders, exported for Node tests (tests/7.13.test.js). */
+'use strict';
+var SheetRows = (function () {
+  var Cx = (typeof C !== 'undefined' && C && C.fmtShort) ? C
+    : ((typeof Core !== 'undefined' && Core) ? Core : (typeof require === 'function' ? require('./core.js') : null));
+  // [name heading, price heading or '' for none]
+  var HEAD = { stock: ['Stock', 'Price'], mf: ['Fund', 'NAV'], sgb: ['SGB', 'Price'], bond: ['Bond', 'Price'], fd: ['FD', ''], other: ['Holding', ''] };
+  // which column the active sort order reads: 0 name, 1 price, 2 value
+  var SORT_COL = { name: 0, ltp: 1, winPct: 1, value: 2, winAmt: 2 };
+
+  function h(s) {
+    if (typeof esc === 'function') return esc(s);
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+  }
+  function tone(n) { return n > 0 ? 'gain' : (n < 0 ? 'loss' : ''); }
+  function hasPriceCol(k) { var x = HEAD[k] || HEAD.other; return !!x[1]; }
+  function head(k) { return HEAD[k] || HEAD.other; }
+  // the price per share (2 decimals) or NAV per unit (4 decimals, as elsewhere in the app); "—" when there is none
+  function priceText(r) {
+    var m = (r && r.m) || {};
+    var p = +m.price;
+    if (!m.hasPrice || !(p > 0)) return '\u2014';
+    return Cx.fmtINR(p, r.type === 'mf' ? 4 : 2);
+  }
+  function gainText(a) {
+    if (a === null || a === undefined || a === '' || !isFinite(+a)) return '\u2014';
+    a = +a;
+    return (a > 0 ? '+' : '') + Cx.fmtShort(a);
+  }
+  function pctHtml(p) {
+    var ok = isFinite(p);
+    return '<small class="' + (ok ? tone(p) : 'muted') + '" data-amt' + (ok ? '' : ' title="no price history for this window"') + '>' + (ok ? Cx.fmtPct(p) : '\u2014') + '</small>';
+  }
+  function headHtml(k, sortKey) {
+    var x = head(k);
+    var on = SORT_COL.hasOwnProperty(sortKey) ? SORT_COL[sortKey] : -1;
+    var cell = function (t, i, cl) { return '<span role="columnheader" class="s13-h ' + cl + (on === i ? ' s13-on' : '') + '">' + h(t) + '</span>'; };
+    return '<div class="s13-head" role="row">' + cell(x[0], 0, 's13-cn') + (x[1] ? cell(x[1], 1, 's13-cp') : '') + cell('Value', 2, 's13-cv') + '</div>';
+  }
+  // w: { pct, amt } for this holding over the Home Return Window
+  function rowHtml(r, k, w) {
+    w = w || {};
+    var p = +w.pct;
+    var name = '<span role="cell" class="s13-c s13-cn"><span class="s13-nm">' + h((r && r.name) || '\u2014') + '</span><small class="s13-sub">' + h((r && r.sub) || '') + '</small></span>';
+    if (!hasPriceCol(k)) {
+      return '<div class="s13-row" role="row">' + name +
+        '<span role="cell" class="s13-c s13-cv"><b data-amt>' + Cx.fmtShort((r && r.value) || 0) + '</b>' + pctHtml(p) + '</span></div>';
+    }
+    var a = w.amt;
+    var aok = a !== null && a !== undefined && a !== '' && isFinite(+a);
+    return '<div class="s13-row" role="row">' + name +
+      '<span role="cell" class="s13-c s13-cp"><b>' + priceText(r) + '</b>' + pctHtml(p) + '</span>' +
+      '<span role="cell" class="s13-c s13-cv"><b data-amt>' + Cx.fmtShort((r && r.value) || 0) + '</b><small class="' + (aok ? tone(+a) : 'muted') + '" data-amt>' + gainText(a) + '</small></span></div>';
+  }
+  // the whole table: heading + rows; win(r) -> { pct, amt }
+  function tableHtml(list, k, win, sortKey) {
+    var rows = (list || []).map(function (r) { return rowHtml(r, k, typeof win === 'function' ? win(r) : null); }).join('');
+    return '<div class="s13-tbl ledcls-rows' + (hasPriceCol(k) ? ' s13-3' : ' s13-2') + '" role="table" aria-label="' + h(head(k)[0] + ' holdings') + '">' +
+      headHtml(k, sortKey) + (rows || '<div class="s13-empty muted small">Nothing in this class yet.</div>') + '</div>';
+  }
+  return { HEAD: HEAD, SORT_COL: SORT_COL, hasPriceCol: hasPriceCol, priceText: priceText, gainText: gainText, headHtml: headHtml, rowHtml: rowHtml, tableHtml: tableHtml };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = SheetRows;

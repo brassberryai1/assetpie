@@ -5,6 +5,11 @@
    follows every theme. */
 
 /* the control: part of the search field, not a slab of its own */
+.toolbar:has(.s7-ibtn) {
+  /* the app's round + button sits over the bottom-right corner of this row, so the row stops short of it:
+     the sort button must never end up under the + */
+  padding-right: 70px;
+}
 .toolbar:has(.s7-ibtn) .search {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;

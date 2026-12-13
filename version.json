@@ -1,6 +1,7 @@
 {
-  "version": "7.05",
+  "version": "7.06",
   "notes": [
+    "7.06 adds three new 3D themes in Theme Plus - Royal Navy, Aurora Orb and Liquid Gold - each with its own home top, cards, pressable glossy buttons, font and bottom bar, plus three new moving opening covers to match. Also includes the Pulse 3D theme with 4 colours.",
     "7.05 adds Firebase sync. Your portfolio, still sealed with your password on this phone, is now also kept in Firestore (Google's database, Mumbai region) under your own Google account, besides the Drive copy, which stays as the backup. Each sync reads both and keeps the newer one, so a phone with newer holdings is never overwritten by an older copy. Firebase only ever sees the locked copy, never your holdings in the clear. Nothing to set up: sign in with Google as before and tap Sync now once.",
     "7.04 makes the opening cover move: 'Market pulse', neon candles and volume bars rising over a blue data rain, playing as a silent full-screen loop (9 s, 1080x1920, 4.2 MB). It is the default for anyone who has not picked a cover, and it sits in Settings > Opening cover with the others, so the glass picture is one tap away. On data saver, a 2G link or reduced motion only its still picture shows. The video streams from the site and is not kept in the offline copy.",
     "7.03 changes the Indian side of Live calls. The calls themselves are no longer carried in the app: every Indian house that publishes its own calls - ICICI Direct, Motilal Oswal, SBI Securities, HDFC Securities, Kotak, Axis, Sharekhan, PL Capital, Emkay, Anand Rathi, Choice, Sushil Finance and Ventura - says in its own terms that its research may not be reproduced or passed on without written permission. So the screen now names the house and opens the house's own research page in a new tab, and carries no call, target, rating or date of theirs. Nothing else changes: the India/World switch stays, and the World side still reads its free public list on the device, once a day. The opening cover is now his glass-bars picture, full screen, with the name over it. It drifts and zooms very slowly, using only the phone's graphics chip, and it stands still on data saver, a slow link, a low battery or with reduced motion turned on. There is no video file in the app.",
@@ -10,6 +11,13 @@
     "6.104 adds Live calls: the broker calls the brokers themselves published, with the firm and the date on every row. The list is read from two free public pages when the build is made and baked into the app, so it needs no login, no paid feed and no server, and the screen says the day it was taken. The upside is worked out here from the target the broker published and this device's own price, never copied from the website's own number, so it cannot show a stale figure as today's; with no price or no published target it stays blank and says why. The first bake carries 138 calls from 14 brokers, 4 Nov to 11 Dec 2026, 137 of them with a published target. There is no long/mid/short filter and no derivatives tab: the free sources publish neither, and inventing them would put our word on another firm's call."
   ],
   "history": [
+    {
+      "version": "7.06",
+      "date": "2026-12-13",
+      "notes": [
+        "7.06 adds three new 3D themes in Theme Plus - Royal Navy, Aurora Orb and Liquid Gold - each with its own home top, cards, pressable glossy buttons, font and bottom bar, plus three new moving opening covers to match. Also includes the Pulse 3D theme with 4 colours."
+      ]
+    },
     {
       "version": "7.05",
       "date": "2026-12-13",

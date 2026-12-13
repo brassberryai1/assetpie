@@ -384,6 +384,8 @@
     const src = manual ? 'manual' : (fromFile ? 'file' : (hasPrice ? ((q.stale || !quoteIsCurrent(q, now)) ? 'stale' : 'live') : 'cost'));
     return {
       price: price, prevClose: prev, hasPrice: hasPrice, priceSource: src, priceTime: q && q.time,
+      // 7.08: the 52-week high / low a quote carries, for the sort menu's High and Low orders (NaN when the quote has none)
+      high52: q ? realNum(q.high52) : NaN, low52: q ? realNum(q.low52) : NaN,
       exposure: cost, marketValue: mv,
       invested: short ? 0 : cost,
       value: short ? pnl : mv,
@@ -886,11 +888,37 @@
       day: r => { return r.dayChange; },
       dayPct: r => { return r.dayChangePct; },
       member: r => { return (r.member || '').toLowerCase() + '\u0000' + (r.name || '').toLowerCase(); },
-      type: r => { return r.cls + '\u0000' + (r.name || '').toLowerCase(); }
+      type: r => { return r.cls + '\u0000' + (r.name || '').toLowerCase(); },
+      // 7.08: price and the 52-week high / low of a stock or a fund's NAV, for the sort menu (js/sort-7-08.js)
+      price: r => { return r.m && isFinite(+r.m.price) ? +r.m.price : NaN; },
+      high52: r => { return r.m && isFinite(+r.m.high52) ? +r.m.high52 : NaN; },
+      low52: r => { return r.m && isFinite(+r.m.low52) ? +r.m.low52 : NaN; },
+      // 7.08: change over the Return Window in force on Home (its own figures, so the two can never disagree)
+      winAmt: r => {
+        if (typeof window === 'undefined' || typeof window.ledEnds !== 'function') return NaN;
+        const from = (typeof window.ledFrom === 'number') ? window.ledFrom : 5;
+        const to = (typeof window.ledToIdx === 'function') ? window.ledToIdx() : 0;
+        const e = window.ledEnds(r, from, to);
+        return e ? (e.v1 - e.v0) : NaN;
+      },
+      winPct: r => {
+        if (typeof window === 'undefined' || typeof window.ledRowPct !== 'function') return NaN;
+        const from = (typeof window.ledFrom === 'number') ? window.ledFrom : 5;
+        const to = (typeof window.ledToIdx === 'function') ? window.ledToIdx() : 0;
+        const v = window.ledRowPct(r, from, to);
+        return isFinite(v) ? v : NaN;
+      }
     }[key] || (r => { return r.value; });
     return rows.slice().sort((a, b) => {
       const x = get(a);
       const y = get(b);
+      // 7.08: a holding with no value for this order (a fund with no 52-week high, an FD with no price) goes last
+      // whichever way the list runs, instead of sorting as if it were equal to everything
+      if (typeof x === 'number' || typeof y === 'number') {
+        const nx = !(typeof x === 'number' && isFinite(x));
+        const ny = !(typeof y === 'number' && isFinite(y));
+        if (nx || ny) return nx && ny ? 0 : (nx ? 1 : -1);
+      }
       if (x < y) return -d;if (x > y) return d;return 0;
     });
   }

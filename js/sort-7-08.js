@@ -27,6 +27,12 @@ var SortMenu = (function () {
       note: 'A deposit has no market price, so <b>price</b>, <b>52-week high</b> and <b>52-week low</b> do not apply here and are left out.'
     }
   };
+  // the Home drill-down sheets (Equity Stocks / Mutual funds / Fixed deposits) keep an order of their own, so
+  // changing one there never moves the Stocks tab, and the other way round
+  CFG.sheetStock = { title: 'Equity Stocks', core: CFG.stock.core.slice(), more: CFG.stock.more.slice() };
+  CFG.sheetMf = { title: 'Mutual funds', core: CFG.mf.core.slice(), more: CFG.mf.more.slice(), note: CFG.mf.note };
+  CFG.sheetFd = { title: 'Fixed deposits', core: CFG.fd.core.slice(), more: [], note: CFG.fd.note };
+
   // ascLbl / descLbl: what each direction is called on that row. dir: the direction the first button gives.
   var ROW = {
     invested: { n: 'Amount invested', i: 'box', ascLbl: 'Low to High', descLbl: 'High to Low', dir: 'desc' },
@@ -84,7 +90,7 @@ var SortMenu = (function () {
   function state(lock) {
     var p = S && S.settings && S.settings.sortP ? S.settings.sortP[lock] : null;
     if (p && p.k && hasRow(lock, p.k)) return { k: p.k, d: (p.d === 'asc' ? 'asc' : 'desc') };
-    if (lock === 'fd') return { k: 'maturity', d: 'asc' };
+    if (DEF[lock]) return { k: DEF[lock].k, d: DEF[lock].d };
     return { k: (S && S.settings && S.settings.sort) || 'value', d: (S && S.settings && S.settings.sortDir === 'asc') ? 'asc' : 'desc' };
   }
   function setState(lock, k, d) {
@@ -93,8 +99,14 @@ var SortMenu = (function () {
     save();
   }
   // the panel's own order: the one the dot on the button is measured against
+  var DEF = {
+    fd: { k: 'maturity', d: 'asc' },          // a deposit list is about when it matures
+    sheetStock: { k: 'value', d: 'desc' },    // the Home sheets open on value, biggest first
+    sheetMf: { k: 'value', d: 'desc' },
+    sheetFd: { k: 'value', d: 'desc' }
+  };
   function defaultKey(lock) {
-    if (lock === 'fd') return 'maturity';
+    if (DEF[lock]) return DEF[lock].k;
     // the order the panel showed before this menu existed: the app's own global sort
     var g = (S && S.settings && S.settings.sort) || 'value';
     return hasRow(lock, g) ? g : 'value';

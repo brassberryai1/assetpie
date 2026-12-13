@@ -4,7 +4,7 @@
  * Each origin must be listed under Authorized JavaScript origins of this client in Google Cloud Console, or sign-in fails there.
  * Leave it '' to run local-only (the app then shows "Google sign-in not set up yet").
  * While the consent screen is in Testing, only Gmail addresses added as test users can sign in.
- * 7.10: Firebase Hosting serves the app too: add https://dugar-portfolio.web.app and https://dugar-portfolio.firebaseapp.com
+ * 7.10: Firebase Hosting serves the app too: add https://marketpulse-pro-acc36.web.app and https://marketpulse-pro-acc36.firebaseapp.com
  * to the Authorized JavaScript origins (owner steps in docs/SETUP.md). */
 ((root => {
   'use strict';
@@ -12,17 +12,18 @@
     GOOGLE_CLIENT_ID: '251686329970-ike0ldsa01ad29cnau1lpo8knkd4usab.apps.googleusercontent.com',
     DRIVE_FILE: 'dugar-portfolio.enc',
     PROFILE_FILE: 'dugar-portfolio-profile.json',
+    // 7.11: Firebase project marketpulse-pro-acc36 (owner brassberry@gmail.com, Spark plan; the Google client above is safelisted in its Google provider).
     // 7.05: Firebase web config (public values; access is limited by Firestore rules to each user's own folder)
     FIREBASE: {
-      apiKey: 'AIzaSyD7FB1ObUT9UzqJqPjP_kC9yc4q7JteUfc',
-      authDomain: 'dugar-portfolio.firebaseapp.com',
-      projectId: 'dugar-portfolio',
-      appId: '1:251686329970:web:760259584d4094c4ac6ceb',
+      apiKey: 'AIzaSyBbLettTOmVe-vW8l-b6dQktEJgPkIn5BE',
+      authDomain: 'marketpulse-pro-acc36.firebaseapp.com',
+      projectId: 'marketpulse-pro-acc36',
+      appId: '1:111135553618:web:f7947265768d68515e078b',
       // 7.10: phone alerts (Firebase Cloud Messaging web push). messagingSenderId is the project number (public).
       // vapidKey: Firebase console › Project settings › Cloud Messaging › Web Push certificates › Generate key pair, then
       // paste the PUBLIC key here. While it is '' Settings › Phone alerts says "Notifications not set up yet".
-      messagingSenderId: '251686329970',
-      vapidKey: ''
+      messagingSenderId: '111135553618',
+      vapidKey: 'BNptCVfDIEpdiMUPPMgts4Yz26qB7_4g2OiOqHrS7h8ILv-npe3667RWdnFRTxXSIxi2ZnJ-dN7jgFaUtfjJ_Kk'
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = MARKETPULSE_CONFIG;

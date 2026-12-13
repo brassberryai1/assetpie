@@ -1,6 +1,7 @@
 {
-  "version": "7.10",
+  "version": "7.11",
   "notes": [
+    "7.11 switches phone alerts on. The app now uses its own new Firebase project, so Settings › Prices, data & reminders › Phone alerts can register your phone: turn it on, allow notifications, and tap Send test notification. After updating, tap Sync now once so your locked copy is saved in the new place too; your data on this phone and in Drive is untouched. Alerts from the 15-minute price check start once the owner adds the Firebase key to GitHub.",
     "7.10 adds phone alerts. Turn on Settings › Prices, data & reminders › Phone alerts and your phone gets a notification when a stock you hold moves more than 3% in a day (you can change the %), and when an FD is 7 days from maturity and on the maturity day, even when the app is closed. To make that work, a short list sits in your own Firebase folder without the lock: only the names of the stocks you hold and the dates your FDs mature with the bank's name, never quantities, amounts, PAN or account numbers. A free scheduled check looks at prices every 15 minutes during market hours. There is a Send test notification button. The app can now also be served from Firebase Hosting (dugar-portfolio.web.app), updated by itself on every release; the GitHub link keeps working. Phone alerts show “Notifications not set up yet” until the owner finishes the one-time Firebase setup.",
     "7.08 adds a sort menu to the three holdings panels: Equity Stocks, Mutual funds and Fixed deposits. Each panel gets a frosted-glass pill that always shows the order the list is in, and one tap opens the orders grouped by what they sort on: amount invested, alphabetical, price, high, low, return in rupees and return in percentage, plus the app's older orders under More orders. Tap the order already on to flip it. Orders a panel has no data for are left out of that panel and one line says why: a fund has one NAV a day so it has no high or low, and an FD has no market price. Each panel remembers its own order.",
     "7.07 fixes the asset chips under Family net worth (Stocks, MF, FD, SGB, Bonds) on the 3D, sculpted and hardware themes: each one is now a full pill holding both the name and the amount, laid out in an even grid. The 'Your last session' amount on the dial no longer splits the '+' from the number.",
@@ -13,6 +14,13 @@
     "6.105 makes a warm open quick. The last prices were already kept on the device and the card already printed the time they were from, but the cover screen was held for a full 3.2 seconds on every open even though the first screen had already been painted behind it. A returning device with data now clears the cover in 0.6 seconds; only a first open, with nothing stored yet, keeps the whole brand moment. Nothing else changed: no price, no figure and no label."
   ],
   "history": [
+    {
+      "version": "7.11",
+      "date": "2026-12-13",
+      "notes": [
+        "7.11 switches phone alerts on. The app now uses its own new Firebase project, so Settings › Prices, data & reminders › Phone alerts can register your phone: turn it on, allow notifications, and tap Send test notification. After updating, tap Sync now once so your locked copy is saved in the new place too; your data on this phone and in Drive is untouched. Alerts from the 15-minute price check start once the owner adds the Firebase key to GitHub."
+      ]
+    },
     {
       "version": "7.10",
       "date": "2026-12-13",

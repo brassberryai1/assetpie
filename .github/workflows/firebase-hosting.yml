@@ -1,4 +1,4 @@
-# 7.10: deploy the app to Firebase Hosting (https://dugar-portfolio.web.app) on every push to main. GitHub Pages keeps working.
+# 7.10: deploy the app to Firebase Hosting (https://marketpulse-pro-acc36.web.app) on every push to main. GitHub Pages keeps working.
 # Skips cleanly when the FIREBASE_SERVICE_ACCOUNT secret is not set.
 name: Deploy to Firebase Hosting
 on:
@@ -28,4 +28,4 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
-          projectId: dugar-portfolio
+          projectId: marketpulse-pro-acc36

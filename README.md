@@ -1,4 +1,4 @@
-# MarketPulse Pro (web app) v7.10
+# MarketPulse Pro (web app) v7.11
 
 **MarketPulse Pro** · Portfolio tracker
 
@@ -6,6 +6,9 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 7.11
+- Firebase moved to the new project `marketpulse-pro-acc36` (Spark plan); phone alerts VAPID key set, so the Phone alerts switch now registers the phone. Tap Sync now once after updating.
 
 ## New in 7.10
 

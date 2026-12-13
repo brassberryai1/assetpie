@@ -107,7 +107,7 @@ check('checker: no secret -> one log line, no network', function () {
 });
 check('wiring: config, service worker, workflows, hosting', function () {
   var cfgJs = require('../js/config.js');
-  assert.strictEqual(cfgJs.FIREBASE.vapidKey, '', 'vapidKey stays empty until the owner adds it');
+  assert.ok(/^B[A-Za-z0-9_-]{80,}$/.test(cfgJs.FIREBASE.vapidKey), 'vapidKey is a public Web Push key (7.11)');
   assert.ok(cfgJs.FIREBASE.messagingSenderId);
   var sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   ['js/pushalerts.js', 'js/app/push.js', 'lib/firebase/firebase-app-compat-10.14.1.js', 'lib/firebase/firebase-messaging-compat-10.14.1.js'].forEach(function (f) {
@@ -119,7 +119,7 @@ check('wiring: config, service worker, workflows, hosting', function () {
   var fb = JSON.parse(fs.readFileSync(path.join(root, 'firebase.json'), 'utf8')).hosting;
   assert.strictEqual(fb.public, '.'); ['tests/**', 'tools/**', 'docs/**', 'relay/**', '.github/**', '*.md'].forEach(function (g) { assert.ok(fb.ignore.indexOf(g) >= 0, g); });
   ['/sw.js', '/index.html', '/version.json'].forEach(function (s) { assert.ok(fb.headers.some(function (h) { return h.source === s && /no-(cache|store)/.test(JSON.stringify(h.headers)); }), s); });
-  assert.ok(/dugar-portfolio/.test(fs.readFileSync(path.join(root, '.firebaserc'), 'utf8')));
+  assert.ok(/marketpulse-pro-acc36/.test(fs.readFileSync(path.join(root, '.firebaserc'), 'utf8')));
   var al = fs.readFileSync(path.join(root, '.github/workflows/alerts.yml'), 'utf8'), ho = fs.readFileSync(path.join(root, '.github/workflows/firebase-hosting.yml'), 'utf8');
   assert.ok(/\*\/15 4-9 \* \* 1-5/.test(al) && /node tools\/alerts-check\.js/.test(al));
   assert.ok(/action-hosting-deploy@v0/.test(ho) && /steps\.chk\.outputs\.ok == 'true'/.test(ho) && /branches: \[main\]/.test(ho));

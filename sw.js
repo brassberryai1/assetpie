@@ -63,6 +63,7 @@
  * 7.08c: the search row stops short of the round + button, so the sort button is never under it.
  * 7.08b: cache bump only. 7.08 went out before js/app/holdings.js and js/app/fds.js were in the commit, so nothing
  *       drew the sort button; those two files are in this build, so every phone re-downloads the shell and gets it.
+ * 7.11: Firebase moved to project marketpulse-pro-acc36; phone alerts key set (js/config.js).
  * 7.10b: cache bump: the sort menu now lives only in the Home Portfolio breakdown sheet (js/app/home.js,
  *        js/sort-7-08.js); the Stocks tab is back as it was.
  * 7.10: phone alerts: js/pushalerts.js, js/app/push.js and the vendored Firebase compat scripts (lib/firebase/, pinned 10.14.1)
@@ -96,7 +97,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.10b';
+var VERSION = 'b2-web-v7.11';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/kits-6-10.css', 'css/kits-6-24.css', 'css/layout-dial.css', 'css/kits-6-37.css', 'css/kits-6-42.css', 'css/fix-6-42.css', 'css/glass-6-42.css', 'css/touch-6-44.css', 'css/kits-6-45.css', 'css/kits-6-47-sculpted.css', 'css/dial-detail-6-48.css', 'css/fix-7-02.css', 'css/fix-7-03.css', 'css/sort-7-08.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/cover-thumb-p1.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/app/calls.js', 'js/app/splashstill.js',

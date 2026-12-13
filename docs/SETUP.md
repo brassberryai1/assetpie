@@ -21,3 +21,15 @@ python3 -m http.server 8080      # or: npx serve .
 
 ## Relay (optional)
 Deploy `relay/worker.js` on Cloudflare Workers (free plan; `relay/wrangler.toml`). Set `RELAY_TOKEN` (secret), `ALLOWED_ORIGINS` (comma list of origins, include this site), optionally `BREEZE_SECRET` / `BREEZE_APP_KEY`. Paste the worker URL and token in the app: Settings › Prices, data & reminders › API keys & live data.
+
+## Firebase Hosting and phone alerts (7.10, free Spark plan)
+Everything is in the repo and stays switched off until these one-time owner steps are done (project `dugar-portfolio`):
+1. **OAuth origins**: Google Cloud Console › Credentials › the OAuth web client in `js/config.js` › Authorized JavaScript origins: add `https://dugar-portfolio.web.app` and `https://dugar-portfolio.firebaseapp.com`. If the Firebase **API key** has website restrictions, add both origins there too; if it has API restrictions, allow *Firebase Installations API* and *FCM Registration API* (needed to register a phone).
+2. **Service account → repo secret**: Firebase console › Project settings › Service accounts › Generate new private key (JSON). In GitHub › repo › Settings › Secrets and variables › Actions, add it as `FIREBASE_SERVICE_ACCOUNT` (paste the whole JSON). The account needs the roles *Firebase Hosting Admin*, *Cloud Datastore User* and *Firebase Cloud Messaging API Admin* (the default Firebase Admin SDK account has them). Never commit the JSON.
+3. **Cloud Messaging API (V1)** must be enabled (Firebase console › Project settings › Cloud Messaging).
+4. **VAPID key**: Project settings › Cloud Messaging › Web Push certificates › Generate key pair; paste the **public** key into `FIREBASE.vapidKey` in `js/config.js`, bump the version and push.
+5. **Firestore rules** stay own-only; the alerts doc `users/{uid}/alerts/config` already fits:
+   `match /users/{uid}/{doc=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`
+   (the checker uses the service account, which bypasses rules).
+
+After step 2 every push to `main` deploys to Firebase Hosting (`.github/workflows/firebase-hosting.yml`) and the alert checker (`.github/workflows/alerts.yml`, every 15 min Mon–Fri 09:00–15:45 IST, plus 09:00 IST daily for FDs) starts running. Until then both workflows log one line and finish green. GitHub's scheduled runs can be a few minutes late, and GitHub pauses schedules in a repo with no commits for 60 days (re-enable under Actions).

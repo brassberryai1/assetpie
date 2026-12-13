@@ -50,8 +50,15 @@
       return api(base() + ':commit', { method: 'POST', body: JSON.stringify({ writes: writes }) }).then(() => ({ id: name, src: 'fs', parts: n, appProperties: appProps || {} }));
     });
   }
+  // 7.10: plain (unencrypted) docs for the phone-alerts list users/{uid}/alerts/config (js/pushalerts.js).
+  // getDoc -> fields or null; patchDoc writes only the field names in keys (updateMask), so the checker's lastSent survives.
+  function getDoc(path) { return api(path).then(d => (d && d.fields) || null); }
+  function patchDoc(path, fields, keys) {
+    const q = (keys || Object.keys(fields)).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
+    return api(path + '?' + q, { method: 'PATCH', body: JSON.stringify({ fields: fields }) });
+  }
   function signOut() { sess = null; }
-  const FStore = { configured: configured, findFile: findFile, download: download, upload: upload, signOut: signOut, PART: PART };
+  const FStore = { configured: configured, findFile: findFile, download: download, upload: upload, getDoc: getDoc, patchDoc: patchDoc, signOut: signOut, PART: PART };
   if (typeof module !== 'undefined' && module.exports) module.exports = FStore;
   else root.FStore = FStore;
 }))(typeof window !== 'undefined' ? window : globalThis);

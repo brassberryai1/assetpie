@@ -13,6 +13,7 @@ There is no server database. Everything is stored in the browser on the device.
 | `fp_bio_v1` | Device-bound fingerprint / Face ID record (never in backups). |
 | `fp_live_v1`, `fp_cx_v1` | Live ticker settings, last commodity prices. |
 | `fp_net_v1` | Network / relay settings. |
+| `fp_push_v1` | 7.10, this device only (never synced or backed up): `{ token (FCM), key (alert list last written), written }`. |
 | `fp_seen_new` | "New" dots already seen. |
 | `fp_ui_hint` | Theme / name hint for the splash before scripts load. |
 | `fp_upd_check`, `fp_dbx_on`, `fp_dbx_pkce` | Update-check time; Dropbox backup state. |
@@ -50,3 +51,8 @@ There is no server database. Everything is stored in the browser on the device.
 ## Backup / sync payloads
 - Backup file: passphrase-encrypted envelope (AES-GCM, optional gzip), sections `portfolio` / `settings`, validated by `Core.validateBackup`.
 - Google Drive sync: `dugar-portfolio.enc` in the Drive **appDataFolder** (see SECURITY.md).
+
+## Firestore alert list (7.10, unencrypted on purpose)
+`users/{uid}/alerts/config`, written by `pushSyncConfig` (js/app/account.js) after a sync once Phone alerts were turned on, read by `tools/alerts-check.js`:
+`{ v, enabled, movePct, fdDays, fdOnDay, stocks: ['TICKER.NS'|'TICKER.BO'], fds: [{ date: 'YYYY-MM-DD', label: bank short name, n }], tokens: [FCM tokens], updated, lastSent: { key: 'YYYY-MM-DD' } }`.
+Never quantities, amounts, prices paid, PAN, folio or account numbers (`tests/alerts.test.js`). Prefs live in `S.settings.push = { on, movePct, fdDays, fdOnDay }` (defaults 3 % / 7 days / on the day; no migration needed).

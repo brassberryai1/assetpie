@@ -23,6 +23,7 @@ function renderSettings(el) {
     ['apikeys', '🔑', 'API keys & live data', apiKeysSummary()],
     ['appearance', '⚙️', 'Behaviour', `Back button, side panel${(S.settings.autoRefresh ? ' · auto-refresh on' : ' · auto-refresh off')}`],
     ['reminders', '⏰', 'FD maturity reminders', remCfg().on ? remCfg().days.map(d => { return d ? d + ' d' : 'same day'; }).join(', ') + ' before' + (remCfg().notify ? ' · notifications on' : '') : 'Off'],
+    ['push', '📲', 'Phone alerts', ((() => { const p = window.PushAlerts ? PushAlerts.prefsOf(S.settings) : {}; return p.on ? `On · stock moves over ${p.movePct}% · FDs ${p.fdDays} days before${(p.fdOnDay ? ' and on the day' : '')}` : 'Off · notifications for big stock moves and FD maturity, even with the app closed'; }))()],
     ['alerts', '🔔', 'Price alerts', (alerts().length ? alerts().length + ' set' + (alertCfg().notify ? ' · notifications on' : '') : 'None yet') + ' · above / below a target on your stocks'],
     ['health', '🩺', 'Portfolio health', 'Warns when too much money sits in one stock, sector or asset class'],
     ['divcal', '💰', 'Dividend calendar', 'Which share pays a dividend, and when'],
@@ -40,11 +41,11 @@ function renderSettings(el) {
   ];
   // 4.01: the long Settings list is split into closed blocks (CLAUDE.md › UI rules)
   const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'cover', 'bg', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'family', 'manage', 'check', 'brokers']],
-    ['tools', '🧰 Holdings tools', ['shwatch', 'health', 'divcal', 'earnings', 'goals', 'wlnotes', 'tax', 'downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
+    ['tools', '🧰 Holdings tools', ['shwatch', 'health', 'divcal', 'earnings', 'goals', 'wlnotes', 'tax', 'downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['push', 'prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
     ['safe', '🔒 Security & backup', ['security', 'backup']], ['app', 'ℹ️ App', ['update', 'install', 'about']]];
   const rowHtml1 = r => {
     const pd = SET_DEST[r[0]];
-    return `<button type="button" class="menu-row" data-set="${r[0]}"><span class="mr-ic">${r[1]}</span><span class="grow"><b>${esc(r[2])}</b><small>${esc(r[3])}</small></span>${(pd ? pinHtml(pd) : '')}<span class="muted">›</span></button>`;
+    return `<button type="button" class="menu-row" data-set="${r[0]}"><span class="mr-ic">${r[1]}</span><span class="grow"><b>${esc(r[2])}${newDot('set-' + r[0])}</b><small>${esc(r[3])}</small></span>${(pd ? pinHtml(pd) : '')}<span class="muted">›</span></button>`;
   };
   // 6.45: Home layout first on this screen - the shape of the top of Home, one tap away
   let x = `<div class="card set-blk"><h3 style="margin:0 0 6px">🏠 Home layout <small>what sits at the top of Home</small></h3>${homeLayoutRowHtml()}</div>`;
@@ -91,6 +92,7 @@ function renderSettings(el) {
       else if (k === 'install') doInstall();
       else if (k === 'reminders') openReminderSettings();
       else if (k === 'alerts') openAlertSettings();
+      else if (k === 'push') { markSeen('set-push'); openPushSettings(); }
       else if (k === 'update') { if (updateInfo) openUpdateSheet(); else checkForUpdate(true); }
       else openAbout();
     };

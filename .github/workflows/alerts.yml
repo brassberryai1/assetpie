@@ -1,0 +1,29 @@
+# 7.10: phone-alerts checker (tools/alerts-check.js). Free on a public repo; no Cloud Functions / Blaze plan needed.
+# Every 15 min Mon-Fri 03:30-10:15 UTC (09:00-15:45 IST) for stock moves, plus 03:30 UTC (09:00 IST) daily for FD reminders.
+# Skips cleanly when the FIREBASE_SERVICE_ACCOUNT secret is not set.
+name: Phone alerts
+on:
+  schedule:
+    - cron: '30,45 3 * * 1-5'
+    - cron: '*/15 4-9 * * 1-5'
+    - cron: '0,15 10 * * 1-5'
+    - cron: '30 3 * * 0,6'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phone-alerts
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check prices and FD dates, send alerts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node tools/alerts-check.js

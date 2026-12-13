@@ -36,6 +36,25 @@ function cloudFind() {
     return (+((a.appProperties || {}).stamp || 0)) >= (+((b.appProperties || {}).stamp || 0)) ? a : b;
   });
 }
+// 7.10: the phone-alerts list (js/pushalerts.js) in users/{uid}/alerts/config, unencrypted on purpose so the scheduled
+// checker can read it: Yahoo symbols of held stocks, FD maturity dates + bank name, thresholds, flags, device tokens.
+// Written after each sync while signed in, only when it changed and only once alerts were turned on. fp_push_v1 (this
+// device only, never synced) = { token (FCM), key (what was last written), written }.
+function pushDev() { try { return JSON.parse(localStorage.getItem('fp_push_v1')) || {}; } catch (e) { return {}; } }
+function pushDevSave(d) { try { localStorage.setItem('fp_push_v1', JSON.stringify(d)); } catch (e) { } }
+function pushSyncConfig(force) {
+  if (!window.PushAlerts || !S || !fsOn()) return Promise.resolve(false);
+  const prefs = PushAlerts.prefsOf(S.settings), dev = pushDev();
+  if (!prefs.on && !dev.written) return Promise.resolve(false); // never turned on: nothing goes to the cloud
+  const cfg = PushAlerts.buildConfig(S, prefs, C), key = PushAlerts.configKey(cfg, prefs.on ? dev.token : '');
+  if (!force && key === dev.key) return Promise.resolve(false);
+  const path = 'users/{uid}/alerts/config';
+  return FStore.getDoc(path).then(f => {
+    cfg.tokens = PushAlerts.mergeTokens(f ? PushAlerts.fromFields(f).tokens : [], dev.token, prefs.on);
+    cfg.updated = new Date().toISOString();
+    return FStore.patchDoc(path, PushAlerts.toFields(cfg));
+  }).then(() => { dev.key = key; dev.written = 1; pushDevSave(dev); return true; });
+}
 function cloudDownload(file) { return file.src === 'fs' ? FStore.download(file) : GDrive.download(file.id); }
 function uploadNow(stamp) {
   stamp = stamp || ACC.localStamp || Date.now();
@@ -48,6 +67,7 @@ function uploadNow(stamp) {
     })
     .then(f => {
       ACC.fileId = f.id || ACC.fileId; ACC.syncedStamp = stamp; ACC.lastSync = Date.now(); acctSave();
+      pushSyncConfig().catch(e => { console.warn('Alerts', e); }); // 7.10: never holds up or fails the sync
       if (ACC.profileId) return;
       return GDrive.findFile(GCFG.PROFILE_FILE).then(p => { return GDrive.upload(GCFG.PROFILE_FILE, profileJson(), null, p && p.id); }).then(p => { ACC.profileId = p.id; acctSave(); });
     });

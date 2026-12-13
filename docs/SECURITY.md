@@ -26,3 +26,6 @@ PAN (first 2 and last 3 characters kept, e.g. `ABXXXXX34F`), Aadhaar, bank accou
 - Escape user-derived HTML with `esc()`.
 - Keep `sw.js` and `net.js` from intercepting Google / Drive / Gmail origins.
 - Relay: origin allow-list + `X-Relay-Token`; nothing logged or stored.
+
+## Phone alerts (7.10): the one unencrypted cloud doc
+With Phone alerts on, `users/{uid}/alerts/config` in Firestore holds the Yahoo symbols of held stocks, FD maturity dates with the bank's short name, thresholds and FCM device tokens, without encryption, so the scheduled checker can read it (the owner agreed to this). No quantities, amounts, PAN or account numbers. Rules keep it own-only; the checker reads it with the service account kept in the GitHub secret `FIREBASE_SERVICE_ACCOUNT`. Turning alerts off removes this phone's token and sets `enabled` false.

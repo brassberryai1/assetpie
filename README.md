@@ -1,4 +1,4 @@
-# MarketPulse Pro (web app) v7.01
+# MarketPulse Pro (web app) v7.10
 
 **MarketPulse Pro** · Portfolio tracker
 
@@ -6,6 +6,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 7.10
+
+Phone alerts (Settings › Prices, data & reminders › **Phone alerts**): a notification when a held stock moves more than a set % in a day (default 3%) and when an FD is N days from maturity (default 7) and on the day, even with the app closed. Free: Firebase Cloud Messaging web push (vendored compat scripts in `lib/firebase/`, pinned 10.14.1) plus a scheduled GitHub Action (`.github/workflows/alerts.yml` → `tools/alerts-check.js`), no Cloud Functions. The checker reads a small **unencrypted** doc `users/{uid}/alerts/config` (Yahoo symbols, FD dates + bank short name, thresholds, flags, device tokens; no amounts) built by `js/pushalerts.js`. Firebase Hosting: `firebase.json`, `.firebaserc`, `.github/workflows/firebase-hosting.yml` deploy to https://dugar-portfolio.web.app on every push to `main`; GitHub Pages keeps working. Both workflows skip cleanly until the `FIREBASE_SERVICE_ACCOUNT` secret exists, and the screen says "Notifications not set up yet" until `FIREBASE.vapidKey` is set in `js/config.js`. Owner steps: docs/SETUP.md › Firebase Hosting and phone alerts.
 
 ## New in 7.01
 

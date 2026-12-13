@@ -25,7 +25,7 @@ var LAZY = {
   stocks: { files: ["js/app/stocks.js"] },
   import: { deps: ["fdscan"], files: ["js/app/import.js"] },
   themes: { files: ["js/app/themes.js"] },
-  settings: { deps: ["themes", "fdparse"], files: ["js/app/settings.js"] },
+  settings: { deps: ["themes", "fdparse"], files: ["js/app/settings.js", "js/app/push.js"] },
   organise: { files: ["js/app/organise.js"] },
   family: { files: ["js/app/family.js"] },
   profiles: { files: ["js/app/profiles.js"] },

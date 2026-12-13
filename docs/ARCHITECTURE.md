@@ -19,13 +19,15 @@ lib/                  vendored libraries: pdf.js, SheetJS (xlsx), jsPDF + autota
 data/                 mf-schemes.json (AMFI scheme list), mf-cats.json (categories), stock-codes.csv
 img/, icons/          images and PWA icons
 relay/                optional Cloudflare Worker (worker.js, wrangler.toml)
+firebase.json, .firebaserc   7.10: Firebase Hosting (deployed by .github/workflows/firebase-hosting.yml)
+.github/workflows/    7.10: firebase-hosting.yml, alerts.yml (phone-alerts checker, tools/alerts-check.js)
 tests/                standalone Node tests (*.test.js), fixtures/
 tools/                maintenance scripts
 docs/                 these documents (not cached offline)
 ```
 
 ## Script order
-`index.html` loads, in order: `js/config.js`, `holidays`, `mfcodes`, `foldtree`, `isinmap`, `bsemap`, **`core.js`**, `vault`, `secure`, `account`, `gdrive`, `sectors`, `analytics`, `net`, `mflist`, `livedata`, `charts`, `fdgroup`, `themeopts`, `herochart`, `datacheck`, `appname`, **`js/app.js`**, then `js/app/lazy.js`, `prices`, `shell`, `common`, `sheets`, `holdings`, `home`, `folders`, `lock`, `reminders`, `nav`, `account`, `mfcodes`, `boot`.
+`index.html` loads, in order: `js/config.js`, `holidays`, `mfcodes`, `foldtree`, `isinmap`, `bsemap`, **`core.js`**, `vault`, `secure`, `account`, `gdrive`, `fstore`, `pushalerts` (7.10), `sectors`, `analytics`, `net`, `mflist`, `livedata`, `charts`, `fdgroup`, `themeopts`, `herochart`, `datacheck`, `appname`, **`js/app.js`**, then `js/app/lazy.js`, `prices`, `shell`, `common`, `sheets`, `holdings`, `home`, `folders`, `lock`, `reminders`, `nav`, `account`, `mfcodes`, `boot`.
 
 The `js/app/*.js` files are classic scripts sharing top-level globals (the former single IIFE body was split in 3.13).
 

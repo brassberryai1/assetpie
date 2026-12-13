@@ -1,0 +1,31 @@
+# 7.10: deploy the app to Firebase Hosting (https://dugar-portfolio.web.app) on every push to main. GitHub Pages keeps working.
+# Skips cleanly when the FIREBASE_SERVICE_ACCOUNT secret is not set.
+name: Deploy to Firebase Hosting
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write
+concurrency:
+  group: firebase-hosting
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is Firebase set up?
+        id: chk
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SA" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "FIREBASE_SERVICE_ACCOUNT secret not set: skipping the Firebase deploy (see docs/SETUP.md)."; fi
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: steps.chk.outputs.ok == 'true'
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: dugar-portfolio

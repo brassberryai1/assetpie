@@ -27,3 +27,10 @@ Encrypted backup files in the app's own Dropbox folder (PKCE, `fp_dbx_*`).
 
 ## Relay (optional)
 Cloudflare Worker in `relay/` for NSE / BSE / Breeze / allow-listed proxying (see API.md). Public CORS relays are used when no relay is set; `js/net.js` rate-limits all of them.
+
+## Firebase (7.05 sync, 7.10 hosting + phone alerts)
+- Firestore (REST, `js/fstore.js`): the encrypted sync envelope, and since 7.10 the unencrypted alert list `users/{uid}/alerts/config` (see DATA.md).
+- Firebase Cloud Messaging web push: `js/app/push.js` loads `lib/firebase/firebase-app-compat-10.14.1.js` + `firebase-messaging-compat-10.14.1.js` (vendored from gstatic, only when the switch is turned on) and registers the phone with `FIREBASE.vapidKey` against the app's own `sw.js`, which shows the alerts (`push` / `notificationclick`).
+- Alert checker: `.github/workflows/alerts.yml` runs `tools/alerts-check.js` (Node 20, no packages): service-account JWT → OAuth token, collection-group query on `alerts`, Yahoo v8 chart for the day move, FCM HTTP v1 send, `lastSent` dedupe, UNREGISTERED tokens removed.
+- Hosting: `firebase.json` + `.firebaserc`, deployed by `.github/workflows/firebase-hosting.yml` (FirebaseExtended/action-hosting-deploy@v0) to https://dugar-portfolio.web.app. GitHub Pages stays the other host; all paths are relative so both work.
+- Owner steps (OAuth origins, `FIREBASE_SERVICE_ACCOUNT` secret, VAPID key, rules): SETUP.md.

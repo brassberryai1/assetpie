@@ -282,6 +282,30 @@ function holdLabel(r) {
 // 7.54: paper that no source quotes any more is kept apart. Nothing is hidden and nothing is thrown away: the rows
 // sit in their own card with the price they carry and the fact that it is not a live one, and the headline value says
 // how much of it is that dead paper.
+// 7.62: a holding whose value is wildly out of line with what it cost is not a profit, it is a suspect row - the shape a
+// wrong-company symbol match takes (Sanco turned into Sancode at Rs 1,605 read as a 1.7 crore gain). Nothing here changes a
+// number; it names the row and puts it in front of him.
+function suspectReason(h) {
+  if (!h || h.type !== 'stock') return '';
+  const q = +h.qty || 0, avg = +h.avgPrice || 0, lp = +h.lastPrice || 0;
+  if (!(q > 0)) return '';
+  const inv = q * avg, val = q * lp;
+  if (avg > 0 && lp > 0 && lp > 5 * avg) return 'price is ' + (lp / avg).toFixed(1) + 'x its average cost';
+  if (inv > 0 && val > 20 * inv) return 'value is ' + Math.round(val / inv) + 'x what it cost';
+  return '';
+}
+function suspectHoldings() { return (S.holdings || []).filter(function(h) { return !!suspectReason(h); }); }
+function suspectCardHtml() {
+  const list = suspectHoldings();
+  if (!list.length) return '';
+  const body = list.map(function(h) {
+    return '<div class="list-item"><div class="grow"><div class="li-title">' + esc(C.stockName(h) || h.symbol || 'Holding') + ' <span class="badge">CHECK</span></div>'
+      + '<div class="li-sub">' + esc(h.symbol || '') + (h.isin ? ' · ' + esc(h.isin) : '') + ' · ' + esc(suspectReason(h)) + ' · tap to open and check the symbol and ISIN</div></div>'
+      + '<div class="li-right"><b>' + C.fmtINR((+h.qty || 0) * (+h.lastPrice || 0), 0) + '</b><span class="muted small">at that price</span></div></div>';
+  }).join('');
+  return '<div class="card" style="padding:6px 14px;margin-top:10px;border-color:#b4541a"><h3>⚠️ ' + list.length + ' holding' + (list.length === 1 ? '' : 's') + ' look wrong '
+    + '<span class="muted small">value is far out of line with cost - a wrong symbol match reads like this</span></h3>' + body + '</div>';
+}
 function nonTradingRows(rows) {
   // The test is the NSE bhavcopy, not the row: a scrip NSE did not trade today and that no quote reaches is not trading.
   // A row with a live quote stays out of this card even when the symbol is missing from the file.
@@ -348,6 +372,7 @@ function auditDataRows() {
     if (r.type === 'stock') {
       const sym = (window.NseData && NseData.nseSymbol) ? NseData.nseSymbol(h) : C.cleanSymbol(h.symbol);
       if (!sym) issues.push('no symbol, so no price can be looked up');
+      if (suspectReason(h)) issues.push(suspectReason(h) + ' - check the symbol and ISIN, a wrong company match reads like a profit');
       const isin = String(h.isin || '').toUpperCase();
       if (!/^IN[A-Z0-9]{9}\d$/.test(isin)) issues.push('no ISIN, so the company is not confirmed');
       const isNse = !h.exchange || String(h.exchange).toUpperCase() === 'NSE';
@@ -385,7 +410,7 @@ function openAuditData() {
   openSheet('Audit data', body => {
     const deadN = (a.dead || []).length, deadV = (a.dead || []).reduce((s2, d) => { return s2 + (+d.value || 0); }, 0);
     let x = `<p class="hint">${a.total} holding${a.total === 1 ? '' : 's'} checked. ${a.rows.length ? `<b>${a.rows.length}</b> need a look` : '<b>none</b> need a look'}.${(deadN ? ` ${deadN} non trading (${C.fmtINR(deadV, 0)}) - they sit in their own card on the holdings screen.` : '')} NSE bhavcopy date: ${esc(a.eodDate || 'not loaded')}.</p>`;
-    if ((a.repair || []).length) x += `<button class="btn block" id="au_rep" type="button">🔧 Repair ${a.repair.length} row${(a.repair.length === 1 ? '' : 's')} to their BSE symbol</button><p class="hint">Each of these was imported with an ISIN where the symbol belongs. The BSE code comes from the app's own BSE list, so the row can get a real quote.</p>`;
+    if ((a.repair || []).length) x += `<button class="btn block" id="au_rep" type="button">🔧 Repair ${a.repair.length} row${(a.repair.length === 1 ? '' : 's')} to their BSE symbol</button><p class="hint">Each of these was imported with an ISIN where the symbol belongs. The BSE code comes from the app's own BSE list, and only when the row's ISIN is exactly that BSE record's ISIN - a similar name is never enough. A row with no ISIN match is not offered here.</p>`;
     if (a.rows.length) {
       x += a.rows.map(r => `<div class="list-item"><div class="grow"><div class="li-title">${esc(r.name)}${(r.sym ? ` <span class="muted small">${esc(r.sym)}</span>` : '')}${(r.member ? ` <span class="muted small">· ${esc(r.member)}</span>` : '')}</div>`
         + `<div class="li-sub">${r.issues.map(i => esc(i)).join(' · ')}</div></div>`
@@ -450,6 +475,7 @@ function renderHoldings(el, opts) {
   h += `<button class="chip${(holdFilter.pnl === 'gain' ? ' on' : '')}" data-pnl="gain">Gainers</button>`;
   h += `<button class="chip${(holdFilter.pnl === 'loss' ? ' on' : '')}" data-pnl="loss">Losers</button></div>`;
   h += shortCardHtml();   // 6.75: the count of holdings the app thinks are short, right at the top
+  h += suspectCardHtml();   // 7.62: a value 20x its cost is a suspect row, not a profit
   const missIsin = (typeof isinMissing === 'function' ? isinMissing().length : 0);
   if (missIsin && !comb) h += `<div class="row wrap gap" style="margin:8px 0"><button type="button" class="btn sm ghost" data-fillisin="1">🔖 Fill ${missIsin} missing ISIN${(missIsin === 1 ? '' : 's')}</button><span class="small muted">the Screener reads a company by ISIN</span></div>`;
   if (comb) h += renderCombined(t);
@@ -850,4 +876,4 @@ function debtSettingsHtml() {
 }
 function bindDebtSettings(el) {
   $$('[data-dshow]', el).forEach(c => { c.onchange = () => { const k = c.getAttribute('data-dshow'); S.settings[DEBT[k].set] = c.checked ? 1 : 0; save(); render(true); if (c.checked) toast(DEBT[k].long + ' screen added · Menu › Home tiles'); }; });
-                      }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  }

@@ -263,6 +263,56 @@ function holdLabel(r) {
   return h.name || h.symbol || h.sym || r.sym || r.label || 'Holding';
 }
 
+/* 7.47: "Audit data" - every holding checked against what the app can actually see: does the symbol exist,
+ * is the company confirmed by an ISIN, is there a price, where did it come from and how old is it. It lists the rows
+ * that fail with one reason each. It never changes a price, and it says what it cannot check. */
+function auditDataRows() {
+  const t = C.summarize(S, ctx(), scopeOpts());
+  const N = (window.NseData && NseData.state) ? NseData.state() : null;
+  const eod = (N && N.eod) || null;
+  const eodDate = (eod && eod.date) || '';
+  const out = [];
+  t.rows.forEach(r => {
+    const h = r.h || {};
+    const issues = [];
+    const m = r.m || {};
+    if (r.type === 'stock') {
+      const sym = (window.NseData && NseData.nseSymbol) ? NseData.nseSymbol(h) : C.cleanSymbol(h.symbol);
+      if (!sym) issues.push('no symbol, so no price can be looked up');
+      const isin = String(h.isin || '').toUpperCase();
+      if (!/^IN[A-Z0-9]{9}\d$/.test(isin)) issues.push('no ISIN, so the company is not confirmed');
+      const isNse = !h.exchange || String(h.exchange).toUpperCase() === 'NSE';
+      if (sym && isNse && eod && eod.q && !eod.q[sym]) issues.push('not in the latest NSE bhavcopy (' + eodDate + '): suspended, delisted, or a symbol that is not an NSE equity');
+      if (m.priceSource === 'cost') {
+        const p = +h.lastPrice > 0 ? ' - it is showing the imported price ' + C.fmtINR(+h.lastPrice) + (h.source ? ' from ' + h.source : '') : '';
+        issues.push('no live price at all' + p);
+      } else if (m.priceSource === 'stale') issues.push('price is stale: the last refresh did not get a new one');
+      else if (m.priceSource === 'file') issues.push('statement price only, not a live quote');
+      else if (m.hasPrice && h.lastPrice && +h.lastPrice > 0 && Math.abs(+h.lastPrice - +m.price) > 0.001 && !m.dayKnown) issues.push('imported price ' + C.fmtINR(+h.lastPrice) + ' differs from the quote ' + C.fmtINR(+m.price));
+    } else if (r.type === 'mf') {
+      if (!h.schemeCode) issues.push('no AMFI scheme code, so the NAV cannot be matched');
+      if (!(+h.units > 0)) issues.push('no units');
+      if (m.priceSource === 'cost') issues.push('no NAV found for this scheme yet');
+    }
+    if (issues.length) out.push({ id: r.id, name: holdLabel(r), type: r.type, sym: h.symbol || '', value: +r.value || 0, issues });
+  });
+  return { rows: out, total: t.rows.length, eodDate };
+}
+function openAuditData() {
+  const a = auditDataRows();
+  openSheet('Audit data', body => {
+    let x = `<p class="hint">${a.total} holding${a.total === 1 ? '' : 's'} checked. ${a.rows.length ? `<b>${a.rows.length}</b> need a look` : '<b>none</b> need a look'}. NSE bhavcopy date: ${esc(a.eodDate || 'not loaded')}.</p>`;
+    if (a.rows.length) {
+      x += a.rows.map(r => `<div class="list-item"><div class="grow"><div class="li-title">${esc(r.name)}${(r.sym ? ` <span class="muted small">${esc(r.sym)}</span>` : '')}</div>`
+        + `<div class="li-sub">${r.issues.map(i => esc(i)).join(' · ')}</div></div>`
+        + `<div class="li-right"><b>${C.fmtINR(r.value, 0)}</b><span class="muted small">value shown</span></div></div>`).join('');
+    } else {
+      x += '<div class="card soft">✅ Every holding has a symbol, a confirmed identity and a price with a known source.</div>';
+    }
+    x += '<p class="hint mt">What this cannot check: whether an old imported price was ever right, and whether a suspended share will trade again. It never changes a price by itself - tap a row on the holdings screen to correct it.</p>';
+    body.innerHTML = x;
+  }, '', { size: 'form' });
+}
 function renderHoldings(el, opts) {
   opts = opts || {};
   holdFilter = opts.filter || mainHoldFilter;
@@ -285,7 +335,8 @@ function renderHoldings(el, opts) {
   let day = 0;
   rows.forEach(r => { inv += r.invested; val += r.value; pnl += r.pnl; day += r.dayChange; });
   let h = (opts.top || '') + '<div class="toolbar"><input class="search" id="hq" placeholder="Search ' + (lock === 'stock' ? 'stocks' : (lock === 'mf' ? 'mutual funds' : 'holdings')) + '" value="' + esc(holdFilter.q) + '">';
-  h += `<button class="btn ghost sm" id="sortBtn">⇅ ${esc((SORTS.filter(s => { return s[0] === S.settings.sort; })[0] || SORTS[0])[1])}${(S.settings.sortDir === 'asc' ? ' ↑' : ' ↓')}</button></div>`;
+  h += `<button class="btn ghost sm" id="sortBtn">⇅ ${esc((SORTS.filter(s => { return s[0] === S.settings.sort; })[0] || SORTS[0])[1])}${(S.settings.sortDir === 'asc' ? ' ↑' : ' ↓')}</button>`;
+  h += `<button class="btn ghost sm" id="auditBtn" type="button" title="Check every holding's symbol, ISIN and price against the source">🩺 Audit data</button></div>`;
   holdView = S.settings.holdView === 'combined' ? 'combined' : (S.settings.holdView === 'folders' ? 'folders' : 'list');
   const comb = holdView === 'combined';
   const foldersOn = holdView === 'folders';
@@ -351,6 +402,7 @@ function renderHoldings(el, opts) {
   $$('[data-mfplat]', el).forEach(b => { b.onclick = () => { holdFilter.plat = b.getAttribute('data-mfplat'); again(); }; });
   $$('[data-pnl]', el).forEach(b => { b.onclick = () => { const v = b.getAttribute('data-pnl'); holdFilter.pnl = holdFilter.pnl === v ? '' : v; again(); }; });
   $$('[data-pos]', el).forEach(b => { b.onclick = () => { holdFilter.position = holdFilter.position ? '' : 'short'; if (holdFilter.position && !lock) holdFilter.cls = 'all'; again(); }; });
+  const ab = $('#auditBtn', el); if (ab) ab.onclick = () => { openAuditData(); };
   $('#sortBtn', el).onclick = () => {
     picker('Sort holdings by', SORTS.map(s => {
       const on = S.settings.sort === s[0];

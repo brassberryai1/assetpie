@@ -11,7 +11,7 @@
  *   - No term and no derivatives. Neither is published by a free source, so neither is shown - see the footer.
  *   - 7.02: a target is printed in the currency the source printed it in. A dollar target never wears a rupee sign.
  */
-var CALLS = { data: null, err: '', filter: 'new', broker: '', busy: false, priced: 0,
+var CALLS = { data: null, err: '', filter: 'all', broker: '', busy: false, priced: 0,
   market: 'india', world: null, worldErr: '', wfilter: 'new', wbroker: '' };
 
 
@@ -139,8 +139,8 @@ function callsFiltered(list, filter, today) {
     var x = String(a.symbol || a.stock || ''), y = String(b.symbol || b.stock || '');
     return x < y ? -1 : (x > y ? 1 : 0);
   });
-  if (filter === 'week' || filter === 'month') {
-    var max = filter === 'week' ? 7 : 30;
+  if (filter === 'week' || filter === 'month' || filter === 'quarter' || filter === 'year') {
+    var max = { week: 7, month: 30, quarter: 90, year: 365 }[filter] || 0;
     rows = rows.filter(function (c) { var d = callsDays(c.date, today); return d !== null && d >= 0 && d <= max; });
   } else if (filter === 'new') {
     rows = rows.slice(0, 25);
@@ -301,17 +301,194 @@ function callsHouseHtml(h) {
     + '<span class="cl-go">Open \u2197</span></a>';
 }
 
+/* ---------------- 7.30: the India side, calls on the screen ----------------
+ * He said it in his own words: every Indian house by name under Live calls, an All choice at the top, one house at a
+ * time when he picks one, and the calls themselves open underneath - he should never press a button to see them.
+ *
+ * The rules this block keeps:
+ *   - Nothing here is our opinion. Every row names the house, the date of the call and the page it came from.
+ *   - The upside is worked out here, from the target the house published and the price on this device. No price on this
+ *     device means the upside is left blank and says why, never a zero and never a borrowed figure.
+ *   - A house whose research is behind a login or in PDFs has no calls here, and the screen says so in words next to its
+ *     name, with the link to its own page. No call is ever invented to fill a house.
+ */
+var CALLS_IND = { data: null, err: '', busy: false, priced: false };
+var CALLS_PERIODS = [['week', 'This week', 7], ['month', 'This month', 30], ['quarter', 'This quarter', 90], ['year', 'This year', 365], ['all', 'All', 0]];
+
+function callsLoadIndia() {
+  if (CALLS_IND.data) return Promise.resolve(CALLS_IND.data);
+  if (CALLS_IND.busy) return CALLS_IND.busy;
+  CALLS_IND.busy = fetch('data/broker-calls.json', { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) {
+      CALLS_IND.data = d; CALLS_IND.err = ''; CALLS_IND.busy = false;
+      return d;
+    }, function (e) {
+      CALLS_IND.err = (e && e.message) || 'could not be read'; CALLS_IND.busy = false;
+      return null;
+    });
+  return CALLS_IND.busy;
+}
+
+// the price for an Indian share, from the app's own quote cache; null when this device has none yet
+function callsPriceIndia(c) {
+  if (!c || !c.symbol) return null;
+  try {
+    var key = (typeof C !== 'undefined' && C.yahooSymbol) ? C.yahooSymbol(c.symbol, 'NSE') : String(c.symbol).toUpperCase();
+    var q = CACHE.quotes[key];
+    return (q && +q.price > 0) ? +q.price : null;
+  } catch (e) { return null; }
+}
+
+function callsPeriodDays(p) {
+  var hit = CALLS_PERIODS.filter(function (d) { return d[0] === p; })[0];
+  return hit ? hit[2] : 0;
+}
+
+// the calls in one period, newest first; a period of 0 is All
+function callsIndiaRows(list, period, broker, today) {
+  var max = callsPeriodDays(period || 'all');
+  var rows = (list || []).slice().sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    var x = String(a.symbol || a.stock || ''), y = String(b.symbol || b.stock || '');
+    return x < y ? -1 : (x > y ? 1 : 0);
+  });
+  if (broker) rows = rows.filter(function (c) { return c.broker === broker; });
+  if (max) rows = rows.filter(function (c) { var d = callsDays(c.date, today); return d !== null && d >= 0 && d <= max; });
+  return rows;
+}
+
+// every house the app knows of: the ones with calls in the list first, then the directory houses with none
+function callsIndiaHouses(list) {
+  var withCalls = callsBrokers(list), seen = {}, out = [];
+  withCalls.forEach(function (b) { if (!seen[b]) { seen[b] = 1; out.push({ name: b, calls: (list || []).filter(function (c) { return c.broker === b; }).length, url: '' }); } });
+  CALLS_HOUSES.forEach(function (h) {
+    if (seen[h.name]) { out.forEach(function (x) { if (x.name === h.name) { x.url = h.url; x.what = h.what; } }); return; }
+    seen[h.name] = 1; out.push({ name: h.name, calls: 0, url: h.url, what: h.what });
+  });
+  return out;
+}
+
+// one call, as it is read: house, date, share, action, target, and the upside worked out here
+function callsIndiaRowHtml(c) {
+  var price = callsPriceIndia(c);
+  var up = callsUpside(c.target, price);
+  var met = (price !== null && c.target) ? price >= +c.target : false;
+  var h = '<div class="cl-row">';
+  h += '<div class="cl-main"><div class="cl-name">' + esc(c.stock || c.symbol || '') + (c.symbol ? ' <span class="cl-sym">' + esc(c.symbol) + '</span>' : '') + '</div>';
+  h += '<div class="cl-meta">' + esc(c.broker || '') + ' \u00b7 ' + esc(callsFmtDate(c.date)) + (c.call ? ' \u00b7 ' + esc(c.call) : '') + '</div>';
+  var bits = [];
+  if (c.target) bits.push('target ' + C.fmtINR(+c.target, 2));
+  if (c.priceAtCall) bits.push('was ' + C.fmtINR(+c.priceAtCall, 2) + ' when the call was made');
+  h += '<div class="cl-nums">' + esc(bits.join(' \u00b7 ') || 'no target published') + '</div>';
+  h += '<div class="cl-src">from ' + (c.url
+    ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.src || 'the source') + '</a>'
+    : esc(c.src || '')) + '</div></div>';
+  if (up === null) {
+    h += '<div class="cl-up none"><span>upside</span><b>' + (c.target ? (price === null ? 'no price here' : '\u2014') : 'no target') + '</b></div>';
+  } else {
+    h += '<div class="cl-up ' + (up >= 0 ? 'pos' : 'neg') + '"><span>upside</span><b>' + (up >= 0 ? '+' : '') + up.toFixed(1) + '%</b>'
+      + '<i>' + esc(price !== null ? 'now ' + C.fmtINR(price, 2) : '') + '</i></div>';
+  }
+  h += '</div>';
+  if (met) h += '<div class="cl-met">target met at the price on this device</div>';
+  return h;
+}
+
+// the house selector: All first, then every house the app knows, one tap each
+function callsIndiaHouseChips(houses) {
+  var cur = CALLS.broker || '';
+  var all = (CALLS_IND.data && CALLS_IND.data.calls) || [];
+  var x = '<button type="button" class="cl-chip cl-chip-all' + (cur ? '' : ' on') + '" data-clbroker="">All houses <small>' + all.length + '</small></button>';
+  x += houses.map(function (h) {
+    return '<button type="button" class="cl-chip' + (cur === h.name ? ' on' : '') + (h.calls ? '' : ' cl-chip-quiet') + '" data-clbroker="' + esc(h.name) + '">'
+      + esc(h.name) + '<small>' + (h.calls ? h.calls : '\u2014') + '</small></button>';
+  }).join('');
+  return x;
+}
+
+function callsIndiaPeriodChips() {
+  var cur = CALLS.filter || 'all';
+  return CALLS_PERIODS.map(function (d) {
+    return '<button type="button" class="cl-chip' + (cur === d[0] ? ' on' : '') + '" data-clperiod="' + d[0] + '">' + esc(d[1]) + '</button>';
+  }).join('');
+}
+
+// the houses with no calls in the app, each named with the reason and its own link - never a made-up call
+function callsIndiaNoCalls(houses) {
+  var none = houses.filter(function (h) { return !h.calls; });
+  if (!none.length) return '';
+  var x = '<div class="card cl-nocalls"><b>' + none.length + ' houses whose calls are not in this app</b>'
+    + '<div class="hint">' + esc('Their research sits behind a login or inside PDF reports, so no free list of their calls can be read on this device. They are named here rather than dropped, and the link opens the house\u2019s own page. Nothing is filled in for them.') + '</div>'
+    + none.map(function (h) {
+      return '<a class="cl-house cl-house-quiet" href="' + esc(h.url || '#') + '" target="_blank" rel="noopener">'
+        + '<div class="cl-main"><div class="cl-name">' + esc(h.name) + '</div>'
+        + '<div class="cl-meta">' + esc('no calls available in the app' + (h.what ? ' \u00b7 ' + h.what : '')) + '</div></div>'
+        + '<span class="cl-go">Open \u2197</span></a>';
+    }).join('') + '</div>';
+  return x;
+}
+
 function callsDrawIndia(main) {
+  var d = CALLS_IND.data;
   var x = callsSwitchHtml();
+  if (!d && CALLS_IND.busy) {
+    main.innerHTML = x + '<div class="card"><b>Live calls \u00b7 India</b><div class="hint">' + esc('Reading the calls list\u2026') + '</div></div>';
+    return;
+  }
+  if (!d) {
+    main.innerHTML = x + '<div class="card"><b>Live calls \u00b7 India</b><div class="hint">' + esc('The calls list could not be read on this device (' + (CALLS_IND.err || 'no reason given') + '). Nothing else on this screen is affected.') + '</div></div>'
+      + '<div class="card cl-list cl-houses">' + CALLS_HOUSES.map(callsHouseHtml).join('') + '</div>';
+    return;
+  }
+  var list = d.calls || [];
+  var houses = callsIndiaHouses(list);
+  var rows = callsIndiaRows(list, CALLS.filter || 'all', CALLS.broker || '', d.asOf);
+  var withTarget = list.filter(function (c) { return c.target; }).length;
+  var priced = rows.filter(function (c) { return callsPriceIndia(c) !== null; }).length;
+  var scopeName = CALLS.broker || 'All houses';
+
   x += '<div class="card cl-head"><b>Live calls \u00b7 India</b>'
-    + '<div class="hint">' + esc('The calls sit on each broker\u2019s own page, and this screen takes you there. Tap a house and its research opens in a new tab, the way the house published it.') + '</div>'
-    + '<div class="cl-cov">' + esc(CALLS_HOUSES.length + ' houses, each one a tap away') + '</div>'
-    + '</div>'
-    + '<div class="card cl-list cl-houses">' + CALLS_HOUSES.map(callsHouseHtml).join('') + '</div>'
-    + '<div class="card"><div class="hint">' + esc('Why the calls themselves are not on this screen any more: the houses do not allow another app to carry their calls, so this app points you to them instead of repeating them. Nothing here is our opinion, and nothing here is a copy of theirs.') + '</div>'
-    + '<div class="hint mt">' + esc('The World side still works the same way: it reads a free public list on this device.') + '</div></div>';
+    + '<div class="hint">' + esc('Calls the Indian houses published themselves, open on this screen: the house, the date, the share, the call and the target, with the upside worked out here from the price on this device. Nothing on this screen is our own opinion.') + '</div>'
+    + '<div class="cl-cov">' + esc(list.length + ' calls \u00b7 ' + houses.length + ' houses \u00b7 ' + withTarget + ' with a published target') + '</div>'
+    + '<div class="cl-cov">' + esc('List taken on ' + callsFmtLong(d.asOf) + ' from ' + ((d.sources || []).map(function (s) { return s.name; }).join(' and ') || 'the free public pages') + ', and read again with each app update.') + '</div>'
+    + '<div class="cl-brokers cl-scroll">' + callsIndiaHouseChips(houses) + '</div>'
+    + '<div class="cl-filters">' + callsIndiaPeriodChips() + '</div>'
+    + '</div>';
+
+  if (!rows.length) {
+    x += '<div class="card"><div class="hint">' + esc('No call from ' + scopeName + ' in ' + callsPeriodLabel(CALLS.filter || 'all') + '. '
+      + (CALLS.broker ? 'Choose All houses, or another period. ' : '') + 'The list holds ' + list.length + ' calls taken up to ' + callsFmtLong(d.asOf) + '.') + '</div></div>';
+  } else {
+    x += '<div class="card cl-list"><div class="cl-listhead">' + esc(scopeName + ' \u00b7 ' + callsPeriodLabel(CALLS.filter || 'all') + ' \u00b7 ' + rows.length + (rows.length === 1 ? ' call' : ' calls')) + '</div>'
+      + rows.map(callsIndiaRowHtml).join('') + '</div>';
+  }
+  if (rows.length && priced < rows.length) {
+    x += '<div class="card"><div class="hint">' + esc((rows.length - priced) + ' of these ' + rows.length + ' have no live price on this device yet, so their upside is left blank rather than borrowed from a website. It fills in as the prices load.') + '</div></div>';
+  }
+  x += callsIndiaNoCalls(houses);
   main.innerHTML = x;
   callsWire(main);
+  callsIndiaPricePass(main);
+}
+
+function callsPeriodLabel(p) {
+  var hit = CALLS_PERIODS.filter(function (d) { return d[0] === p; })[0];
+  return hit ? hit[1].toLowerCase() : 'all';
+}
+
+// ask the app's own price loader for the shares on screen, then paint again; a failure leaves them blank, never guessed
+function callsIndiaPricePass(main) {
+  if (CALLS_IND.priced) return;
+  var d = CALLS_IND.data;
+  if (!d || typeof fetchQuotesWeb !== 'function') return;
+  var rows = callsIndiaRows(d.calls || [], CALLS.filter || 'all', CALLS.broker || '', d.asOf);
+  var syms = rows.filter(function (c) { return c.symbol && callsPriceIndia(c) === null; })
+    .map(function (c) { return (typeof C !== 'undefined' && C.yahooSymbol) ? C.yahooSymbol(c.symbol, 'NSE') : String(c.symbol).toUpperCase(); });
+  syms = syms.filter(function (s, i) { return syms.indexOf(s) === i; }).slice(0, 40);
+  if (!syms.length) return;
+  CALLS_IND.priced = true;
+  fetchQuotesWeb(syms).then(function () { if (CALLS.market === 'india') callsDrawIndia(main); }, function () { CALLS_IND.priced = false; });
 }
 
 function callsDrawWorld(main) {
@@ -374,7 +551,16 @@ function callsWire(main) {
   Array.prototype.forEach.call(main.querySelectorAll('[data-clbroker]'), function (b) {
     b.onclick = function () {
       if (CALLS.market === 'world') { CALLS.wbroker = b.getAttribute('data-clbroker'); callsDrawWorld(main); }
-      else { CALLS.broker = b.getAttribute('data-clbroker'); callsDrawIndia(main); }
+      else { CALLS.broker = b.getAttribute('data-clbroker'); CALLS_IND.priced = false; callsDrawIndia(main); }
+    };
+  });
+  // 7.30: the period chips on the Indian list - week, month, quarter, year, all
+  Array.prototype.forEach.call(main.querySelectorAll('[data-clperiod]'), function (b) {
+    b.onclick = function () {
+      var p = b.getAttribute('data-clperiod');
+      if (CALLS.filter === p) return;
+      CALLS.filter = p; CALLS_IND.priced = false;
+      callsDrawIndia(main);
     };
   });
 }
@@ -402,5 +588,8 @@ function renderCalls(main) {
   main = main || document.getElementById('main');
   if (!main) return;
   if (CALLS.market === 'world') { renderCallsWorld(main); return; }
+  // 7.30: the list is read and drawn on open, and again on every change of house or period - he never presses a button
   callsDrawIndia(main);
+  callsLoadIndia().then(function () { if (CALLS.market === 'india') callsDrawIndia(main); },
+    function () { if (CALLS.market === 'india') callsDrawIndia(main); });
 }

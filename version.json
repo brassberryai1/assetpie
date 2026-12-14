@@ -1,9 +1,15 @@
 {
-  "version": "7.52",
+  "version": "7.53",
   "notes": [
-    "7.52: Holdings has an 'Audit data' button. It checks every holding - symbol, ISIN, price present, where the price came from, and whether the symbol is in the latest NSE bhavcopy - and lists the rows that fail with one reason each plus a count. It never changes a price, and it says what it cannot check."
+    "7.53: Audit data now also flags a blank average cost and a zero imported price (which silently zeroes a holding's value), and shows the person on every row. The same symbol under two different people is never treated as a duplicate."
   ],
   "history": [
+    {
+      "version": "7.53",
+      "notes": [
+        "7.53: Audit data now also flags a blank average cost and a zero imported price (which silently zeroes a holding's value), and shows the person on every row. The same symbol under two different people is never treated as a duplicate."
+      ]
+    },
     {
       "version": "7.52",
       "notes": [

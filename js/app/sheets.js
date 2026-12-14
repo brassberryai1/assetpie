@@ -152,6 +152,8 @@ window.__onBack = () => {
   // 6.13: in-screen views step back inside their own screen first (scan result > scan list, breadth list > breadth)
   if (tab === 'scans' && window.SCN && SCN.sel) { SCN.sel = ''; render(true); return true; }
   if (tab === 'breadth' && window.SCN && SCN.brSel) { SCN.brSel = ''; render(true); return true; }
+  // 7.32: on Live calls, back from the World list goes to the Indian list first, never out to another screen
+  if (tab === 'calls' && typeof CALLS !== 'undefined' && CALLS.market === 'world') { CALLS.market = 'india'; render(); return true; }
   if (tab !== 'dashboard') {
     let prev = tabHist.pop(); while (prev && prev === tab) prev = tabHist.pop();
     setTab(prev || 'dashboard', true); return true;

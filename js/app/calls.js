@@ -430,15 +430,18 @@ function callsIndiaNoCalls(houses) {
 }
 
 function callsDrawIndia(main) {
+  if (CALLS.market === 'world' || (typeof tab !== 'undefined' && tab !== 'calls')) return; // 7.32: never paints over another screen
   var d = CALLS_IND.data;
   var x = callsSwitchHtml();
   if (!d && CALLS_IND.busy) {
     main.innerHTML = x + '<div class="card"><b>Live calls \u00b7 India</b><div class="hint">' + esc('Reading the calls list\u2026') + '</div></div>';
+    callsWire(main);
     return;
   }
   if (!d) {
     main.innerHTML = x + '<div class="card"><b>Live calls \u00b7 India</b><div class="hint">' + esc('The calls list could not be read on this device (' + (CALLS_IND.err || 'no reason given') + '). Nothing else on this screen is affected.') + '</div></div>'
       + '<div class="card cl-list cl-houses">' + CALLS_HOUSES.map(callsHouseHtml).join('') + '</div>';
+    callsWire(main);
     return;
   }
   var list = d.calls || [];
@@ -492,6 +495,8 @@ function callsIndiaPricePass(main) {
 }
 
 function callsDrawWorld(main) {
+  // 7.32: a World list that arrives late never paints over the Indian list he went back to, or over another screen
+  if (CALLS.market !== 'world' || (typeof tab !== 'undefined' && tab !== 'calls')) return;
   var d = CALLS.world;
   var x = callsSwitchHtml();
   if (!d) {
@@ -499,6 +504,7 @@ function callsDrawWorld(main) {
       ? 'The live list could not be read on this device just now (' + CALLS.worldErr + '). Nothing from that table is bundled with the app, so there is no older copy to show here. The Indian list is unaffected.'
       : 'Reading the live list from ' + WORLD_SRC_NAME + '\u2026') + '</div>'
       + '<div class="hint mt"><a href="' + WORLD_SRC_URL + '" target="_blank" rel="noopener">Open ' + WORLD_SRC_NAME + ' in a new tab</a></div></div>';
+    callsWire(main); // 7.32: the India | World switch works while the World list is still loading or could not be read
     return;
   }
   var list = d.calls || [];

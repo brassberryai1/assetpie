@@ -1,11 +1,19 @@
 {
-  "version": "7.31",
+  "version": "7.32",
   "notes": [
-    "7.31 stops the screen jumping and refreshing on its own. A pull-to-refresh now counts only when you pull straight down from the very top of the page. A swipe on a chip row, a chart, a table or a list no longer refreshes, and two pulls within 20 seconds refresh once.",
-    "Price updates no longer redraw the screen while your finger is on it, while you scroll, or while you type in a box. They wait until you stop, and several updates become one, so screens stop freezing in the middle of a scroll.",
-    "Live calls · India: every house now shows on the screen at once, with no sideways scrolling. Tap All or a house, then This week, month, quarter or year, and the calls open right below the choices. There is nothing to open."
+    "7.32: on Live calls, India works again after you open World. Tap India and the Indian list comes back, even while World is still loading or could not be read.",
+    "Back from the World list now goes to the Indian list. It no longer leaves Live calls for another screen, such as the Screener.",
+    "A list that finishes loading late no longer paints over the screen you moved to."
   ],
   "history": [
+    {
+      "version": "7.32",
+      "notes": [
+        "7.32: on Live calls, India works again after you open World. Tap India and the Indian list comes back, even while World is still loading or could not be read.",
+        "Back from the World list now goes to the Indian list. It no longer leaves Live calls for another screen, such as the Screener.",
+        "A list that finishes loading late no longer paints over the screen you moved to."
+      ]
+    },
     {
       "version": "7.31",
       "notes": [

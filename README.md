@@ -7,6 +7,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
 
+## New in 7.32
+
+Live calls: the India | World switch is wired on every state (loading, failed, loaded), so India comes back after World. Back on the World list returns to India (`__onBack` in `js/app/sheets.js`). `callsDrawWorld` / `callsDrawIndia` skip when the market or tab has changed, so a late list never paints over another screen.
+
 ## New in 7.31
 
 No more jumping or refreshing on its own. Pull-to-refresh fires only on a straight pull from the very top of the page, never on a swipe over chips, charts, tables or lists that scroll in their own box, and at most once every 20 s. Background price repaints (`render(true)`) wait while the screen is touched, scrolled or typed in, and are merged so there is at most one a second (`RQ` / `renderMayRun` in `js/app/shell.js`). Live calls · India wraps every house onto the screen (`.cl-wrap`), brings the list into view when a house or period is picked, and draws the list once per repaint.

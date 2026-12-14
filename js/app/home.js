@@ -1539,7 +1539,9 @@ function openLedClsSheet(k) {
         invested: invested, value: value, pnl: pnl,
         pnlPct: invested ? pnl / invested * 100 : 0,
         dayChange: dayChange, dayChangePct: prev ? dayChange / prev * 100 : 0,
-        m: priced.m, h: priced.h, members: ms, nHold: ms.length
+        m: priced.m, h: priced.h, members: ms, nHold: ms.length,
+        // 7.27: the average buy cost of the merged stock, weighted by quantity - his own books, not one lot's price
+        avg: (qty > 0) ? (invested / qty) : 0
       };
     });
   };

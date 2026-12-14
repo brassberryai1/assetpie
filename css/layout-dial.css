@@ -348,3 +348,13 @@ html[data-theme="amber3d"] body.layout-hero .dd-nifty .dn-chg, html[data-theme="
 /* 6.48: the last thing on the screen clears the floating + button and the bottom nav (the app.css rule is beaten by the
    two layout rules above, so the reservation is made here, at the same specificity and after them) */
 body.layout-dial.nav-style-tabs .main, body.layout-hero.nav-style-tabs .main { padding-bottom: calc(164px + env(safe-area-inset-bottom, 0px)); }
+
+/* 7.15: the dial ring (svg.dring, drawn by dialRingSvg) was styled only inside the sculpted and hardware theme kits,
+   so on every other theme the SVG fell back to its own defaults and the dial face showed as a solid black disc.
+   These are the defaults for every theme; a kit that styles the ring itself still wins on specificity. */
+.dial-disc .dring { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; transform: rotate(-90deg); overflow: visible; }
+.dial-disc .dring .dring-track { fill: none; stroke: var(--card2, rgba(128, 128, 128, .28)); stroke-width: 9; }
+.dial-disc .dring .dring-arc { fill: none; stroke: url(#dringG); stroke-width: 9; stroke-linecap: round; }
+.dial-disc .dring stop.s0 { stop-color: var(--gain, #2ecc71); }
+.dial-disc .dring stop.s1 { stop-color: var(--accent, #2f80ed); }
+.dial-hero.down .dring stop.s0 { stop-color: var(--loss, #ff4d6d); }

@@ -392,31 +392,65 @@ function openSyncPreview(groups, source, mode, onDone) {
   }
   function label(x) { return x.type === 'mf' ? (x.name || (`Scheme ${x.schemeCode}`)) : (C.cleanSymbol(x.symbol) || x.name || x.isin); }
   function q(x) { return C.fmtNum(x.type === 'mf' ? (x.units !== undefined ? x.units : x.qty) : x.qty, 3); }
+  // 7.58: nothing lands silently. A row whose quantity, cost, units or scheme code differs from what the app holds
+  // starts as SKIPPED and only changes if he says so on that row; a row from another source with the same symbol does
+  // the same. Apply-all / skip-all set every row at once. A file that differs nowhere asks nothing.
+  const GATED = ['Qty', 'Avg', 'Units', 'Invested', 'Scheme code', 'BSE code'];
+  const DEC = {};
+  const dkey = (si, k) => si + '|' + k;
+  function heldElsewhere(st, x) {
+    const sym = C.cleanSymbol(x.symbol);
+    if (!sym) return false;
+    return (S.holdings || []).some(h => { return h.memberId === st.g.memberId && h.type === 'stock' && C.cleanSymbol(h.symbol) === sym && !C.sameSource(h.source, source); });
+  }
+  function seedDecisions(si, st, d) {
+    d.updated.forEach(u => {
+      const g = (u.changes || []).some(c => { return GATED.indexOf(c.f) >= 0; });
+      u.gated = g;
+      const k = dkey(si, 'u' + u.h.id);
+      if (DEC[k] === undefined) DEC[k] = g ? 0 : 1;
+      u.dec = DEC[k];
+    });
+    d.added.forEach((x, i) => {
+      const k = dkey(si, 'a' + (C.cleanSymbol(x.symbol) || x.isin || x.name || i));
+      if (DEC[k] === undefined) DEC[k] = heldElsewhere(st, x) ? 0 : 1;
+      x.dec = DEC[k];
+    });
+  }
   openSheet(mode === 'sync' ? 'Sync preview' : 'Import preview', body => {
     function draw() {
       const tot = { a: 0, u: 0, r: 0, s: 0, k: 0 };
       let html = '';
       state.forEach(st => {
         const d = st.diff = compute(st);
+        seedDecisions(state.indexOf(st), st, d);
         const m = member(st.g.memberId);
         const pp = m && person(m.personId);
-        tot.a += d.added.length;tot.u += d.updated.length;tot.r += d.removed.length;tot.s += d.unchanged.length;tot.k += d.skipped.length;
+        tot.a += d.added.filter(x => { return x.dec !== 0; }).length;tot.u += d.updated.filter(u => { return u.dec !== 0; }).length;tot.r += d.removed.length;tot.s += d.unchanged.length;tot.k += d.skipped.length;
         html += `<div class="card"><h3><i class="dot" style="background:${esc(m ? m.color : '#999')}"></i>${esc(m ? m.name : '?')}${(pp ? ` <span class="muted small">${esc(pp.name)}</span>` : '')}</h3>`;
         if (mode === 'sync') {
           html += `<div class="hint">Source <b>${esc(source)}</b>: holdings from this source in this folder are replaced by the file. ${(st.otherSources.length ? `Other sources here (${esc(st.otherSources.join(', '))}) are not touched.` : '')}${(d.types && !d.types.mf ? ' Only stocks are compared (no mutual funds in this file).' : '')}${(d.types && !d.types.stock ? ' Only mutual funds are compared (no stocks in this file).' : '')}</div>`;
           if (st.untagged.length) html += `<label class="row check-row"><input type="checkbox" data-untag="${state.indexOf(st)}"${(st.includeUntagged ? ' checked' : '')}> <span>Treat ${st.untagged.length} older untagged holding${(st.untagged.length > 1 ? 's' : '')} in this folder as from ${esc(source)} <small class="muted">(they can be removed if not in the file)</small></span></label>`;
         }
         html += `<div class="sync-counts"><div class="sc add"><b>${d.added.length}</b><small>Added</small></div><div class="sc upd"><b>${d.updated.length}</b><small>Updated</small></div><div class="sc rem"><b>${d.removed.length}</b><small>Removed (sold)</small></div><div class="sc same"><b>${d.unchanged.length}</b><small>Unchanged</small></div></div>`;
-        if (d.added.length) html += `<details open class="sync-list"><summary>➕ Added (${d.added.length})</summary>${d.added.map(x => { return `<div class="sl add"><b>${esc(label(x))}</b><span>${q(x)}${(x.type !== 'mf' && x.avgPrice ? ` @ ${C.fmtNum(x.avgPrice)}` : '')}</span></div>`; }).join('')}</details>`;
-        if (d.updated.length) html += `<details open class="sync-list"><summary>✏️ Updated (${d.updated.length})</summary>${d.updated.map(u => { return `<div class="sl upd"><b>${esc(label(u.h))}</b><span>${u.changes.map(c => { return esc(c.f) + ' ' + (c.f === 'Scheme code' ? esc(c.from || '—') + ' → ' + esc(c.to) : C.fmtNum(c.from, 3) + ' → ' + C.fmtNum(c.to, 3)); }).join(' · ')}</span></div>`; }).join('')}</details>`;
+        if (d.added.length) html += `<details open class="sync-list"><summary>➕ Added (${d.added.length})</summary>${d.added.map((x, i) => { const k = dkey(state.indexOf(st), 'a' + (C.cleanSymbol(x.symbol) || x.isin || x.name || i)); const need = heldElsewhere(st, x); return `<div class="sl add${(x.dec === 0 ? ' off' : '')}"><b>${esc(label(x))}</b><span>${q(x)}${(x.type !== 'mf' && x.avgPrice ? ` @ ${C.fmtNum(x.avgPrice)}` : '')}${(need ? ' · <b>another source already holds this symbol</b>' : '')}</span>${(need ? `<button class="chip${(x.dec ? ' on' : '')}" type="button" data-dec="${esc(k)}" data-now="${x.dec}">${(x.dec ? 'Add it' : 'Skipped')}</button>` : '')}</div>`; }).join('')}</details>`;
+        if (d.updated.length) html += `<details open class="sync-list"><summary>✏️ Updated (${d.updated.length})</summary>${d.updated.map(u => { const k = dkey(state.indexOf(st), 'u' + u.h.id); return `<div class="sl upd${(u.dec === 0 ? ' off' : '')}"><b>${esc(label(u.h))}</b><span>${u.changes.map(c => { return esc(c.f) + ' ' + (c.f === 'Scheme code' ? esc(c.from || '—') + ' → ' + esc(c.to) : C.fmtNum(c.from, 3) + ' → ' + C.fmtNum(c.to, 3)); }).join(' · ')}</span>${(u.gated ? `<button class="chip${(u.dec ? ' on' : '')}" type="button" data-dec="${esc(k)}" data-now="${u.dec}">${(u.dec ? 'Change it' : 'Keep app value')}</button>` : '')}</div>`; }).join('')}</details>`;
         if (d.removed.length) html += `<details open class="sync-list"><summary>🗑 Removed · sold (${d.removed.length})</summary>${d.removed.map(h => { return `<div class="sl rem"><b>${esc(label(h))}</b><span>${q(h)}${(h.source ? ` · ${esc(h.source)}` : ' · untagged')}</span></div>`; }).join('')}</details>`;
         if (d.skipped.length) html += `<details class="sync-list"><summary>⚠️ Skipped, need symbol / scheme code (${d.skipped.length})</summary>${d.skipped.map(x => { return `<div class="sl"><b>${esc(x.name || x.isin || '?')}</b><span>${q(x)}</span></div>`; }).join('')}<div class="hint">Go back and use “Find symbols” or type them in.</div></details>`;
         html += '</div>';
       });
-      let x = `<div class="sync-total"><b>${tot.a}</b> added · <b>${tot.u}</b> updated · <b class="loss">${tot.r}</b> removed · ${tot.s} unchanged</div>${html}`;
+      let gatedN = 0;
+      state.forEach(st => { const d = st.diff; d.updated.forEach(u => { if (u.gated) gatedN++; }); d.added.forEach(x2 => { if (heldElsewhere(st, x2)) gatedN++; }); });
+      let x = `<div class="sync-total"><b>${tot.a}</b> added · <b>${tot.u}</b> updated · <b class="loss">${tot.r}</b> removed · ${tot.s} unchanged</div>`;
+      if (gatedN) x += `<div class="card soft"><b>${gatedN} row${(gatedN === 1 ? '' : 's')} differ from what the app holds</b><div class="hint">They start as skipped, so nothing changes unless you pick it. Each row shows the file's value and the app's value.</div><div class="row gap"><button class="btn sm ghost" id="sy_all" type="button">Apply all ${gatedN}</button><button class="btn sm ghost" id="sy_none" type="button">Skip all</button></div></div>`;
+      x += html;
       x += `<div class="sticky-save row"><button class="btn ghost grow" id="sy_cancel" type="button">Cancel</button><button class="btn grow" id="sy_apply" type="button">Apply${(tot.r ? ` (removes ${tot.r})` : '')}</button></div>`;
       body.innerHTML = x;
       $$('[data-untag]', body).forEach(c => { c.onchange = () => { state[+c.getAttribute('data-untag')].includeUntagged = c.checked; draw(); }; });
+      $$('[data-dec]', body).forEach(b => { b.onclick = () => { const k = b.getAttribute('data-dec'); DEC[k] = (DEC[k] ? 0 : 1); draw(); }; });
+      const setAll = v => { state.forEach((st, si) => { const d = st.diff; d.updated.forEach(u => { if (u.gated) DEC[dkey(si, 'u' + u.h.id)] = v; }); d.added.forEach((x2, i) => { if (heldElsewhere(st, x2)) DEC[dkey(si, 'a' + (C.cleanSymbol(x2.symbol) || x2.isin || x2.name || i))] = v; }); }); draw(); };
+      if ($('#sy_all', body)) $('#sy_all', body).onclick = () => { setAll(1); };
+      if ($('#sy_none', body)) $('#sy_none', body).onclick = () => { setAll(0); };
       $('#sy_cancel', body).onclick = () => { closeTop(); };
       $('#sy_apply', body).onclick = apply;
     }
@@ -429,6 +463,7 @@ function openSyncPreview(groups, source, mode, onDone) {
         d.removed.forEach(h => { rm[h.id] = 1; counts.r++; });
         S.holdings = S.holdings.filter(h => { return !rm[h.id]; });
         d.updated.forEach(u => {
+          if (u.dec === 0) return;
           const h = u.h;
           const x = u.d;
           if (h.type === 'mf') { h.units = +x.qty; const inv = +x.invested || (x.avgPrice ? x.avgPrice * x.qty : 0); if (inv) h.invested = inv; }
@@ -438,7 +473,7 @@ function openSyncPreview(groups, source, mode, onDone) {
           if (h.type === 'mf') { if (x.folio) h.folio = String(x.folio).replace(/\s+/g, ''); if (x.msId) h.msId = x.msId; if (x.schemeCode && String(h.schemeCode || '') !== String(x.schemeCode)) { h.schemeCode = String(x.schemeCode); if (x.name) h.name = x.name; } const ln = +x.ltp || (+x.value > 0 && +x.qty > 0 ? +x.value / +x.qty : 0); if (ln > 0) h.lastNav = ln; }
         });
         d.unchanged.forEach(u => { u.h.source = source; applyImportMetadata(u.h, u.d); if (u.h.type === 'stock' && u.d.type === 'stock') { const dk4 = C.debtKind(u.d) || C.debtKind(u.h); if (dk4 && C.toDebt(u.h, dk4)) counts.u++; } /* 4.05: same row saved earlier as a stock moves to SGBs / bonds */ if (u.h.type === 'mf') { if (u.d.folio && !u.h.folio) u.h.folio = String(u.d.folio).replace(/\s+/g, ''); if (u.d.msId && !u.h.msId) u.h.msId = u.d.msId; } });
-        d.added.forEach(x => { S.holdings.push(draftToHolding(x, mid, source)); counts.a++; });
+        d.added.forEach(x => { if (x.dec === 0) return; S.holdings.push(draftToHolding(x, mid, source)); counts.a++; });
         const fm = member(mid);if (fm) { fm.lastImport = Date.now(); fm.lastImportSource = source; }
       });
       mfReclassify(null, true);

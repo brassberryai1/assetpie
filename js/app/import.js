@@ -196,7 +196,15 @@ function openPreview(res) {
           const r = C.pickByPrice(d._cands, prices, d.ltp);
           const pick = r.pick;
           d.online = r.status;d.onlinePrice = pick ? prices[pick.yahoo] : null;
-          if (pick) { d.symbol = pick.symbol; d.exchange = /\.BO$/.test(pick.yahoo) ? 'BSE' : 'NSE'; d.onlineName = pick.name; if (!d.name) d.name = pick.name; }
+          // 7.65: an online search may only WRITE a symbol when the identity is certain - the candidate's name is exactly the
+          // statement's name, or the ISIN is already known and the candidate carries the same one. A near name (Sanco vs Sancode)
+          // is shown as a suggestion and never written: that is how a different company got attached to a row.
+          const pn = pick ? (C.normKey ? C.normKey(pick.name || '') : String(pick.name || '').toLowerCase()) : '';
+          const dn = d.name ? (C.normKey ? C.normKey(d.name) : String(d.name).toLowerCase()) : '';
+          const isinSame = !!(pick && d.isin && pick.isin && String(pick.isin).toUpperCase() === String(d.isin).toUpperCase());
+          const identityCertain = !!(pick && ((pn && dn && pn === dn) || isinSame));
+          if (pick && identityCertain) { d.symbol = pick.symbol; d.exchange = /\.BO$/.test(pick.yahoo) ? 'BSE' : 'NSE'; d.onlineName = pick.name; if (!d.name) d.name = pick.name; }
+          else if (pick) { d.online = 'near'; d.onlineName = pick.name; d.suggestSymbol = pick.symbol; }
           else if (d.symbol && !C.isIsin(d.symbol) && r.status !== 'name') d.symbol = '';
           // a row the statement's own numbers did not confirm, and that is not a listed share, is not imported by default
           if ((r.status === 'none' || r.status === 'price') && !d.verified) d.include = false;
@@ -210,6 +218,7 @@ function openPreview(res) {
       if (d.online === 'ok') return `<small class="badge pos" title="${esc(d.onlineName || '')}">✓ listed share${(d.onlinePrice ? ` · live ₹${esc(C.fmtNum(d.onlinePrice, 2))}` : '')}</small>`;
       if (d.online === 'name') return `<small class="badge" title="${esc(d.onlineName || '')}">found online</small>`;
       if (d.online === 'price') return '<small class="badge neg">⚠ price does not match any listed share</small>';
+      if (d.online === 'near') return `<small class="badge neg" title="${esc(d.onlineName || '')}">⚠ near name match${(d.suggestSymbol ? ': ' + esc(d.suggestSymbol) : '')} - not applied</small>`;
       return `<small class="badge neg">⚠ not found online${(d.verified ? ' (maybe delisted / suspended)' : ' — not a share?')}</small>`;
     }
     function needsLookup(d) { return d.include && ((d.type === 'stock' && !C.debtKind(d) && (!d.symbol || /\s/.test(d.symbol))) || (d.type === 'mf' && !d.schemeCode)); }
@@ -669,4 +678,4 @@ function whoWhereStep(res, cb) {
     }
     draw();
   }, '', { size: 'form' });
-}
+  }

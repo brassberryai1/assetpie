@@ -1001,17 +1001,69 @@ function priceMixText() {
   return `Prices: ${(parts.length ? parts.join(' · ') : 'NSE / BSE, fallback Yahoo')}`;
 }
 function showUnpriced() {
+  // 7.25: he should not have to filter a list or send names by hand. A tap on either warning row opens this: every
+  // holding the price chain could not price, with its symbol, company, folder, the figure actually on screen and where
+  // that figure came from, then one plain sentence saying why no live price arrived. Read only - nothing here changes a
+  // holding - and one button copies the whole list so he can send it in a tap if he wants a name chased.
   const t = C.summarize(S, ctx(), scopeOpts());
-  const rows = t.rows.filter(r => { return r.type === 'stock' && r.m.priceSource !== 'live'; });
-  openSheet('Holdings without live price', body => {
-    let x = '<div class="card"><p class="hint">These are counted in net worth at <b>cost</b> (no price ever loaded) or at their <b>last known price</b> (latest refresh failed). Pull to refresh or tap ⟳ to retry; check the symbol if one never loads.</p>';
-    x += tableHtml('unp', [
-      { k: 'n', label: 'Holding', v: r => { return r.name; }, td: r => { return `<td class="nm"><b>${esc(r.type === 'stock' ? C.stockLabel(r.h) : r.h.symbol)}</b>${priceTag(r.m.priceSource)}<small>${esc(r.member)}</small></td>`; } },
-      { k: 'v', label: 'Counted at', num: 1, v: r => { return r.value; }, td: r => { return `<td class="num">${money(r.value)}</td>`; } },
-      { k: 't', label: 'Price time', v: r => { return r.m.priceTime || 0; }, td: r => { return `<td>${(r.m.priceTime ? fmtTime(r.m.priceTime) : '—')}</td>`; } }
-    ], rows, { rowAttr: r => { return ` data-id="${esc(r.id)}"`; }, empty: 'All holdings have live prices.' });
-    body.innerHTML = x + '</div>'; bindTables(body, () => { closeTop(); showUnpriced(); });
+  const rows = t.rows.filter(r => { return r.type === 'stock' && r.m.priceSource !== 'live'; })
+    .sort((a, b) => { return (b.value || 0) - (a.value || 0); });
+  let miss = {};
+  try { (typeof upstoxMisses === 'function' ? upstoxMisses() : []).forEach(m => { miss[m.ys] = m.why; }); } catch (e) { miss = {}; }
+  const whyOf = r => {
+    const h = r.h || {};
+    const sym = String(h.symbol || '').trim();
+    const ys = sym ? C.yahooSymbol(sym, h.exchange) : '';
+    const rec = (ys && CACHE.noprice && CACHE.noprice[ys] && CACHE.noprice[ys].why) || (ys && miss[ys]) || '';
+    const tail = rec ? ' (' + rec + ')' : '';
+    if (!sym) return 'No symbol is stored for this holding, so there was nothing to look up.';
+    if (/^IN[A-Z0-9]{10}$/i.test(sym.replace(/\s/g, ''))) return 'Only an ISIN is stored, not an exchange symbol, so the price sources had nothing to look up.';
+    if (/^\d{6}$/.test(sym) && String(h.exchange || '').toUpperCase() === 'BSE') return 'This is a BSE-only code, which the NSE and Yahoo lookups cannot price.';
+    if (r.m.priceSource === 'cost') return 'No price has ever arrived for ' + sym + tail + ', so it is counted at what you paid.';
+    return 'The last refresh returned no price for ' + sym + tail + '; this is the last figure that did arrive.';
+  };
+  const srcWord = src => { return src === 'cost' ? 'counted at cost' : (src === 'stale' ? 'last known price' : (src === 'manual' ? 'your value' : (src === 'file' ? 'statement price' : 'no price'))); };
+  const line = r => {
+    const h = r.h || {};
+    return [C.stockLabel(h) || h.symbol || '—', r.name || '', r.member || '', (isFinite(+r.m.price) && +r.m.price > 0 ? money(+r.m.price) : '—'), srcWord(r.m.priceSource), whyOf(r)].join(' | ');
+  };
+  openSheet('Holdings without a live price', body => {
+    let x = '<div class="card"><p class="hint">' + esc('These ' + rows.length + (rows.length === 1 ? ' holding is' : ' holdings are') + ' valued at cost or at the last price that arrived, because the price sources did not return a live figure for them. Nothing here changes a holding.') + '</p>';
+    x += '<style>.unp-row{padding:9px 0;border-top:1px solid var(--line)}.unp-row:first-of-type{border-top:0}'
+      + '.unp-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.unp-top b{font-weight:750}'
+      + '.unp-sym{font-size:11.5px;color:var(--muted);letter-spacing:.02em}'
+      + '.unp-meta{font-size:11.5px;color:var(--muted);margin-top:2px}'
+      + '.unp-px{font-weight:700}.unp-why{font-size:12px;margin-top:3px;color:var(--text)}</style>';
+    if (!rows.length) x += '<p class="muted">Every holding has a live price.</p>';
+    rows.forEach(r => {
+      const h = r.h || {};
+      x += '<div class="unp-row">'
+        + '<div class="unp-top"><b>' + esc(r.name || '—') + '</b><span class="unp-sym">' + esc((C.stockLabel(h) || h.symbol || '') + (h.exchange ? ' · ' + h.exchange : '')) + '</span></div>'
+        + '<div class="unp-meta">' + esc(r.member || 'Unassigned') + ' · <span class="unp-px">' + (isFinite(+r.m.price) && +r.m.price > 0 ? money(+r.m.price) : '—') + '</span> · ' + esc(srcWord(r.m.priceSource)) + (r.m.priceTime ? ' · ' + esc(fmtTime(r.m.priceTime)) : '') + '</div>'
+        + '<div class="unp-why">' + esc(whyOf(r)) + '</div>'
+        + '</div>';
+    });
+    x += '<div class="row gap wrap mt"><button type="button" class="btn ghost sm" data-unpcopy="1">Copy this list</button></div></div>';
+    body.innerHTML = x;
+    const cp = $('[data-unpcopy]', body);
+    if (cp) cp.onclick = () => {
+      const txt = 'MarketPulse Pro · holdings without a live price\n' + rows.map(line).join('\n');
+      const done = () => { try { toast('List copied'); } catch (e) { } };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => { fallbackCopy(txt); done(); });
+        else { fallbackCopy(txt); done(); }
+      } catch (e) { fallbackCopy(txt); done(); }
+    };
   });
+  function fallbackCopy(txt) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) { }
+      ta.remove();
+    } catch (e) { }
+  }
 }
 
 // 2.14.5: while NSE is closed (evenings, weekends, before 9:15) the day change is the last session's, not today's

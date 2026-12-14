@@ -18,7 +18,8 @@ function famStatus() {
 function famErr(e) {
   const m = String((e && e.message) || e || '');
   if (e && e.code === 'auth') return 'tap Sync now to sign in with Google';
-  if (/ 403 |PERMISSION_DENIED/.test(m)) return 'this Gmail is not allowed yet (add it in the Firebase console)';
+  if (/ 403 |PERMISSION_DENIED/.test(m)) return 'Gmail ' + (FStore.email() || '?') + ' is not allowed yet: check Rules are published and access › ' + famCfg().fam + ' › emails (array) has it in small letters';
+  if (/Firebase sign-in/.test(m)) return m.slice(0, 120);
   return 'sync failed: ' + m.slice(0, 80);
 }
 // called from save(): a change on this device
@@ -97,7 +98,7 @@ function openFamilyCloud() {
       if (!famReady()) x += '<div class="card soft warn-t">⚠️ Google sign-in / Firebase is not set up in js/config.js.</div>';
       x += '<p class="hint">One shared copy of the whole portfolio in Firebase. Everyone whose Gmail you allow sees the same data, and any change by any of them reaches all phones on its own. No more uploading the same files on every phone.</p>';
       x += `<div class="row between toggle-row"><div><b>Use family cloud</b><div class="hint" id="famStat">${esc(famStatus())}</div></div><label class="switch"><input type="checkbox" id="fam_on"${c.on ? ' checked' : ''}><span></span></label></div>`;
-      x += `<div class="hint mt"><b>Family ID</b> (same on every phone)</div><input id="fam_id" type="text" spellcheck="false" value="${esc(c.fam || 'dugar')}" autocomplete="off" autocapitalize="none">`;
+      x += `<div class="hint mt"><b>Family ID</b> (same on every phone)</div><input id="fam_id" type="text" spellcheck="false" style="color:#000 !important;background:#fff !important;-webkit-text-fill-color:#000;padding:8px 12px;border-radius:10px;border:1px solid #999;font-size:16px;width:100%;max-width:280px" value="${esc(c.fam || 'dugar')}" autocomplete="off" autocapitalize="none">`;
       x += '<div class="row wrap gap mt"><button class="btn grow" id="fam_sync" type="button">🔄 Sync now</button><button class="btn ghost grow" id="fam_up" type="button">⬆ Send this phone’s data to all</button></div>';
       x += `<div class="card soft hint mt"><b>Who can see it</b> (owner, once): Firebase console › Firestore › collection <code>access</code> › document <code>${esc(c.fam || 'dugar')}</code> › field <code>emails</code> (array) · add each Gmail ID. Remove an ID there to stop that person.</div>`;
       body.innerHTML = x;

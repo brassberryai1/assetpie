@@ -1,9 +1,15 @@
 {
-  "version": "7.36",
+  "version": "7.37",
   "notes": [
-    "7.36: the Screener result for My holdings is now saved with its date and time (for example 'Checked 14 Dec, 02:30 pm IST'). It stays even after you close the app or open another screen, until you tap Run again. Each preset and custom screen keeps its own last result. Market and All NSE scans were already saved."
+    "7.37: Family cloud: the Family ID box is now black text on white, so it is readable on every theme. When access is refused, the message names the Gmail the app signed in with and what to check in the console."
   ],
   "history": [
+    {
+      "version": "7.37",
+      "notes": [
+        "7.37: Family cloud: the Family ID box is now black text on white, so it is readable on every theme. When access is refused, the message names the Gmail the app signed in with and what to check in the console."
+      ]
+    },
     {
       "version": "7.36",
       "notes": [

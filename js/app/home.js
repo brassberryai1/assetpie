@@ -1468,7 +1468,82 @@ function ledRowPct(r, from, to) {
 // 6.65: a breakdown row opens that class as a portfolio of its own holdings, with a way back to Home
 function openLedClsSheet(k) {
   const t = summarizeForRender(scopeOpts(k));
-  const rows = (t.rows || []).filter(r => { return (+r.value || 0) > 0.5; }).sort((a, b) => { return b.value - a.value; });
+  // per holding: this is what the totals above the list are built from, and what the tap-through lists
+  const holdings = (t.rows || []).filter(r => { return (+r.value || 0) > 0.5; }).sort((a, b) => { return b.value - a.value; });
+  // 7.20: one row per stock. A stock held in several folders is one line here, with the combined quantity, value and
+  // P&L; its separate holdings stay on the sheet a tap opens, where the holder table lists every person and folder.
+  // Only the stock class merges - an FD, a bond or an Other entry is its own instrument, never a lot of another.
+  const mergeStocks = (k === 'stock');
+  // the key is the instrument, never the label: the symbol (with the exchange) and, when a holding carries no symbol,
+  // its ISIN. His list has TECHM and TECH MAHINDRA, HCL TECH (FV RS.2/-) and HCLTECH, VARROC ENGINE and VARROC - the
+  // same stock written two ways, and the names alone would keep them apart.
+  const grpKey = r => {
+    const hh = (r && r.h) || {};
+    const sym = String(hh.symbol || '').trim();
+    if (sym) {
+      try { return 'y:' + (C.yahooSymbol(sym, hh.exchange) || (sym + '|' + String(hh.exchange || ''))); }
+      catch (e) { return 'y:' + sym + '|' + String(hh.exchange || ''); }
+    }
+    const isin = String(hh.isin || '').trim();
+    return isin ? 'i:' + isin : 'n:' + String(r.name || '');
+  };
+  // 7.20: a clean display name per merged row. Statements carry the face value in the name ("HCL TECH (FV RS.2/-)",
+  // "TECHM-RS.2/-"), and two folders can spell one company differently, so the junk comes off and the fullest readable
+  // name wins - "TECH MAHINDRA" over "TECHM". The symbol stays on the line either way.
+  const cleanName = v => String(v || '')
+    .replace(/\(\s*(?:FV|FACE\s*VALUE)[^)]*\)/ig, ' ')
+    .replace(/\([^)]*\bRS\.?\s*[\d.]+\s*\/?-?\s*\)/ig, ' ')
+    .replace(/[-\u2013\u2014]?\s*\bFV\.?\s*(?:RS\.?)?\s*[\d.]+\s*\/?-?/ig, ' ')
+    .replace(/[-\u2013\u2014]?\s*\bRS\.?\s*[\d.]+\s*\/?\s*-?/ig, ' ')
+    .replace(/[\s\/\-\u2013\u2014]+$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  const pickName = (ms, symbol) => {
+    const symU = String(symbol || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const cands = ms.map(m => { return cleanName(m.name); }).filter(n => { return n && n.length >= 3; })
+      .filter(n => { return n.toUpperCase().replace(/[^A-Z0-9]/g, '') !== symU; });
+    if (!cands.length) return '';
+    cands.sort((a, b) => { return b.length - a.length; });
+    return cands[0];
+  };
+  const mergeRows = list => {
+    if (!mergeStocks) return list;
+    const order = [], by = {};
+    list.forEach(r => {
+      const key = grpKey(r);
+      const g = by[key] || (by[key] = { members: [] });
+      if (!g.members.length) order.push(g);
+      g.members.push(r);
+    });
+    return order.map(g => {
+      const ms = g.members;
+      if (ms.length === 1) return ms[0];
+      const byVal = ms.slice().sort((a, b) => { return (+b.value || 0) - (+a.value || 0); });
+      const rep = byVal[0];
+      const priced = byVal.filter(m => { return m.m && m.m.hasPrice && +m.m.price > 0; })[0] || rep;
+      const h0 = rep.h || {};
+      const clean = pickName(ms, h0.symbol);
+      const qty = ms.reduce((a, m) => { return a + (+((m.h || {}).qty) || 0); }, 0);
+      const invested = ms.reduce((a, m) => { return a + (+m.invested || 0); }, 0);
+      const value = ms.reduce((a, m) => { return a + (+m.value || 0); }, 0);
+      const pnl = ms.reduce((a, m) => { return a + (+m.pnl || 0); }, 0);
+      const dayChange = ms.reduce((a, m) => { return a + (+m.dayChange || 0); }, 0);
+      const prev = value - dayChange;
+      // the sub line the app builds for one holding without its own count: symbol · exchange · ISIN
+      const base = String(rep.sub || '').replace(/\s*\u00B7\s*[\d.,]+\s*(?:sh|units)\s*$/, '');
+      return {
+        id: rep.id, type: rep.type, cls: rep.cls,
+        name: clean || cleanName(rep.name) || (h0.symbol || '\u2014'),
+        sub: base + ' \u00B7 ' + C.fmtNum(qty, 4) + ' sh',
+        memberId: '', member: '',
+        invested: invested, value: value, pnl: pnl,
+        pnlPct: invested ? pnl / invested * 100 : 0,
+        dayChange: dayChange, dayChangePct: prev ? dayChange / prev * 100 : 0,
+        m: priced.m, h: priced.h, members: ms, nHold: ms.length
+      };
+    });
+  };
+  const rows = mergeRows(holdings);
   const meta = LED_CLS.filter(c => { return c[0] === k; })[0] || [k, viewClsLabel(k)];
   const from = ledFrom, to = ledToIdx();
   const w = ledWindow(t, from, to);
@@ -1479,6 +1554,19 @@ function openLedClsSheet(k) {
   const W = ledWinLabel();
   const native = (from === 0 && to === LED_LAST) ? 'day' : ((from === LED_LAST && to === LED_LAST) ? 'all' : '');
   const ctx = { win: r => {
+    // 7.20: a merged stock row has no series of its own, so its window is its holdings' values added up - the combined
+    // stock, never one lot standing in for the rest. A holding with no series for this window is left out of the sum,
+    // exactly as ledWindow leaves it out of the class figure above.
+    if (r && r.members) {
+      let v0 = 0, v1 = 0, seen = 0;
+      r.members.forEach(m => { const e = ledEnds(m, from, to); if (e) { v0 += e.v0; v1 += e.v1; seen++; } });
+      let amt = NaN;
+      if (native === 'day') amt = +r.dayChange;
+      else if (native === 'all') amt = +r.pnl;
+      else amt = seen ? (v1 - v0) : NaN;
+      const pct = (native === 'day') ? +r.dayChangePct : ((native === 'all') ? +r.pnlPct : (v0 > 0 ? (v1 - v0) / v0 * 100 : NaN));
+      return { pct: pct, amt: amt };
+    }
     const p = ledRowPct(r, from, to);
     let amt = NaN;
     if (native === 'day') amt = +r.dayChange;
@@ -1503,7 +1591,7 @@ function openLedClsSheet(k) {
       '<div class="ledcls-head"><small class="dds-lbl">' + esc(meta[1]) + '</small>' +
       '<b class="dds-val" data-amt>' + C.fmtShort(t.value || 0) + '</b>' +
       '<span class="dds-day ' + (isFinite(pct) ? cls(pct) : 'muted') + '">' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + ' \u00B7 ' + esc(W) + '</span>' +
-      '<small class="dds-sub">' + rows.length + (rows.length === 1 ? ' holding' : ' holdings') + ' \u00B7 invested ' + C.fmtShort(t.invested || 0) + '</small>' + sortLine() + '</div>' +
+      '<small class="dds-sub">' + (mergeStocks && rows.length !== holdings.length ? (rows.length + (rows.length === 1 ? ' stock' : ' stocks') + ' \u00B7 ' + holdings.length + ' holdings') : (rows.length + (rows.length === 1 ? ' holding' : ' holdings'))) + ' \u00B7 invested ' + C.fmtShort(t.invested || 0) + '</small>' + sortLine() + '</div>' +
       tableHtml(listNow()) +
       '<div class="row gap wrap mt"><button type="button" class="btn ghost sm" data-ledclsf="1">Show only this on Home</button></div>' +
       '</div>';

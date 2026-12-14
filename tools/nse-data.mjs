@@ -43,11 +43,30 @@ function csvDay(iso) { const p = iso.split('-'); return p[2] + p[1] + p[0]; }
 function dayIndex(iso) { return Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000); }
 
 // ---------- network ----------
+// 7.46: nsearchives answers 403 to a bare request. It wants a browser User-Agent, a referer from nseindia.com and the
+// cookies the site hands out on its first page. With those three the same file answers 200 (verified 14 Dec 2026:
+// 404,495 bytes, 14-Dec-2026 rows). Without them the EOD run fell back to a live snapshot.
+let NSE_COOKIE = '';
+async function nseCookies() {
+  if (NSE_COOKIE) return NSE_COOKIE;
+  try {
+    const r = await fetch('https://www.nseindia.com/', { headers: { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'en-IN,en;q=0.9' } });
+    const list = (typeof r.headers.getSetCookie === 'function' ? r.headers.getSetCookie() : []) || [];
+    NSE_COOKIE = list.map(c => String(c).split(';')[0]).filter(Boolean).join('; ');
+  } catch (e) { NSE_COOKIE = ''; }
+  return NSE_COOKIE;
+}
 async function fetchText(url, tries = 3) {
   let last = null;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept': 'text/csv,text/plain,*/*' } });
+      const headers = { 'User-Agent': UA, 'Accept': 'text/csv,text/plain,*/*', 'Accept-Language': 'en-IN,en;q=0.9' };
+      if (/nseindia\.com/.test(url)) {
+        headers.Referer = 'https://www.nseindia.com/';
+        const ck = await nseCookies();
+        if (ck) headers.Cookie = ck;
+      }
+      const res = await fetch(url, { headers });
       if (res.ok) return await res.text();
       last = new Error('HTTP ' + res.status);
       if (res.status !== 403 && res.status !== 429 && res.status < 500) break;
@@ -299,7 +318,12 @@ async function cmdEod() {
     src: source, date: day.date, asOf: day.date + 'T15:30:00+05:30',
     updated: new Date().toISOString(), fields: ['o', 'h', 'l', 'c', 'pc', 'v', 'h52', 'l52'], n: Object.keys(q).length, q
   };
-  const wroteEod = writeIfChanged('eod.json', eod);
+  // 7.46: the live-feed fallback must never overwrite a day already taken from the bhavcopy. If that file is there
+  // for this date, the fallback writes nothing and says so; the honest bhavcopy file stays.
+  const prevForDate = readJson('eod.json');
+  const keepBhav = !!(prevForDate && prevForDate.date === day.date && String(prevForDate.src || '').indexOf('bhavcopy') === 0 && source.indexOf('bhavcopy') !== 0);
+  if (keepBhav) console.log('eod.json already holds ' + day.date + ' from the bhavcopy; the live-feed fallback is not allowed to replace it.');
+  const wroteEod = keepBhav ? false : writeIfChanged('eod.json', eod);
   console.log('eod.json: ' + day.date + ', ' + eod.n + ' symbols, ' + w52.size + ' with a fresh 52-week range' + (carried ? ', ' + carried + ' kept from the previous file' : '') + (wroteEod ? ' (written)' : ' (unchanged)'));
 
   const syms = trackedSymbols();

@@ -270,7 +270,22 @@ function holdLabel(r) {
 // sit in their own card with the price they carry and the fact that it is not a live one, and the headline value says
 // how much of it is that dead paper.
 function nonTradingRows(rows) {
-  return (rows || []).filter(r => { if (r.type !== 'stock') return false; const m = r.m || {}; return m.priceSource === 'cost' || !m.hasPrice; });
+  // The test is the NSE bhavcopy, not the row: a scrip NSE did not trade today and that no quote reaches is not trading.
+  // A row with a live quote stays out of this card even when the symbol is missing from the file.
+  const N = (window.NseData && NseData.state) ? NseData.state() : null;
+  const eod = (N && N.eod) || null;
+  const q = (eod && eod.q) || null;
+  const haveList = !!(q && Object.keys(q).length > 500);
+  return (rows || []).filter(r => {
+    if (r.type !== 'stock') return false;
+    const m = r.m || {}, h = r.h || {};
+    if (m.priceSource === 'live') return false;
+    if (m.priceSource === 'cost' || !m.hasPrice) return true;
+    if (!haveList) return false;
+    const sym = (window.NseData && NseData.nseSymbol) ? NseData.nseSymbol(h) : C.cleanSymbol(h.symbol);
+    const isNse = !h.exchange || String(h.exchange).toUpperCase() === 'NSE';
+    return !!(sym && isNse && !q[sym]);
+  });
 }
 function nonTradingValue(rows) { let v = 0; nonTradingRows(rows).forEach(r => { v += +r.value || 0; }); return v; }
 function nonTradingHtml(rows) {
@@ -311,6 +326,8 @@ function auditDataRows() {
   const out = [];
   const deadRows = [];
   const repair = [];
+  const ntIds = {};
+  nonTradingRows(t.rows).forEach(r => { ntIds[r.id] = 1; });
   t.rows.forEach(r => {
     const h = r.h || {};
     const issues = [];
@@ -340,7 +357,7 @@ function auditDataRows() {
       if (!(+h.lastPrice > 0) && !(m.hasPrice)) issues.push('the imported price is 0, which silently makes its value 0');
     }
     // 7.54: a row no source quotes is not a row-by-row data error - it is listed as non trading.
-    if (r.type === 'stock' && (m.priceSource === 'cost' || !m.hasPrice)) {
+    if (ntIds[r.id]) {
       deadRows.push({ name: holdLabel(r), member: r.member || '', value: +r.value || 0 });
       const b = bseByIsin(h.symbol) || bseByIsin(h.isin);
       if (b) repair.push({ id: r.id, name: holdLabel(r), code: b.code, symbol: b.symbol });
@@ -821,4 +838,4 @@ function debtSettingsHtml() {
 }
 function bindDebtSettings(el) {
   $$('[data-dshow]', el).forEach(c => { c.onchange = () => { const k = c.getAttribute('data-dshow'); S.settings[DEBT[k].set] = c.checked ? 1 : 0; save(); render(true); if (c.checked) toast(DEBT[k].long + ' screen added · Menu › Home tiles'); }; });
-}
+    }

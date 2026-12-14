@@ -1,9 +1,15 @@
 {
-  "version": "7.44",
+  "version": "7.45",
   "notes": [
-    "7.44: on the sign-in screen 'Forgot User ID?' and 'Forgot password?' now answer on the first tap at phone width: their screens used to open behind the full-screen lock, so a tap looked dead. They also say plainly when Google sign-in is not set up on the device."
+    "7.45: 'Forgot User ID?' and 'Forgot password?' really open now: the sheet layer would not draw while the app was locked, so the lock steps aside for those two screens and comes back when they close."
   ],
   "history": [
+    {
+      "version": "7.45",
+      "notes": [
+        "7.45: 'Forgot User ID?' and 'Forgot password?' really open now: the sheet layer would not draw while the app was locked, so the lock steps aside for those two screens and comes back when they close."
+      ]
+    },
     {
       "version": "7.44",
       "notes": [

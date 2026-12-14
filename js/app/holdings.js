@@ -155,6 +155,17 @@ function brokerKeyOf(r) { return r.type === 'mf' ? (mfPlatformOf(r.h) || '~Broke
 var holdLimit = 150;
 // Unlisted / delisted / suspended / zero-value holdings get their own section.
 var DEAD_LABEL = { unlisted: 'Unlisted', delisted: 'Delisted', suspended: 'Suspended', zero: 'Zero value', auto: 'No market price' };
+// 7.56: paper that stopped trading keeps its last traded close from the source, never the imported statement price.
+// Every entry here is a public record; a scrip with no entry says so instead of showing a guess.
+var LAST_CLOSE = { SANCO: { c: 2.9, d: '2026-06-04', src: 'NSE last traded close before suspension w.e.f. 5 Jun 2026' } };
+function lastCloseOf(h) { const k = String((h && h.symbol) || '').trim().toUpperCase(); return LAST_CLOSE[k] || null; }
+function deadValueOf(r) { const lc = lastCloseOf(r.h); if (lc) return (+r.h.qty || 0) * lc.c; return Math.max(0, +r.value || 0); }
+function deadTotal(list) { let v = 0; (list || []).forEach(r => { v += deadValueOf(r); }); return v; }
+function deadNoteHtml(r) {
+  const lc = lastCloseOf(r.h), q = +r.h.qty || 0;
+  if (lc) return `<div class="hint" style="margin:-4px 0 10px 44px">not trading · last close ${C.fmtINR(lc.c)} on ${C.fmtDate(lc.d)} · value ${C.fmtINR(q * lc.c, 0)} at that close</div>`;
+  return `<div class="hint" style="margin:-4px 0 10px 44px">not trading · last close not on record · shown at the imported price ${C.fmtINR(+r.h.lastPrice || 0)}</div>`;
+}
 function deadKind(r) {
   if (!r || r.type !== 'stock') return '';
   const st = r.h.status || '';
@@ -169,7 +180,7 @@ function deadSectionHtml(dead) {
   if (!dead.length) return '';
   let tv = 0;
   let ti = 0;
-  dead.forEach(r => { tv += Math.max(0, r.value || 0); ti += r.invested || 0; });
+  dead.forEach(r => { tv += deadValueOf(r); ti += r.invested || 0; });
   const open = S.settings.deadOpen !== 0;
   let h = `<div class="section-title" id="deadHead" style="margin:16px 0 6px;cursor:pointer"><i class="cz-chev" data-open="${(open ? 1 : 0)}" aria-hidden="true" style="vertical-align:middle"></i> 🗃 Unlisted, delisted &amp; zero-value · ${dead.length} · ${C.fmtShort(tv)}</div>`;
   if (!open) return h;
@@ -179,7 +190,7 @@ function deadSectionHtml(dead) {
   dead.forEach(r => { if (!groups[r.member]) { groups[r.member] = []; order.push(r.member); } groups[r.member].push(r); });
   order.forEach(g => {
     h += `<div class="section-title" style="margin:10px 0 0">${esc(g)}</div>`;
-    groups[g].forEach(r => { h += rowHtml(r).replace('</div><div class="li-sub">', ` <span class="badge">${esc(DEAD_LABEL[deadKind(r)] || '')}</span></div><div class="li-sub">`); });
+    groups[g].forEach(r => { h += rowHtml(r).replace('</div><div class="li-sub">', ` <span class="badge">${esc(DEAD_LABEL[deadKind(r)] || '')}</span></div><div class="li-sub">`) + deadNoteHtml(r); });
   });
   return h + '</div>';
 }
@@ -440,8 +451,7 @@ function renderHoldings(el, opts) {
   const missIsin = (typeof isinMissing === 'function' ? isinMissing().length : 0);
   if (missIsin && !comb) h += `<div class="row wrap gap" style="margin:8px 0"><button type="button" class="btn sm ghost" data-fillisin="1">🔖 Fill ${missIsin} missing ISIN${(missIsin === 1 ? '' : 's')}</button><span class="small muted">the Screener reads a company by ISIN</span></div>`;
   if (comb) h += renderCombined(t);
-  else h += `<div class="sum-strip"><div><span class="muted">Value</span><b>${C.fmtShort(val)}</b>${(nonTradingValue(rows) > 0 ? `<small>of which ${C.fmtShort(nonTradingValue(rows))} non trading</small>` : '')}</div><div><span class="muted">Invested</span><b>${C.fmtShort(inv)}</b></div><div><span class="muted">P&amp;L</span><b class="${cls(pnl)}">${sgn(pnl, C.fmtShort)}</b></div><div><span class="muted">${dayWord()}</span><b class="${cls(day)}">${sgn(day, C.fmtShort)}</b></div></div>`;
-  if (!comb) h += nonTradingHtml(rows);   // 7.54: dead paper, kept apart and named
+  else h += `<div class="sum-strip"><div><span class="muted">Value</span><b>${C.fmtShort(val)}</b>${((holdFilter.cls !== 'dead' && deadTotal(deadRows) > 0) ? `<small>trading only · ${C.fmtShort(deadTotal(deadRows))} non trading kept apart below</small>` : '')}</div><div><span class="muted">Invested</span><b>${C.fmtShort(inv)}</b></div><div><span class="muted">P&amp;L</span><b class="${cls(pnl)}">${sgn(pnl, C.fmtShort)}</b></div><div><span class="muted">${dayWord()}</span><b class="${cls(day)}">${sgn(day, C.fmtShort)}</b></div></div>`;
   if (!comb && rows.length > 1 && holdFilter.cls !== 'dead') h += weightDonutHtml(rows, val);   // 6.98: the weight donut
   if (comb) { }
   else if (!rows.length) h += `<div class="card empty"><div class="em">📭</div>${(S.holdings.length ? 'No holdings match these filters.' : 'No holdings yet. Tap + to add one, or use Import.')}</div>`;
@@ -838,4 +848,4 @@ function debtSettingsHtml() {
 }
 function bindDebtSettings(el) {
   $$('[data-dshow]', el).forEach(c => { c.onchange = () => { const k = c.getAttribute('data-dshow'); S.settings[DEBT[k].set] = c.checked ? 1 : 0; save(); render(true); if (c.checked) toast(DEBT[k].long + ' screen added · Menu › Home tiles'); }; });
-    }
+                                                                                                                                          }

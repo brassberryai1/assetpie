@@ -58,3 +58,12 @@
 html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dial-orbs.dial-orbs-fig .dial-orb-fig,
 body.layout-led .led-orbs .dial-orbs.dial-orbs-fig .dial-orb-fig { width: auto; height: auto; min-height: 52px; border-radius: 13px; }
 body.layout-led .led-orbs .dial-orbs.dial-orbs-fig .dof-txt b { font-size: 10px; }
+
+/* 7.28b: in the Hardware LED layout the old button hid its glyph line (b) and showed only the class code. The name now
+ * lives in that line and the figure in the small line, so both are shown, and the share disc sits above them. */
+body.layout-led .led-orbs .dial-orbs.dial-orbs-fig .dial-orb-fig { padding: 6px 4px 8px; }
+body.layout-led .led-orbs .dial-orbs.dial-orbs-fig .dial-orb-fig b { display: block; font-size: 9.5px; font-weight: 900;
+  letter-spacing: .03em; color: var(--muted); max-width: 100%; }
+body.layout-led .led-orbs .dial-orbs.dial-orbs-fig .dial-orb-fig.on b { color: #fff; }
+body.layout-led .led-orbs .dial-orbs.dial-orbs-fig .dof-dot { width: 13px; height: 13px; margin-bottom: 1px; }
+body.layout-led .led-orbs .dial-orbs.dial-orbs-fig .dial-orb-fig::after { display: none; }

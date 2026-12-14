@@ -452,12 +452,12 @@ function callsDrawIndia(main) {
     + '<div class="hint">' + esc('Calls the Indian houses published themselves, open on this screen: the house, the date, the share, the call and the target, with the upside worked out here from the price on this device. Nothing on this screen is our own opinion.') + '</div>'
     + '<div class="cl-cov">' + esc(list.length + ' calls \u00b7 ' + houses.length + ' houses \u00b7 ' + withTarget + ' with a published target') + '</div>'
     + '<div class="cl-cov">' + esc('List taken on ' + callsFmtLong(d.asOf) + ' from ' + ((d.sources || []).map(function (s) { return s.name; }).join(' and ') || 'the free public pages') + ', and read again with each app update.') + '</div>'
-    + '<div class="cl-brokers cl-scroll">' + callsIndiaHouseChips(houses) + '</div>'
+    + '<div class="cl-brokers cl-wrap">' + callsIndiaHouseChips(houses) + '</div>'
     + '<div class="cl-filters">' + callsIndiaPeriodChips() + '</div>'
     + '</div>';
 
   if (!rows.length) {
-    x += '<div class="card"><div class="hint">' + esc('No call from ' + scopeName + ' in ' + callsPeriodLabel(CALLS.filter || 'all') + '. '
+    x += '<div class="card cl-empty"><div class="hint">' + esc('No call from ' + scopeName + ' in ' + callsPeriodLabel(CALLS.filter || 'all') + '. '
       + (CALLS.broker ? 'Choose All houses, or another period. ' : '') + 'The list holds ' + list.length + ' calls taken up to ' + callsFmtLong(d.asOf) + '.') + '</div></div>';
   } else {
     x += '<div class="card cl-list"><div class="cl-listhead">' + esc(scopeName + ' \u00b7 ' + callsPeriodLabel(CALLS.filter || 'all') + ' \u00b7 ' + rows.length + (rows.length === 1 ? ' call' : ' calls')) + '</div>'
@@ -551,7 +551,7 @@ function callsWire(main) {
   Array.prototype.forEach.call(main.querySelectorAll('[data-clbroker]'), function (b) {
     b.onclick = function () {
       if (CALLS.market === 'world') { CALLS.wbroker = b.getAttribute('data-clbroker'); callsDrawWorld(main); }
-      else { CALLS.broker = b.getAttribute('data-clbroker'); CALLS_IND.priced = false; callsDrawIndia(main); }
+      else { CALLS.broker = b.getAttribute('data-clbroker'); CALLS_IND.priced = false; callsDrawIndia(main); callsShowList(main); }
     };
   });
   // 7.30: the period chips on the Indian list - week, month, quarter, year, all
@@ -560,9 +560,19 @@ function callsWire(main) {
       var p = b.getAttribute('data-clperiod');
       if (CALLS.filter === p) return;
       CALLS.filter = p; CALLS_IND.priced = false;
-      callsDrawIndia(main);
+      callsDrawIndia(main); callsShowList(main);
     };
   });
+}
+
+// 7.31: after he picks a house or a period, the calls are brought into view right under the choices - nothing to open
+function callsShowList(main) {
+  var el = main.querySelector('.cl-list, .cl-empty');
+  if (!el) return;
+  var top = el.getBoundingClientRect().top;
+  if (top > window.innerHeight * 0.55 || top < 60) {
+    try { window.scrollBy({ top: top - 140, behavior: 'smooth' }); } catch (e) { window.scrollBy(0, top - 140); }
+  }
 }
 
 function callsDraw(main) {
@@ -589,7 +599,9 @@ function renderCalls(main) {
   if (!main) return;
   if (CALLS.market === 'world') { renderCallsWorld(main); return; }
   // 7.30: the list is read and drawn on open, and again on every change of house or period - he never presses a button
+  // 7.31: once the list is in memory a repaint draws it once, not twice
   callsDrawIndia(main);
+  if (CALLS_IND.data) return;
   callsLoadIndia().then(function () { if (CALLS.market === 'india') callsDrawIndia(main); },
     function () { if (CALLS.market === 'india') callsDrawIndia(main); });
 }

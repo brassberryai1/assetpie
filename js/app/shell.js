@@ -617,7 +617,39 @@ function scrollRestoreTo(y, holdMs) {
     }, { passive: true });
   });
 })();
+// 7.31: a background repaint (render(true): prices, NSE snapshot, relays) never lands in the middle of his finger.
+// It waits while he is touching or scrolling the screen or typing in a box on it, and several that arrive close
+// together become one. A repaint right after his own tap or choice is never held back.
+var RQ = { touching: false, scrollAt: 0, actAt: 0, last: 0, held: false, heldAt: 0, t: 0 };
+(function () {
+  var on = function (evs, fn) { evs.forEach(function (ev) { window.addEventListener(ev, fn, { passive: true, capture: true }); }); };
+  on(['touchstart', 'pointerdown'], function () { RQ.touching = true; });
+  on(['touchend', 'touchcancel', 'pointerup', 'pointercancel'], function () { RQ.touching = false; RQ.scrollAt = Date.now(); });
+  on(['click', 'change', 'keydown'], function () { RQ.actAt = Date.now(); });
+  on(['scroll'], function () { RQ.scrollAt = Date.now(); });
+})();
+function renderTyping() {
+  var a = document.activeElement;
+  if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+  if (a.type === 'checkbox' || a.type === 'radio' || a.type === 'button') return false;
+  var m = document.getElementById('main');
+  return !!(m && m.contains(a));
+}
+function renderMayRun() {
+  var now = Date.now();
+  if (now - RQ.actAt < 450) return true;                    // his own tap or choice: show it at once
+  if (renderTyping()) return now - RQ.heldAt > 60000;       // never wipe a box he is typing in
+  if (RQ.touching || now - RQ.scrollAt < 600) return now - RQ.heldAt > 12000;
+  return now - RQ.last >= 900;                              // background repaints at most about once a second
+}
 function render(keepScroll) {
+  if (keepScroll === true && !renderMayRun()) {
+    if (!RQ.held) { RQ.held = true; RQ.heldAt = Date.now(); }
+    clearTimeout(RQ.t);
+    RQ.t = setTimeout(function () { render(true); }, 300);
+    return;
+  }
+  clearTimeout(RQ.t); RQ.held = false; RQ.last = Date.now();
   const previousSummaryMemo = renderSummaryMemo;
   renderSummaryMemo = {};
   try { renderContent(keepScroll); }
@@ -1240,11 +1272,37 @@ function setupPTR() {
   let startY = null;
   let dist = 0;
   const ptr = $('#ptr');
-  document.addEventListener('touchstart', e => { if (window.scrollY <= 0 && !sheetStack.length && !document.body.classList.contains('drawer-open')) startY = e.touches[0].clientY; else startY = null; }, { passive: true });
-  document.addEventListener('touchmove', e => { if (startY === null) return; dist = e.touches[0].clientY - startY; if (dist > 0) ptr.style.height = Math.min(70, dist / 2) + 'px'; }, { passive: true });
+  // 7.31: a pull only counts when it starts on the page itself at the very top, goes straight down, and the page never
+  // moved. A swipe on a chip row, a chart, a table or a list that scrolls in its own box is his scrolling, not a refresh,
+  // and two pulls within 20 s refresh once.
+  let startX = 0, sideways = false, lastPull = 0;
+  const ownScroller = el => {
+    for (let n = el; n && n !== document.body && n.nodeType === 1; n = n.parentElement) {
+      if (/^(INPUT|TEXTAREA|SELECT|CANVAS|SVG)$/i.test(n.tagName)) return true;
+      const cs = getComputedStyle(n);
+      if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 2) return true;
+      if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 2) return true;
+    }
+    return false;
+  };
+  document.addEventListener('touchstart', e => {
+    dist = 0; sideways = false;
+    if (e.touches.length === 1 && window.scrollY <= 0 && !sheetStack.length && !document.body.classList.contains('drawer-open') && !ownScroller(e.target)) { startY = e.touches[0].clientY; startX = e.touches[0].clientX; }
+    else startY = null;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (startY === null) return;
+    if (window.scrollY > 0) { startY = null; ptr.style.height = '0'; return; }
+    const dx = Math.abs(e.touches[0].clientX - startX);
+    dist = e.touches[0].clientY - startY;
+    if (dx > 24 && dx > dist * 0.6) { sideways = true; }
+    if (sideways) { ptr.style.height = '0'; return; }
+    if (dist > 0) ptr.style.height = Math.min(70, dist / 2) + 'px';
+  }, { passive: true });
   document.addEventListener('touchend', () => {
     if (startY === null) return;
-    if (dist > 120) {
+    if (dist > 150 && !sideways && window.scrollY <= 0 && Date.now() - lastPull > 20000) {
+      lastPull = Date.now();
       ptr.classList.add('loading'); ptr.style.height = '50px';
       if (tab === 'news') { CACHE.news = {}; renderNews($('#main')); }
       refreshAll({ force: true }).then(() => { ptr.classList.remove('loading'); ptr.style.height = '0'; });

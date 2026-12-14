@@ -86,3 +86,7 @@ html:is([data-theme="railday"], [data-theme="emberglass"], [data-theme="greengla
 .cl-nocalls { padding-bottom: 6px; }
 .cl-house-quiet .cl-name { color: var(--text); }
 .cl-house-quiet .cl-meta { color: var(--muted); }
+
+/* 7.31: the Indian houses wrap onto as many lines as they need, every name in sight - no sideways scrolling */
+.cl-brokers.cl-wrap { display: flex; flex-wrap: wrap !important; overflow: visible !important; gap: 6px; }
+.cl-brokers.cl-wrap .cl-chip { flex: 0 0 auto; }

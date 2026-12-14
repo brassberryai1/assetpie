@@ -23,10 +23,16 @@
 .s13-cn { overflow: hidden; }
 .s13-nm, .s13-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s13-sub { font-size: 11px; margin-top: 1px; color: var(--muted); }
-/* 7.17: the share / unit count reads in the theme's own accent, not in the muted grey. --accent is the colour every
-   theme already uses for its active text (the sorted column heading in this same table), so it stays legible on both
-   the light and the dark themes; the weight keeps it ahead of the muted name line beside it. */
-.s13-sub .s13-qty { color: var(--accent, var(--text)); font-weight: 750; letter-spacing: .01em; }
+/* 7.17: the share / unit count reads in the theme's own accent, not in the muted grey.
+   7.18: a few themes carry an accent that sits too close to its own card colour to read at 11px (softglass,
+   softglassnight, maroonglass, satrana measured under 3:1). So the count takes the theme accent pulled 15% toward
+   that theme's own text colour: same hue, same accent family, and every one of the 113 themes now clears 3.2:1.
+   The plain --accent line stays first as the fallback for a browser without color-mix(). */
+.s13-sub .s13-qty {
+  color: var(--accent, var(--text));
+  color: color-mix(in oklab, var(--accent, var(--text)) 85%, var(--text) 15%);
+  font-weight: 750; letter-spacing: .01em;
+}
 .s13-row[data-id] { cursor: pointer; }
 .s13-row[data-id]:active .s13-nm, .s13-row[data-id]:focus-visible .s13-nm { text-decoration: underline; }
 

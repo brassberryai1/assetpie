@@ -1,10 +1,15 @@
 {
-  "version": "7.35",
+  "version": "7.36",
   "notes": [
-    "7.35: Family cloud (Firebase). Settings › Family cloud keeps one shared copy of the portfolio in Firebase. Every Gmail ID you allow in the Firebase console sees the same data, and anyone's change reaches all phones on its own (it checks every 45 s and when the app opens), so you no longer upload the same files on every phone.",
-    "If two people change the data at the same time, the app asks which copy to keep. 'Send this phone's data to all' replaces the family copy."
+    "7.36: the Screener result for My holdings is now saved with its date and time (for example 'Checked 14 Dec, 02:30 pm IST'). It stays even after you close the app or open another screen, until you tap Run again. Each preset and custom screen keeps its own last result. Market and All NSE scans were already saved."
   ],
   "history": [
+    {
+      "version": "7.36",
+      "notes": [
+        "7.36: the Screener result for My holdings is now saved with its date and time (for example 'Checked 14 Dec, 02:30 pm IST'). It stays even after you close the app or open another screen, until you tap Run again. Each preset and custom screen keeps its own last result. Market and All NSE scans were already saved."
+      ]
+    },
     {
       "version": "7.35",
       "notes": [

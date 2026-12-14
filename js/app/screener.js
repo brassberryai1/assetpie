@@ -525,7 +525,7 @@ function scrRun() {
       out.forEach(function (row) { scrRowResult(row, P.ids); });
       SCR_STATE.rows = out; SCR_STATE.running = false; SCR_STATE.at = Date.now();
       if (P.mode === 'rank') out.sort(function (a, b) { return (b.qualified - a.qualified) || (b.score - a.score); });
-      renderScreener();
+      scrSaveLast(); renderScreener();
       return;
     }
     var one = list[i];
@@ -769,6 +769,7 @@ function renderScreener(main) {
   scrBgBadge();
   main = main || document.getElementById('main');
   if (!main) return;
+  scrLoadLast();
   var CUSTOM = SCR_STATE.preset === 'custom' ? scrCustomById(SCR_STATE.customId) : null;
   var P = CUSTOM ? { id: 'custom', en: CUSTOM.name, hi: CUSTOM.name, mode: 'filter', ids: (CUSTOM.rules || []).map(function (r) { return r.id; }) } : (SCR_PRESETS.filter(function (p) { return p.id === SCR_STATE.preset; })[0] || SCR_PRESETS[0]);
   var pc = scrPresetCoverage(P);
@@ -1287,7 +1288,7 @@ function scrCustomRun() {
   var out = [];
   var i = 0;
   function step() {
-    if (i >= rows.length) { SCR_STATE.running = false; SCR_STATE.rows = out; SCR_STATE.at = Date.now(); renderScreener(); return; }
+    if (i >= rows.length) { SCR_STATE.running = false; SCR_STATE.rows = out; SCR_STATE.at = Date.now(); scrSaveLast(); renderScreener(); return; }
     var one = rows[i++];
     return scrQuoteCtx(one, scrEndsFor(screen.rules.map(function (x) { return x.id; }))).then(function (ctx) {
       var r = { symbol: one.symbol, name: one.name, isin: one.isin, ctx: ctx };
@@ -1691,4 +1692,22 @@ function renderDataCheck(main) {
   main.innerHTML = '<div class="card"><b>' + bi('Data check', 'डेटा जाँच') + '</b><div class="hint">' + bi('Reading your stored data…', 'आपका सहेजा डेटा पढ़ा जा रहा है…') + '</div></div>';
   var go = function () { if (typeof tab !== 'undefined' && tab !== 'datacheck') return; try { dcDraw(main); } catch (e) { main.innerHTML = '<div class="card warn-t" role="alert">' + esc(bi('The check could not run: ' + ((e && e.message) || 'unknown error') + '. Nothing was changed.', 'जाँच नहीं चल सकी: ' + ((e && e.message) || 'अज्ञात गलती') + '। कुछ नहीं बदला।')) + '</div>'; } };
   if (window.StockList && window.StockList.load) { window.StockList.load().then(go, go); } else go();
+}
+
+// 7.36: the last run of "My holdings" (each preset / custom screen) is kept with its time in IndexedDB, so the results
+// stay on screen after the app is closed or another screen is opened, until he runs it again.
+function scrLastKey() { return 'last-mine:' + (SCR_STATE.preset === 'custom' ? 'c:' + SCR_STATE.customId : SCR_STATE.preset); }
+function scrSaveLast() {
+  if (SCR_STATE.scope !== 'mine' || !window.ScrCache || !SCR_STATE.rows.length) return;
+  try { window.ScrCache.setMeta(scrLastKey(), { at: SCR_STATE.at, rows: JSON.parse(JSON.stringify(SCR_STATE.rows)), leftOut: SCR_STATE.leftOut || 0 }); } catch (e) { }
+}
+var SCR_LAST_TRIED = {};
+function scrLoadLast() {
+  if (SCR_STATE.scope !== 'mine' || SCR_STATE.running || SCR_STATE.rows.length || !window.ScrCache) return;
+  var k = scrLastKey(); if (SCR_LAST_TRIED[k]) return; SCR_LAST_TRIED[k] = 1;
+  window.ScrCache.meta(k).then(function (m) {
+    if (!m || !m.rows || !m.rows.length || SCR_STATE.running || SCR_STATE.rows.length || scrLastKey() !== k || SCR_STATE.scope !== 'mine') return;
+    SCR_STATE.rows = m.rows; SCR_STATE.at = m.at; SCR_STATE.leftOut = m.leftOut || 0; SCR_STATE.saved = true;
+    renderScreener();
+  });
 }

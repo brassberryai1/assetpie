@@ -7,6 +7,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
 
+## New in 7.36
+
+The Screener's My holdings result is kept in IndexedDB (`ScrCache` meta `last-mine:<preset>`, saved by `scrSaveLast`) with its time. `scrLoadLast` shows it again until the next Run.
+
 ## New in 7.35
 
 Family cloud (`js/app/famsync.js`): one shared copy in Firestore `shared/{family}/sync/fp_family`, readable and writable only by the Gmail IDs in `access/{family}.emails` (Firestore rules, docs/SETUP.md step 6). A change here uploads after 6 s, and the app checks for a newer copy every 45 s and when it comes back to the front. `FStore.findFile/upload` take a folder prefix.

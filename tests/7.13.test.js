@@ -51,8 +51,13 @@ assert.strictEqual((row.match(/role="cell"/g) || []).length, 3);
 const lr = SR.rowHtml(stock, 'stock', { pct: -4.5, amt: -800 });
 assert.ok(/class="loss" data-amt>-4\.50%/.test(lr) && /class="loss" data-amt>-\u20B9800/.test(lr));
 const ur = SR.rowHtml(noPx, 'stock', { pct: NaN, amt: NaN });
-assert.ok(ur.indexOf('<b>\u2014</b>') > 0, 'missing price shows a dash');
+// 7.20: no price -> the column says so (a dash, muted) and the window figure under it is a dash too, never a percentage
+assert.ok(/<b class="s13-nopx"[^>]*>\u2014<\/b>/.test(ur), 'missing price shows a dash');
+assert.ok(!/class="(gain|loss)"/.test(ur.split('s13-cp')[1].split('s13-cv')[0]), 'no percentage beside a missing price');
 assert.ok(/class="muted" data-amt>\u2014<\/small><\/span><\/div>$/.test(ur), 'unknown gain shows a dash');
+// 7.20: the share count is its own span, so a long ISIN line gives way to it instead of cutting it
+const longSub = SR.subHtml({ sub: 'BCC FUBA INDIA \u00B7 NSE \u00B7 INE788D01016 \u00B7 100 sh' });
+assert.ok(/s13-subx[^>]*>BCC FUBA INDIA \u00B7 NSE \u00B7 INE788D01016 \u00B7<\/span><span class="s13-qty">100 sh<\/span>/.test(longSub), 'count kept whole after a long ISIN');
 assert.strictEqual(SR.rowHtml(noPx, 'stock', null).indexOf('NaN'), -1);
 
 // FD: no price column, value with % under it, value blurred

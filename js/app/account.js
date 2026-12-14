@@ -213,8 +213,11 @@ function showLogin(msg) {
       err.textContent = what + ' needs Google sign-in, which is not set up on this device. Use "Use this device only" to open the portfolio saved here.';
       return;
     }
+    // 7.45: the sheet layer refuses to draw while the app is locked, which is why a tap looked dead.
+    // The lock steps aside for the sheet and comes straight back when it closes.
     bg.style.display = 'none';
-    const back = () => { bg.style.display = ''; };
+    document.body.classList.remove('app-locked');
+    const back = () => { bg.style.display = ''; document.body.classList.add('app-locked'); };
     try { fn(); } catch (x) { back(); err.textContent = (x && x.message) || 'Could not open it'; return; }
     const iv = setInterval(() => {
       if (!document.querySelector('.modal-bg:not(#acctLogin)')) { clearInterval(iv); back(); }

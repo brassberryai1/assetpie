@@ -8,6 +8,8 @@
 # The script itself only writes between 08:45 and 16:00 IST on a weekday, and it commits only when the figures really
 # changed, so a holiday or a quiet stretch leaves the repository alone. A missed run costs nothing: the app shows its
 # last figure with the source and the time, and falls back to Upstox, BSE and Yahoo as it always did.
+# 7.25: re-pushed to re-register the cron with GitHub (a schedule can silently drop off a workflow; this is the one
+# GitHub-side lever available). Nothing else in this file changed.
 name: NSE live quotes
 on:
   schedule:

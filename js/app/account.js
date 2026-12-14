@@ -149,12 +149,18 @@ function unlockLoad() {
   } catch (e) { return null; }
 }
 function unlockClear() { try { localStorage.removeItem(UNLOCK_KEY); } catch (e) { } }
+// 7.43: is there a portfolio of its own on this device? The gate may only be lifted when there is.
+function localPortfolioCount() {
+  let n = 0;
+  try { n = (S && S.holdings ? S.holdings.length : 0); } catch (e) { n = 0; }
+  return n;
+}
 function showLogin(msg) {
   if (!ACC || $('#acctLogin')) return;
   DEK = null; document.body.classList.add('app-locked');
   const bg = document.createElement('div'); bg.className = 'modal-bg lock-screen'; bg.id = 'acctLogin';
   const bio = !!(ACC.bio && Secure.bio.enrolled());
-  bg.innerHTML = `<div class="modal text-modal acct-login" role="dialog" aria-modal="true"><img src="icons/icon-192.png" alt="" width="64" height="64"><h3>${esc(APP_NAME)}</h3><div class="hint">App lock · the User ID and password you set for this app on this device. This is not a Google, broker or MarketPulse login.</div><form id="alForm" autocomplete="on"><input id="alUser" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="User ID" aria-label="User ID"><input id="alPass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div class="pin-err" id="alErr">${esc(msg || '')}</div><button class="btn block" id="alGo" type="submit">Sign in</button></form>${(bio ? '<button class="btn ghost block mt bio-btn" id="alBio" type="button">👆 Fingerprint / Face ID</button>' : '')}<div class="row wrap gap mt acct-links"><a href="#" id="alFid">Forgot User ID?</a><a href="#" id="alFpw">Forgot password?</a></div></div>`;
+  bg.innerHTML = `<div class="modal text-modal acct-login" role="dialog" aria-modal="true"><img src="icons/icon-192.png" alt="" width="64" height="64"><h3>${esc(APP_NAME)}</h3><div class="hint">App lock · the User ID and password you set for this app on this device. This is not a Google, broker or MarketPulse login.</div><form id="alForm" autocomplete="on"><input id="alUser" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="User ID" aria-label="User ID"><input id="alPass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div class="pin-err" id="alErr">${esc(msg || '')}</div><button class="btn block" id="alGo" type="submit">Sign in</button></form>${(bio ? '<button class="btn ghost block mt bio-btn" id="alBio" type="button">👆 Fingerprint / Face ID</button>' : '')}<div class="row wrap gap mt acct-links"><a href="#" id="alFid">Forgot User ID?</a><a href="#" id="alFpw">Forgot password?</a></div><div class="acct-local mt"><button class="btn ghost block" id="alLocal" type="button">Use this device only</button><div class="hint" id="alLocalHint">Opens the portfolio saved in this browser. With this gate off, this device no longer saves to Google Drive; the portfolio stays here and a backup can be taken from Settings › Backup &amp; restore.</div></div></div>`;
   document.body.appendChild(bg);
   const err = $('#alErr', bg);
   const thr = lockThrottle('acct');
@@ -184,6 +190,19 @@ function showLogin(msg) {
     const runBio = () => { err.textContent = ''; Account.bioUnwrap(ACC.bio).then(done, e => { if ($('#acctLogin')) err.textContent = e.message; }); };
     $('#alBio', bg).onclick = runBio; setTimeout(runBio, 300);
   } else setTimeout(() => { $('#alUser', bg).focus(); }, 60);
+  // 7.43: the way past this screen when there is no account password and no Recovery Key. It is deliberately
+  // careful: it only lifts the gate when this device already holds a portfolio of its own, and it says the
+  // trade-off (no Drive copy from here on) before it does anything. Nothing in the portfolio is touched.
+  const locBtn = $('#alLocal', bg);
+  if (locBtn) locBtn.onclick = () => {
+    const n = localPortfolioCount();
+    if (!n) { err.textContent = 'The portfolio on this device is empty, so this button would lose your only copy. The cloud copy needs the account password or the Recovery Key. Nothing was removed.'; return; }
+    Account.clear(); ACC = null; DEK = null; unlockClear();
+    try { bg.remove(); } catch (e) { }
+    document.body.classList.remove('app-locked');
+    toast('Using this device only · ' + n + ' holding' + (n === 1 ? '' : 's') + ' here');
+    try { renderSideUser(); render(true); } catch (e) { }
+  };
   $('#alFid', bg).onclick = e => { e.preventDefault(); forgotUserId(); };
   $('#alFpw', bg).onclick = e => { e.preventDefault(); forgotPassword(); };
 }

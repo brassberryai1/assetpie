@@ -46,12 +46,22 @@ var SheetRows = (function () {
   // 7.20: the count is the last part of the line and the one thing on it that must never be cut. The rest of the line
   // ("BCC FUBA INDIA · NSE · INE788D01016") goes in its own span that takes the ellipsis when the column is narrow, and
   // the count keeps its full width beside it.
+  // 7.27: the average buy cost follows the count, the way he writes it - "SUBEXLTD · NSE · 100 sh @ 18.42". It is the
+  // holding's own average, weighted by quantity across every lot when the row is a merged stock. A row with no known
+  // average simply has no "@" part: never a zero, never a dash.
+  function avgText(r) {
+    var a = (r && isFinite(+r.avg) && +r.avg > 0) ? +r.avg : ((r && r.h && +r.h.avgPrice > 0) ? +r.h.avgPrice : 0);
+    if (!(a > 0)) return '';
+    return Cx.fmtNum(a, 2);
+  }
   function subHtml(r) {
     var sub = String((r && r.sub) || '');
+    var avg = avgText(r);
+    var at = avg ? ' <span class="s13-avg">@ ' + h(avg) + '</span>' : '';
     var m = sub.match(/^(.*?)(\d[\d,.]*\s*(?:sh|units|g))$/);
-    if (!m) return '<small class="s13-sub"><span class="s13-subx">' + h(sub) + '</span></small>';
+    if (!m) return '<small class="s13-sub"><span class="s13-subx">' + h(sub) + '</span>' + at + '</small>';
     var head = m[1].replace(/\s*\u00B7\s*$/, '');
-    return '<small class="s13-sub"><span class="s13-subx">' + (head ? h(head) + ' \u00B7' : '') + '</span><span class="s13-qty">' + h(m[2]) + '</span></small>';
+    return '<small class="s13-sub"><span class="s13-subx">' + (head ? h(head) + ' \u00B7' : '') + '</span><span class="s13-qty">' + h(m[2]) + '</span>' + at + '</small>';
   }
   function headHtml(k, sortKey) {
     var x = head(k);
@@ -86,6 +96,6 @@ var SheetRows = (function () {
     return '<div class="s13-tbl ledcls-rows' + (hasPriceCol(k) ? ' s13-3' : ' s13-2') + '" role="table" aria-label="' + h(head(k)[0] + ' holdings') + '">' +
       headHtml(k, sortKey) + (rows || '<div class="s13-empty muted small">Nothing in this class yet.</div>') + '</div>';
   }
-  return { HEAD: HEAD, SORT_COL: SORT_COL, hasPriceCol: hasPriceCol, priceText: priceText, gainText: gainText, subHtml: subHtml, headHtml: headHtml, rowHtml: rowHtml, tableHtml: tableHtml };
+  return { HEAD: HEAD, SORT_COL: SORT_COL, hasPriceCol: hasPriceCol, priceText: priceText, gainText: gainText, avgText: avgText, subHtml: subHtml, headHtml: headHtml, rowHtml: rowHtml, tableHtml: tableHtml };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SheetRows;

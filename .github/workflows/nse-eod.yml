@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Which NSE source answers from this runner
+        run: node tools/nse-data.mjs probe | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Fill history for any new tracked symbol
         run: node tools/nse-data.mjs bootstrap
       - name: Fetch the day's bhavcopy

@@ -396,6 +396,9 @@ function openSyncPreview(groups, source, mode, onDone) {
   // starts as SKIPPED and only changes if he says so on that row; a row from another source with the same symbol does
   // the same. Apply-all / skip-all set every row at once. A file that differs nowhere asks nothing.
   const GATED = ['Qty', 'Avg', 'Units', 'Invested', 'Scheme code', 'BSE code'];
+  // 7.60: a holding that is not in the file is not removed until he ticks the line that says so. One tick, not per row:
+  // a sync that only changes numbers is still one tap, but a sold holding can never leave his book unnoticed.
+  let REMOVE_OK = false;
   const DEC = {};
   const dkey = (si, k) => si + '|' + k;
   function heldElsewhere(st, x) {
@@ -441,14 +444,18 @@ function openSyncPreview(groups, source, mode, onDone) {
       });
       let gatedN = 0;
       state.forEach(st => { const d = st.diff; d.updated.forEach(u => { if (u.gated) gatedN++; }); d.added.forEach(x2 => { if (heldElsewhere(st, x2)) gatedN++; }); });
+      const willChange = tot.a + tot.u;
       let x = `<div class="sync-total"><b>${tot.a}</b> added · <b>${tot.u}</b> updated · <b class="loss">${tot.r}</b> removed · ${tot.s} unchanged</div>`;
+      if (tot.r) x += `<label class="row check-row" style="margin:8px 0"><input type="checkbox" id="sy_rem"${(REMOVE_OK ? ' checked' : '')}> <span>Remove <b>${tot.r}</b> holding${(tot.r === 1 ? '' : 's')} that ${(tot.r === 1 ? 'is' : 'are')} not in the file <small class="muted">(sold since the last import)</small></span></label>`;
       if (gatedN) x += `<div class="card soft"><b>${gatedN} row${(gatedN === 1 ? '' : 's')} differ from what the app holds</b><div class="hint">They start as skipped, so nothing changes unless you pick it. Each row shows the file's value and the app's value.</div><div class="row gap"><button class="btn sm ghost" id="sy_all" type="button">Apply all ${gatedN}</button><button class="btn sm ghost" id="sy_none" type="button">Skip all</button></div></div>`;
       x += html;
-      x += `<div class="sticky-save row"><button class="btn ghost grow" id="sy_cancel" type="button">Cancel</button><button class="btn grow" id="sy_apply" type="button">Apply${(tot.r ? ` (removes ${tot.r})` : '')}</button></div>`;
+      x += `<div class="sticky-save row"><button class="btn ghost grow" id="sy_cancel" type="button">Cancel</button><button class="btn grow" id="sy_apply" type="button"${((tot.r && !REMOVE_OK) ? ' disabled' : '')}>${(tot.r ? `Apply (changes ${willChange}, removes ${tot.r})` : 'Apply')}</button></div>`;
+      if (tot.r && !REMOVE_OK) x += `<p class="hint">Tick the line above to let the import remove ${tot.r} holding${(tot.r === 1 ? '' : 's')}. Until then it will not touch ${(tot.r === 1 ? 'it' : 'them')}.</p>`;
       body.innerHTML = x;
       $$('[data-untag]', body).forEach(c => { c.onchange = () => { state[+c.getAttribute('data-untag')].includeUntagged = c.checked; draw(); }; });
       $$('[data-dec]', body).forEach(b => { b.onclick = () => { const k = b.getAttribute('data-dec'); DEC[k] = (DEC[k] ? 0 : 1); draw(); }; });
       const setAll = v => { state.forEach((st, si) => { const d = st.diff; d.updated.forEach(u => { if (u.gated) DEC[dkey(si, 'u' + u.h.id)] = v; }); d.added.forEach((x2, i) => { if (heldElsewhere(st, x2)) DEC[dkey(si, 'a' + (C.cleanSymbol(x2.symbol) || x2.isin || x2.name || i))] = v; }); }); draw(); };
+      if ($('#sy_rem', body)) $('#sy_rem', body).onchange = () => { REMOVE_OK = $('#sy_rem', body).checked; draw(); };
       if ($('#sy_all', body)) $('#sy_all', body).onclick = () => { setAll(1); };
       if ($('#sy_none', body)) $('#sy_none', body).onclick = () => { setAll(0); };
       $('#sy_cancel', body).onclick = () => { closeTop(); };
@@ -456,11 +463,12 @@ function openSyncPreview(groups, source, mode, onDone) {
     }
     function apply() {
       const counts = { a: 0, u: 0, r: 0 };
+      const removalsWanted = REMOVE_OK;
       state.forEach(st => {
         const d = st.diff;
         const mid = st.g.memberId;
         const rm = {};
-        d.removed.forEach(h => { rm[h.id] = 1; counts.r++; });
+        if (removalsWanted) d.removed.forEach(h => { rm[h.id] = 1; counts.r++; });
         S.holdings = S.holdings.filter(h => { return !rm[h.id]; });
         d.updated.forEach(u => {
           if (u.dec === 0) return;

@@ -1,9 +1,15 @@
 {
-  "version": "7.59",
+  "version": "7.60",
   "notes": [
-    "7.59: an import that would change a quantity, a cost, units or a scheme code stops and asks. Each such row starts as skipped, shows the file's value and the app's value side by side, and changes only when he picks it; Apply all and Skip all set every row at once. A row whose symbol another source already holds is held the same way. A file that differs nowhere asks nothing."
+    "7.60: a holding that is not in the file is no longer removed silently. The Removed list stays visible, the Apply button reads 'Apply (changes N, removes M)', and M is only removed after he ticks 'Remove M holdings that are not in the file'. With nothing removed there is no extra step at all."
   ],
   "history": [
+    {
+      "version": "7.60",
+      "notes": [
+        "7.60: a holding that is not in the file is no longer removed silently. The Removed list stays visible, the Apply button reads 'Apply (changes N, removes M)', and M is only removed after he ticks 'Remove M holdings that are not in the file'. With nothing removed there is no extra step at all."
+      ]
+    },
     {
       "version": "7.59",
       "notes": [

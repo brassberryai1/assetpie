@@ -254,6 +254,8 @@ function weightDonutHtml(rows, total) {
     + '<p class="hint">Weight = that holding\'s value ÷ ' + C.fmtShort(total) + ', the value of the '
     + rows.length + ' row' + (rows.length === 1 ? '' : 's') + ' this screen is showing. Change the chips above and these weights follow.</p></div>';
 }
+// 7.41: the average price of a row when none was saved with it
+function avgOfRow(r) { const q = +(r.h.qty || r.h.units) || 0; return q ? (+r.invested || 0) / q : NaN; }
 function holdLabel(r) {
   if (!r) return 'Holding';
   if (r.name) return r.name;
@@ -369,7 +371,9 @@ function holdCols() {
     { k: 'cap', label: 'Cap', v: r => { return r.type === 'stock' ? C.CAP_ORDER.indexOf(capOfH(r.h)) : 99; }, td: r => { return `<td>${(r.type === 'stock' ? capBadge(r.h) : '<span class="muted">—</span>')}</td>`; } },
     { k: 'member', label: 'Folder', v: r => { return r.member; }, td: r => { const src = r.type === 'mf' ? (mfPlatformOf(r.h) ? `via ${mfPlatformOf(r.h)}` : '') : (r.h.source && r.h.source !== 'Manual' ? r.h.source : ''); return `<td class="pf">${memberDot(r.memberId)}${esc(r.member)}${(src ? `<small>${esc(src)}</small>` : '')}</td>`; } },
     { k: 'qty', label: 'Qty', num: 1, v: r => { return +(r.h.qty || r.h.units) || 0; }, td: r => { return `<td class="num">${C.fmtNum(r.h.qty || r.h.units, 3)}</td>`; } },
-    { k: 'avg', label: 'Avg cost', num: 1, v: r => { return +r.h.avgPrice || NaN; }, td: r => { return `<td class="num">${(r.h.avgPrice ? C.fmtNum(r.h.avgPrice) : '—')}</td>`; } },
+    // 7.41: a holding with no saved average price still has one: invested / units. This column used to
+    // print a dash while the detail sheet showed the same number worked out (112.1987 for JM Flexi Cap).
+    { k: 'avg', label: 'Avg cost', num: 1, v: r => { return +r.h.avgPrice || avgOfRow(r); }, td: r => { const a = +r.h.avgPrice || avgOfRow(r); return `<td class="num">${(isFinite(a) ? C.fmtNum(a, r.type === 'mf' ? 4 : 2) : '—')}</td>`; } },
     { k: 'ltp', label: 'LTP', num: 1, v: r => { return r.m.price; }, td: r => { const ys = r.type === 'stock' ? C.yahooSymbol(r.h.symbol, r.h.exchange) : ''; const st = r.type === 'stock' ? priceStamp(CACHE.quotes[ys], ys) : null; return `<td class="num">${(r.m.hasPrice ? C.fmtNum(r.m.price) : '—')}${(st && st.text ? `<small class="px-stamp${(st.ok ? '' : (st.old ? ' old' : ' bad'))}${(st.slow ? ' slow' : '')}"${(st.why ? ` title="${esc(st.why)}"` : '')}>${esc(st.text)}</small>` : '')}</td>`; } },
     { k: 'dayPct', label: 'Today', num: 1, v: r => { return r.m.hasPrice && r.m.dayKnown !== false ? r.dayChangePct : NaN; }, td: r => { return dayPctCell(r.m.hasPrice && r.m.dayKnown !== false ? r.dayChangePct : NaN, rowUnitMove(r), r.type === 'mf'); } },
     { k: 'day', label: 'Day P&amp;L', num: 1, v: r => { return r.dayChange; }, td: r => { return `<td class="num ${cls(r.dayChange)}">${moneyS(r.dayChange)}</td>`; } },

@@ -762,6 +762,11 @@ function scrCoverageLine() {
     'दोनों स्क्रीन मिलाकर, ' + c.total + ' में से ' + c.solid + ' जाँचें इन आँकड़ों से निकल सकती हैं · ' + c.approx + ' सिर्फ़ अनुमान से · ' + c.na + ' बिलकुल नहीं निकल सकतीं');
 }
 function renderScreener(main) {
+  // 7.34: a running screen works in the background. Each company it finishes used to repaint the Screener into the page,
+  // so Live calls or any other screen he had moved to was replaced by the Screener. It now paints only while the Screener
+  // is the screen in view; its progress is kept and shows the moment he comes back.
+  if (typeof tab !== 'undefined' && tab !== 'screener') { scrBgBadge(); return; }
+  scrBgBadge();
   main = main || document.getElementById('main');
   if (!main) return;
   var CUSTOM = SCR_STATE.preset === 'custom' ? scrCustomById(SCR_STATE.customId) : null;
@@ -1662,10 +1667,28 @@ function dcDraw(main) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
   };
 }
+// 7.34: a small "Screener running n of m" pill while it works behind another screen; a tap opens it
+function scrBgBadge() {
+  try {
+    var el = document.getElementById('scrBgPill');
+    var mk = !!(typeof SCR_MKT !== 'undefined' && SCR_MKT.busy);
+    var on = (!!(SCR_STATE && SCR_STATE.running) || mk) && typeof tab !== 'undefined' && tab !== 'screener';
+    if (!on) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('button'); el.type = 'button'; el.id = 'scrBgPill'; el.className = 'scr-bg-pill';
+      el.onclick = function () { setTab('screener'); };
+      document.body.appendChild(el);
+    }
+    var d = mk ? (SCR_MKT.done || 0) : (SCR_STATE.done || 0), n = mk ? (SCR_MKT.total || 0) : (SCR_STATE.total || 0);
+    el.textContent = '\u23F3 Screener ' + (n ? d + ' / ' + n : 'running');
+  } catch (e) { }
+}
+
 function renderDataCheck(main) {
+  if (typeof tab !== 'undefined' && tab !== 'datacheck') return; // 7.34: never replaces another screen
   main = main || document.getElementById('main');
   if (!main) return;
   main.innerHTML = '<div class="card"><b>' + bi('Data check', 'डेटा जाँच') + '</b><div class="hint">' + bi('Reading your stored data…', 'आपका सहेजा डेटा पढ़ा जा रहा है…') + '</div></div>';
-  var go = function () { try { dcDraw(main); } catch (e) { main.innerHTML = '<div class="card warn-t" role="alert">' + esc(bi('The check could not run: ' + ((e && e.message) || 'unknown error') + '. Nothing was changed.', 'जाँच नहीं चल सकी: ' + ((e && e.message) || 'अज्ञात गलती') + '। कुछ नहीं बदला।')) + '</div>'; } };
+  var go = function () { if (typeof tab !== 'undefined' && tab !== 'datacheck') return; try { dcDraw(main); } catch (e) { main.innerHTML = '<div class="card warn-t" role="alert">' + esc(bi('The check could not run: ' + ((e && e.message) || 'unknown error') + '. Nothing was changed.', 'जाँच नहीं चल सकी: ' + ((e && e.message) || 'अज्ञात गलती') + '। कुछ नहीं बदला।')) + '</div>'; } };
   if (window.StockList && window.StockList.load) { window.StockList.load().then(go, go); } else go();
 }

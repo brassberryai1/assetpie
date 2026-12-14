@@ -740,6 +740,7 @@ function setTab(t, fromBack) {
   const main = $('#main'); main.classList.remove('fade-in'); void main.offsetWidth; main.classList.add('fade-in');
   syncBottomNav();
   render();
+  if (typeof scrBgBadge === 'function') scrBgBadge(); // 7.34: the Screener's background pill shows or hides with the screen
   if (S.settings.sidePanel) renderSidePanel();
   if ($('#drawerRp') && S.settings.drawerRpOpen) renderDrawerReports();
 }

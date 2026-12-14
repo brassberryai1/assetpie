@@ -7,6 +7,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
 
+## New in 7.34
+
+Screener runs in the background: `renderScreener` / `renderDataCheck` paint only while their own tab is in view, so a running scan no longer replaces Live calls or any other screen. `scrBgBadge` shows a progress pill (`#scrBgPill`) while a scan runs behind another screen. Hardware LED Dial home: the face is about 236px and the black well is 7px.
+
 ## New in 7.33
 
 Hardware LED dial ring centred: a global `svg { max-width: 100% }` capped the 220 px ring at 200 px wide, so it drew 10 px off centre (fix at the end of `css/fix-7-03.css`). Dial class buttons and the big dial read the family with `scopeOpts('')`, so a chosen class never zeroes the others. Home's net worth card shows a Show all button (`data-clsclear`) while a class filter is on.

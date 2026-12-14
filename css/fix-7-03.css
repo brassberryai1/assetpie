@@ -100,3 +100,15 @@ html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwt
 
 /* 7.32: the "Show all" button beside "Stocks only" on the net worth card */
 .cls-clear { font: inherit; font-size: 11px; font-weight: 700; margin-left: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; opacity: .9; cursor: pointer; vertical-align: middle; }
+
+/* 7.34: the Screener keeps working behind other screens; this pill shows its progress and opens it on a tap */
+.scr-bg-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+  font: inherit; font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line, rgba(128,128,128,.3));
+  background: var(--card, #222); color: var(--text, #fff); box-shadow: 0 4px 14px rgba(0,0,0,.25); cursor: pointer; }
+
+/* 7.34: hardware LED Dial home - the face was small inside a heavy black surround. Both are now medium: a larger face
+ * (about 236px on a phone) and a thinner black well around it, with a softer shadow. */
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) body.layout-dial .dial-hero .dial-disc {
+  width: min(236px, 64vw) !important; max-width: none !important; aspect-ratio: 1 !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .55), inset 0 1.5px 1.5px rgba(255, 255, 255, .24), 0 0 0 7px var(--well), 0 1px 0 8px rgba(255, 255, 255, .10) !important;
+}

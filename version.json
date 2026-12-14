@@ -1,11 +1,19 @@
 {
-  "version": "7.33",
+  "version": "7.34",
   "notes": [
-    "7.33: on the hardware LED themes with the Dial home, the light ring now sits inside the dial's groove. It used to stand off to one side and spill outside the circle.",
-    "The All assets, Equities, Mutual funds, FDs and Gold buttons under the dial now always show each class's own value. Choosing Equities no longer turns the others into ₹0.",
-    "When Home shows only one class (for example, Stocks only), a Show all button sits beside it on the net worth card, so one tap brings everything back in every theme."
+    "7.34: the Screener now works in the background. While it runs you can open Live calls or any other screen and stay there. A small 'Screener 12 / 40' pill shows its progress, and a tap on it opens the Screener.",
+    "Data check also never replaces the screen you moved to.",
+    "Hardware LED themes, Dial home: the dial face is bigger and the black surround is thinner, so both look medium."
   ],
   "history": [
+    {
+      "version": "7.34",
+      "notes": [
+        "7.34: the Screener now works in the background. While it runs you can open Live calls or any other screen and stay there. A small 'Screener 12 / 40' pill shows its progress, and a tap on it opens the Screener.",
+        "Data check also never replaces the screen you moved to.",
+        "Hardware LED themes, Dial home: the dial face is bigger and the black surround is thinner, so both look medium."
+      ]
+    },
     {
       "version": "7.33",
       "notes": [

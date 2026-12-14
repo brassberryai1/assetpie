@@ -1,9 +1,15 @@
 {
-  "version": "7.56",
+  "version": "7.57",
   "notes": [
-    "7.56: paper that stopped trading shows its last traded close from the record, not the imported statement price - Sanco now reads not trading, last close Rs 2.90 on 4 Jun 2026, valued at that close. The headline Value counts trading paper only and names the non-trading amount kept apart below it."
+    "7.57: a scrip with a recorded last traded close is treated as suspended - Sanco leaves the main list and sits in the delisted section as not trading, last close Rs 2.90 on 4 Jun 2026, valued at that close, while the headline Value counts trading paper only."
   ],
   "history": [
+    {
+      "version": "7.57",
+      "notes": [
+        "7.57: a scrip with a recorded last traded close is treated as suspended - Sanco leaves the main list and sits in the delisted section as not trading, last close Rs 2.90 on 4 Jun 2026, valued at that close, while the headline Value counts trading paper only."
+      ]
+    },
     {
       "version": "7.56",
       "notes": [

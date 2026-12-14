@@ -442,14 +442,16 @@ function openSyncPreview(groups, source, mode, onDone) {
         if (d.skipped.length) html += `<details class="sync-list"><summary>⚠️ Skipped, need symbol / scheme code (${d.skipped.length})</summary>${d.skipped.map(x => { return `<div class="sl"><b>${esc(x.name || x.isin || '?')}</b><span>${q(x)}</span></div>`; }).join('')}<div class="hint">Go back and use “Find symbols” or type them in.</div></details>`;
         html += '</div>';
       });
-      let gatedN = 0;
-      state.forEach(st => { const d = st.diff; d.updated.forEach(u => { if (u.gated) gatedN++; }); d.added.forEach(x2 => { if (heldElsewhere(st, x2)) gatedN++; }); });
+      let gatedN = 0, skipN = 0;
+      state.forEach(st => { const d = st.diff; d.updated.forEach(u => { if (u.gated) { gatedN++; if (u.dec === 0) skipN++; } }); d.added.forEach(x2 => { if (heldElsewhere(st, x2)) { gatedN++; if (x2.dec === 0) skipN++; } }); });
       const willChange = tot.a + tot.u;
       let x = `<div class="sync-total"><b>${tot.a}</b> added · <b>${tot.u}</b> updated · <b class="loss">${tot.r}</b> removed · ${tot.s} unchanged</div>`;
       if (tot.r) x += `<label class="row check-row" style="margin:8px 0"><input type="checkbox" id="sy_rem"${(REMOVE_OK ? ' checked' : '')}> <span>Remove <b>${tot.r}</b> holding${(tot.r === 1 ? '' : 's')} that ${(tot.r === 1 ? 'is' : 'are')} not in the file <small class="muted">(sold since the last import)</small></span></label>`;
-      if (gatedN) x += `<div class="card soft"><b>${gatedN} row${(gatedN === 1 ? '' : 's')} differ from what the app holds</b><div class="hint">They start as skipped, so nothing changes unless you pick it. Each row shows the file's value and the app's value.</div><div class="row gap"><button class="btn sm ghost" id="sy_all" type="button">Apply all ${gatedN}</button><button class="btn sm ghost" id="sy_none" type="button">Skip all</button></div></div>`;
+      // 7.61: if he presses Apply without picking, say so in the button itself. "Still unchanged" after an import was the
+      // symptom of a gate that kept every row and a button that looked like it had applied them.
+      if (gatedN) x += `<div class="card soft"><b>${gatedN} row${(gatedN === 1 ? '' : 's')} differ from what the app holds</b><div class="hint">${(skipN === gatedN ? `<b>All ${gatedN} are set to keep the app's value</b>, so this import will not change ${(gatedN === 1 ? 'it' : 'them')}. Tap <b>Apply all ${gatedN}</b> to take the file's figures, or pick rows one by one.` : `<b>${(gatedN - skipN)}</b> will take the file's figure and <b>${skipN}</b> will keep the app's value.`)}</div><div class="row gap"><button class="btn sm ghost" id="sy_all" type="button">Apply all ${gatedN}</button><button class="btn sm ghost" id="sy_none" type="button">Skip all</button></div></div>`;
       x += html;
-      x += `<div class="sticky-save row"><button class="btn ghost grow" id="sy_cancel" type="button">Cancel</button><button class="btn grow" id="sy_apply" type="button"${((tot.r && !REMOVE_OK) ? ' disabled' : '')}>${(tot.r ? `Apply (changes ${willChange}, removes ${tot.r})` : 'Apply')}</button></div>`;
+      x += `<div class="sticky-save row"><button class="btn ghost grow" id="sy_cancel" type="button">Cancel</button><button class="btn grow" id="sy_apply" type="button"${((tot.r && !REMOVE_OK) ? ' disabled' : '')}>${(tot.r ? `Apply (changes ${willChange}, removes ${tot.r}${(skipN ? `, keeps ${skipN}` : '')})` : (skipN ? `Apply (keeps ${skipN} as ${(skipN === 1 ? 'it is' : 'they are')})` : 'Apply'))}</button></div>`;
       if (tot.r && !REMOVE_OK) x += `<p class="hint">Tick the line above to let the import remove ${tot.r} holding${(tot.r === 1 ? '' : 's')}. Until then it will not touch ${(tot.r === 1 ? 'it' : 'them')}.</p>`;
       body.innerHTML = x;
       $$('[data-untag]', body).forEach(c => { c.onchange = () => { state[+c.getAttribute('data-untag')].includeUntagged = c.checked; draw(); }; });

@@ -6,6 +6,8 @@
  * the window % under it, as before.
  * Hide amounts: the value, the rupee gain and the % carry data-amt (blurred, as the rows were before); the per-share
  * price stays visible, as LTP / NAV does in the Holdings list.
+ * 7.17: the share / unit count carries the theme's accent colour (span.s13-qty), and every row carries data-id so a tap
+ * opens that holding (js/sheetclick-7-17.js).
  * Pure string builders, exported for Node tests (tests/7.13.test.js). */
 'use strict';
 var SheetRows = (function () {
@@ -39,6 +41,15 @@ var SheetRows = (function () {
     var ok = isFinite(p);
     return '<small class="' + (ok ? tone(p) : 'muted') + '" data-amt' + (ok ? '' : ' title="no price history for this window"') + '>' + (ok ? Cx.fmtPct(p) : '\u2014') + '</small>';
   }
+  // 7.17: the quantity is the last part of the sub line ("CESC · NSE · 800 sh"); it gets its own span so it can carry
+  // the theme's accent colour while the rest of the line stays muted. Anything that does not end in a count is left whole.
+  function subHtml(r) {
+    var sub = String((r && r.sub) || '');
+    var m = sub.match(/^(.*?)(\d[\d,.]*\s*(?:sh|units|g))$/);
+    if (!m) return '<small class="s13-sub">' + h(sub) + '</small>';
+    var head = m[1].replace(/\s*\u00B7\s*$/, '');
+    return '<small class="s13-sub">' + (head ? h(head) + ' \u00B7 ' : '') + '<span class="s13-qty">' + h(m[2]) + '</span></small>';
+  }
   function headHtml(k, sortKey) {
     var x = head(k);
     var on = SORT_COL.hasOwnProperty(sortKey) ? SORT_COL[sortKey] : -1;
@@ -49,14 +60,14 @@ var SheetRows = (function () {
   function rowHtml(r, k, w) {
     w = w || {};
     var p = +w.pct;
-    var name = '<span role="cell" class="s13-c s13-cn"><span class="s13-nm">' + h((r && r.name) || '\u2014') + '</span><small class="s13-sub">' + h((r && r.sub) || '') + '</small></span>';
+    var name = '<span role="cell" class="s13-c s13-cn"><span class="s13-nm">' + h((r && r.name) || '\u2014') + '</span>' + subHtml(r) + '</span>';
     if (!hasPriceCol(k)) {
-      return '<div class="s13-row" role="row">' + name +
+      return '<div class="s13-row" role="row" data-id="' + h((r && r.id) || '') + '">' + name +
         '<span role="cell" class="s13-c s13-cv"><b data-amt>' + Cx.fmtShort((r && r.value) || 0) + '</b>' + pctHtml(p) + '</span></div>';
     }
     var a = w.amt;
     var aok = a !== null && a !== undefined && a !== '' && isFinite(+a);
-    return '<div class="s13-row" role="row">' + name +
+    return '<div class="s13-row" role="row" data-id="' + h((r && r.id) || '') + '">' + name +
       '<span role="cell" class="s13-c s13-cp"><b>' + priceText(r) + '</b>' + pctHtml(p) + '</span>' +
       '<span role="cell" class="s13-c s13-cv"><b data-amt>' + Cx.fmtShort((r && r.value) || 0) + '</b><small class="' + (aok ? tone(+a) : 'muted') + '" data-amt>' + gainText(a) + '</small></span></div>';
   }
@@ -66,6 +77,6 @@ var SheetRows = (function () {
     return '<div class="s13-tbl ledcls-rows' + (hasPriceCol(k) ? ' s13-3' : ' s13-2') + '" role="table" aria-label="' + h(head(k)[0] + ' holdings') + '">' +
       headHtml(k, sortKey) + (rows || '<div class="s13-empty muted small">Nothing in this class yet.</div>') + '</div>';
   }
-  return { HEAD: HEAD, SORT_COL: SORT_COL, hasPriceCol: hasPriceCol, priceText: priceText, gainText: gainText, headHtml: headHtml, rowHtml: rowHtml, tableHtml: tableHtml };
+  return { HEAD: HEAD, SORT_COL: SORT_COL, hasPriceCol: hasPriceCol, priceText: priceText, gainText: gainText, subHtml: subHtml, headHtml: headHtml, rowHtml: rowHtml, tableHtml: tableHtml };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SheetRows;

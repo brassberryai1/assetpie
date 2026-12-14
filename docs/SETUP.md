@@ -32,4 +32,20 @@ Everything is in the repo and stays switched off until these one-time owner step
    `match /users/{uid}/{doc=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`
    (the checker uses the service account, which bypasses rules).
 
+6. **Family cloud (7.35)**: one shared copy for several Gmail IDs at `shared/{family}/sync/fp_family`. Replace the rules with:
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /users/{uid}/{doc=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+       match /access/{fam} { allow read: if request.auth != null; allow write: if false; }
+       match /shared/{fam}/{doc=**} {
+         allow read, write: if request.auth != null
+           && request.auth.token.email in get(/databases/$(database)/documents/access/$(fam)).data.emails;
+       }
+     }
+   }
+   ```
+   Then create collection `access`, document `dugar` (the Family ID), field `emails` (array) with each allowed Gmail in lower case. Only the console can change that list.
+
 After step 2 every push to `main` deploys to Firebase Hosting (`.github/workflows/firebase-hosting.yml`) and the alert checker (`.github/workflows/alerts.yml`, every 15 min Mon–Fri 09:00–15:45 IST, plus 09:00 IST daily for FDs) starts running. Until then both workflows log one line and finish green. GitHub's scheduled runs can be a few minutes late, and GitHub pauses schedules in a repo with no commits for 60 days (re-enable under Actions).

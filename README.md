@@ -7,6 +7,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
 
+## New in 7.35
+
+Family cloud (`js/app/famsync.js`): one shared copy in Firestore `shared/{family}/sync/fp_family`, readable and writable only by the Gmail IDs in `access/{family}.emails` (Firestore rules, docs/SETUP.md step 6). A change here uploads after 6 s, and the app checks for a newer copy every 45 s and when it comes back to the front. `FStore.findFile/upload` take a folder prefix.
+
 ## New in 7.34
 
 Screener runs in the background: `renderScreener` / `renderDataCheck` paint only while their own tab is in view, so a running scan no longer replaces Live calls or any other screen. `scrBgBadge` shows a progress pill (`#scrBgPill`) while a scan runs behind another screen. Hardware LED Dial home: the face is about 236px and the black well is 7px.

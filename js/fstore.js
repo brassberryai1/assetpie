@@ -29,23 +29,25 @@
   }
   function str(f, k) { return f && f[k] ? (f[k].stringValue != null ? f[k].stringValue : String(f[k].integerValue || '')) : ''; }
   // same shape as GDrive.findFile: { id, src, modifiedTime, appProperties: { stamp } } or null
-  function findFile(name) {
-    return api('users/{uid}/sync/' + encodeURIComponent(name)).then(d => {
+  // 7.35: pre picks the folder: 'users/{uid}/sync/' (own, default) or 'shared/{family}/sync/' (family cloud)
+  function findFile(name, pre) {
+    pre = pre || 'users/{uid}/sync/';
+    return api(pre + encodeURIComponent(name)).then(d => {
       if (!d || !d.fields) return null;
-      return { id: name, src: 'fs', parts: +str(d.fields, 'parts') || 0, modifiedTime: d.updateTime, appProperties: { stamp: str(d.fields, 'stamp'), userId: str(d.fields, 'userId') } };
+      return { id: name, src: 'fs', pre: pre, by: str(d.fields, 'by'), parts: +str(d.fields, 'parts') || 0, modifiedTime: d.updateTime, appProperties: { stamp: str(d.fields, 'stamp'), userId: str(d.fields, 'userId') } };
     });
   }
   function download(file) {
     const n = file.parts || 0, out = [];
     let p = Promise.resolve();
-    for (let i = 0; i < n; i++) p = p.then(() => api('users/{uid}/sync/' + encodeURIComponent(file.id) + '/parts/' + i)).then(d => { if (!d) throw new Error('Firestore copy is incomplete'); out.push(str(d.fields, 'd')); });
+    for (let i = 0; i < n; i++) p = p.then(() => api((file.pre || 'users/{uid}/sync/') + encodeURIComponent(file.id) + '/parts/' + i)).then(d => { if (!d) throw new Error('Firestore copy is incomplete'); out.push(str(d.fields, 'd')); });
     return p.then(() => out.join(''));
   }
-  function upload(name, text, appProps) {
+  function upload(name, text, appProps, folder) {
     return signIn().then(s => {
-      const pre = 'users/' + s.uid + '/sync/' + name, writes = [], n = Math.max(1, Math.ceil(text.length / PART));
+      const pre = (folder || 'users/{uid}/sync/').replace('{uid}', s.uid) + name, writes = [], n = Math.max(1, Math.ceil(text.length / PART));
       for (let i = 0; i < n; i++) writes.push({ update: { name: docName(pre + '/parts/' + i), fields: { d: { stringValue: text.slice(i * PART, (i + 1) * PART) } } } });
-      const meta = { parts: { integerValue: String(n) }, stamp: { stringValue: String((appProps || {}).stamp || '') }, userId: { stringValue: String((appProps || {}).userId || '') }, v: { stringValue: '1' } };
+      const meta = { parts: { integerValue: String(n) }, stamp: { stringValue: String((appProps || {}).stamp || '') }, userId: { stringValue: String((appProps || {}).userId || '') }, v: { stringValue: '1' }, by: { stringValue: String((appProps || {}).by || '') } };
       writes.push({ update: { name: docName(pre), fields: meta } });
       return api(base() + ':commit', { method: 'POST', body: JSON.stringify({ writes: writes }) }).then(() => ({ id: name, src: 'fs', parts: n, appProperties: appProps || {} }));
     });
@@ -58,7 +60,8 @@
     return api(path + '?' + q, { method: 'PATCH', body: JSON.stringify({ fields: fields }) });
   }
   function signOut() { sess = null; }
-  const FStore = { configured: configured, findFile: findFile, download: download, upload: upload, getDoc: getDoc, patchDoc: patchDoc, signOut: signOut, PART: PART };
+  function email() { return root.GDrive && root.GDrive.token && (root.GDrive.token() || {}).email || ''; }
+  const FStore = { configured: configured, findFile: findFile, download: download, upload: upload, getDoc: getDoc, patchDoc: patchDoc, signOut: signOut, email: email, PART: PART };
   if (typeof module !== 'undefined' && module.exports) module.exports = FStore;
   else root.FStore = FStore;
 }))(typeof window !== 'undefined' ? window : globalThis);

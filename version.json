@@ -1,11 +1,17 @@
 {
-  "version": "7.34",
+  "version": "7.35",
   "notes": [
-    "7.34: the Screener now works in the background. While it runs you can open Live calls or any other screen and stay there. A small 'Screener 12 / 40' pill shows its progress, and a tap on it opens the Screener.",
-    "Data check also never replaces the screen you moved to.",
-    "Hardware LED themes, Dial home: the dial face is bigger and the black surround is thinner, so both look medium."
+    "7.35: Family cloud (Firebase). Settings › Family cloud keeps one shared copy of the portfolio in Firebase. Every Gmail ID you allow in the Firebase console sees the same data, and anyone's change reaches all phones on its own (it checks every 45 s and when the app opens), so you no longer upload the same files on every phone.",
+    "If two people change the data at the same time, the app asks which copy to keep. 'Send this phone's data to all' replaces the family copy."
   ],
   "history": [
+    {
+      "version": "7.35",
+      "notes": [
+        "7.35: Family cloud (Firebase). Settings › Family cloud keeps one shared copy of the portfolio in Firebase. Every Gmail ID you allow in the Firebase console sees the same data, and anyone's change reaches all phones on its own (it checks every 45 s and when the app opens), so you no longer upload the same files on every phone.",
+        "If two people change the data at the same time, the app asks which copy to keep. 'Send this phone's data to all' replaces the family copy."
+      ]
+    },
     {
       "version": "7.34",
       "notes": [

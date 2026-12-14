@@ -8,6 +8,7 @@ function renderSettings(el) {
     ['theme', '🎨', 'Theme', `Colour, grid / layout, navigation, font, pattern, style · now ${themeSummary()}`],
     ['appname', '🏷️', 'App name', APP_NAME + ' · ' + APP_FAMILY + ' (the name and the line under it)'],
     ['account', '☁️', 'Account & Google Drive sync', acctStatus()],
+    ['famcloud', '👨‍👩‍👧', 'Family cloud (Firebase) · NEW', typeof famStatus === 'function' ? famStatus() : 'Off'],
     ['downloads', '⬇️', 'Downloads · PDF & Excel (NEW)', 'Detailed family profile, statements, charts / data-only PDFs and multi-sheet Excel workbook'],
     ['family', '👪', 'Persons & folders', (S.persons || []).length + ' persons · ' + S.members.length + ' folders'],
     ['manage', '👥', 'Manage profiles', 'Add, delete, move or reorder main names and sub-folders'],
@@ -40,7 +41,7 @@ function renderSettings(el) {
     ['about', 'ℹ️', 'About', APP_NAME + ' ' + APP_VERSION]
   ];
   // 4.01: the long Settings list is split into closed blocks (CLAUDE.md › UI rules)
-  const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'cover', 'bg', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'family', 'manage', 'check', 'brokers']],
+  const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'cover', 'bg', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'famcloud', 'family', 'manage', 'check', 'brokers']],
     ['tools', '🧰 Holdings tools', ['shwatch', 'health', 'divcal', 'earnings', 'goals', 'wlnotes', 'tax', 'downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['push', 'prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
     ['safe', '🔒 Security & backup', ['security', 'backup']], ['app', 'ℹ️ App', ['update', 'install', 'about']]];
   const rowHtml1 = r => {
@@ -76,6 +77,7 @@ function renderSettings(el) {
       else if (k === 'codes') fillCodes({ manual: true }).then(() => { render(true); });
       else if (k === 'security') openSecurity();
       else if (k === 'account') openAccount();
+      else if (k === 'famcloud') openFamilyCloud();
       else if (k === 'apikeys') setTab('apikeys');
       else if (k === 'appearance') openAppearance();
       else if (k === 'appname') openAppNameSettings();

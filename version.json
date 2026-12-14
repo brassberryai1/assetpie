@@ -1,9 +1,15 @@
 {
-  "version": "7.55",
+  "version": "7.56",
   "notes": [
-    "7.55: the Non trading card now decides by today's NSE bhavcopy instead of the row's own price field - a scrip NSE did not trade today and that no quote reaches is listed there, while a row with a live quote is never called non trading."
+    "7.56: paper that stopped trading shows its last traded close from the record, not the imported statement price - Sanco now reads not trading, last close Rs 2.90 on 4 Jun 2026, valued at that close. The headline Value counts trading paper only and names the non-trading amount kept apart below it."
   ],
   "history": [
+    {
+      "version": "7.56",
+      "notes": [
+        "7.56: paper that stopped trading shows its last traded close from the record, not the imported statement price - Sanco now reads not trading, last close Rs 2.90 on 4 Jun 2026, valued at that close. The headline Value counts trading paper only and names the non-trading amount kept apart below it."
+      ]
+    },
     {
       "version": "7.55",
       "notes": [

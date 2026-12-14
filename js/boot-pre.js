@@ -6,10 +6,12 @@
   var id = 'orig', wide = matchMedia('(min-width: 700px) and (min-aspect-ratio: 1/1)').matches;
   // 7.04: the default is the moving 'Market pulse' cover (p1); an explicit pick (orig included) is kept
   try { id = localStorage.getItem('fp_cover') || 'p1'; } catch (e) { }
+  // 7.47: the n1 / a1 / g1 covers (Royal Navy, Aurora Orb, Liquid Gold) are removed; a saved pick goes back to the default p1
+  if (/^(n1|a1|g1)$/.test(id)) { id = 'p1'; try { localStorage.removeItem('fp_cover'); } catch (e) { } }
   var b = id === 'orig' ? 'img/cover-bull-bear-2' : 'img/cover-royal-' + id;
   var w = id === 'orig' ? 'img/cover-bull-bear-wide' : b + '-wide';
-  // 7.05-fix5: three more moving covers, one per new theme (n1 Royal Navy, a1 Aurora Orb, g1 Liquid Gold)
-  var vids = { p1: 'img/cover-pulse.mp4', n1: 'img/cover-n1.mp4', a1: 'img/cover-a1.mp4', g1: 'img/cover-g1.mp4' };
+  // 7.47: three soft 3D covers (s1 Soft Blue, c1 Soft Capsule, l1 Soft Slate); n1 / a1 / g1 (7.05-fix5) are removed
+  var vids = { p1: 'img/cover-pulse.mp4', s1: 'img/cover-s1.mp4', c1: 'img/cover-c1.mp4', l1: 'img/cover-l1.mp4' };
   var hasV = Object.prototype.hasOwnProperty.call(vids, id);
   if (!hasV && !/^(orig|r1|v[12]|m[1-3]|custom)$/.test(id)) { id = 'orig'; b = 'img/cover-bull-bear-2'; w = 'img/cover-bull-bear-wide'; }
   var o = { id: id, p: b, w: w };
@@ -49,6 +51,8 @@
     if (!h) return;
     var d = document.documentElement, mc = h.menuColor || (h.menuDark ? 'dark' : 'default');
     if (h.dark) d.classList.add('dark');
+    // 7.47: Royal Navy, Aurora Orb and Liquid Gold are removed; paint the default theme until the app saves it
+    if (/^(royalnavy|auroraorb|liquidgold)$/.test(h.theme || '')) { h.theme = 'cyberglass'; h.dark = true; }
     if (h.theme) d.setAttribute('data-theme', h.theme);
     if (mc === 'dark') d.classList.add('menu-dark');
     if (mc === 'light') d.classList.add('menu-light');

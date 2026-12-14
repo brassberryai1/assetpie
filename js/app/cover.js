@@ -1,14 +1,15 @@
 /* MarketPulse Pro · 4.29: opening-cover picker (Settings > Look & feel > Opening cover). On demand (group 'cover').
- * The choice is kept on this device only: localStorage fp_cover = p1 | n1 | a1 | g1 | orig | r1 | v1 | v2 | m1..m3 | custom. A photo you pick yourself is
+ * The choice is kept on this device only: localStorage fp_cover = p1 | s1 | c1 | l1 | orig | r1 | v1 | v2 | m1..m3 | custom. A photo you pick yourself is
  * resized here (768x1376 portrait + 2400x1080 wide) and stored as fp_cover_p / fp_cover_w. index.html reads them
  * before the opening screen draws. Only the chosen cover's files are ever downloaded; thumbnails are ~4 KB each. */
 'use strict';
 const COVERS = [
   { id: 'p1', name: 'Market pulse', sub: 'Moving neon candles (video)', base: 'img/cover-royal-p1', wide: 'img/cover-royal-p1-wide' },
   // 7.05-fix5: one moving 3D cover per new theme
-  { id: 'n1', name: 'Royal Navy', sub: 'Spinning gold coin, rising gold columns (video)', base: 'img/cover-royal-n1', wide: 'img/cover-royal-n1-wide' },
-  { id: 'a1', name: 'Aurora Orb', sub: 'Glowing orb, orbiting planets, aurora (video)', base: 'img/cover-royal-a1', wide: 'img/cover-royal-a1-wide' },
-  { id: 'g1', name: 'Liquid Gold', sub: 'Liquid gold capsule, coin stacks (video)', base: 'img/cover-royal-g1', wide: 'img/cover-royal-g1-wide' },
+  // 7.47: one moving soft 3D cover per soft theme
+  { id: 's1', name: 'Soft Blue', sub: 'White soft 3D tiles, blue dial, rising bars (video)', base: 'img/cover-royal-s1', wide: 'img/cover-royal-s1-wide' },
+  { id: 'c1', name: 'Soft Capsule', sub: 'Grey soft 3D, liquid filling dark capsules (video)', base: 'img/cover-royal-c1', wide: 'img/cover-royal-c1-wide' },
+  { id: 'l1', name: 'Soft Slate', sub: 'Grey soft 3D, slate-blue capsules rising (video)', base: 'img/cover-royal-l1', wide: 'img/cover-royal-l1-wide' },
   { id: 'orig', name: 'Glass sheet', sub: 'Glass bars on a circuit sheet', base: 'img/cover-glass', wide: 'img/cover-glass' },
   { id: 'r1', name: 'Royal original', sub: 'Gold bull and silver bear, face to face', base: 'img/cover-royal-r1', wide: 'img/cover-royal-r1-wide' },
   { id: 'v1', name: 'Gold bull', sub: 'Full bull, charging', base: 'img/cover-royal-v1', wide: 'img/cover-royal-v1-wide' },
@@ -17,7 +18,15 @@ const COVERS = [
   { id: 'm2', name: 'Rose-gold bull', sub: 'Rose gold against platinum bear', base: 'img/cover-royal-m2', wide: 'img/cover-royal-m2-wide' },
   { id: 'm3', name: 'Bronze bull and bear', sub: 'Aged bronze, green patina', base: 'img/cover-royal-m3', wide: 'img/cover-royal-m3-wide' }
 ];
-function coverChoice() { try { return localStorage.getItem('fp_cover') || 'p1'; } catch (e) { return 'p1'; } }
+// 7.47: the Royal Navy, Aurora Orb and Liquid Gold covers (n1, a1, g1) are removed; a phone still set to one goes back to the default (p1)
+var COVER_RETIRED = ['n1', 'a1', 'g1'];
+function coverChoice() {
+  try {
+    const id = localStorage.getItem('fp_cover') || 'p1';
+    if (COVER_RETIRED.indexOf(id) >= 0) { localStorage.removeItem('fp_cover'); return 'p1'; }
+    return id;
+  } catch (e) { return 'p1'; }
+}
 // resize a picked photo to cover-sized JPEGs. Portrait: centre crop. Wide: the photo centred (soft edges) on its own edge colour.
 function coverFromPhoto(file) {
   return new Promise((res, rej) => {

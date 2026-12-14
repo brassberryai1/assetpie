@@ -45,66 +45,78 @@ function pulseHeroHtml(t) {
   let chart = ''; try { chart = heroChartSvg().replace(/mhFill/g, 'puFill'); } catch (e) { }
   return `<div class="pu-hero span2 ${up ? 'up' : 'down'}">${arc}<div class="pu-val"><b>${C.fmtINR(t.value, 0)}</b><small>${esc(dayWord(true))} <span class="nwv">${sgn(t.dayChange, C.fmtShort)} (${C.fmtPct(t.dayChangePct)})</span></small></div></div>${rings ? `<div class="pu-rings span2">${rings}</div>` : ''}${chart ? `<div class="pu-chart span2"><small>NIFTY 50 · ${esc(dialSessionLabelShort())}</small>${chart}</div>` : ''}`;
 }
-// 7.05-fix5: Royal Navy, Aurora Orb and Liquid Gold each draw their own top of Home (css/kits-6-47-sculpted.css, the
-// 7.05-fix5 block). Every figure is the same summary the net worth card uses; nothing here is invented. No half gauge.
-var TRIO_THEMES = ['royalnavy', 'auroraorb', 'liquidgold'];
-function trioTheme() { const th = String((S.settings && S.settings.theme) || ''); return TRIO_THEMES.indexOf(th) >= 0 ? th : ''; }
-// the biggest classes as a share of the whole portfolio, biggest first
-function trioClasses(t, n) {
-  const tot = t.value || 0; if (!(tot > 0)) return [];
-  return Object.keys(t.byClass || {}).map(k => ({ k, v: t.byClass[k] })).filter(x => isFinite(x.v) && x.v > 0).sort((a, b) => b.v - a.v).slice(0, n)
-    .map(x => ({ k: x.k, label: C.CLASS_LABEL[x.k] || x.k, pct: x.v / tot * 100, v: x.v }));
+// 7.47: Royal Navy, Aurora Orb and Liquid Gold (7.05-fix5) are removed from the app; their tops of Home went with them.
+// 7.47: Soft Blue, Soft Capsule and Soft Slate - three soft-3D (neumorphic) looks from his three reference pictures,
+// each with its own top of Home (css/kits-6-47-sculpted.css). Every figure is the same summary the net worth card uses
+// (net worth, today's or the last session's change, invested, total P&L and the class split); nothing is invented.
+// No half gauge: Soft Blue's dial is a full round clock face.
+var SOFT_THEMES = ['softblue', 'softcapsule', 'softslate'];
+function softTheme() { const th = String((S.settings && S.settings.theme) || ''); return SOFT_THEMES.indexOf(th) >= 0 ? th : ''; }
+// Equity, MF, FD, Gold (gold + SGBs) and Bonds as a share of the whole portfolio, always in this order and always all five
+function softClasses(t) {
+  const b = t.byClass || {}, tot = t.value || 0;
+  const v = k => { const x = +b[k]; return isFinite(x) && x > 0 ? x : 0; };
+  return [['eq', 'Equity', v('stock')], ['mf', 'MF', v('mf')], ['fd', 'FD', v('fd')], ['gold', 'Gold', v('gold') + v('sgb')], ['bond', 'Bonds', v('bond')]]
+    .map(r => ({ k: r[0], label: r[1], v: r[2], pct: tot > 0 ? Math.max(0, Math.min(100, r[2] / tot * 100)) : 0 }));
 }
-// the first saved goal with a target, as Home's goal ring reads it
-function trioGoal(t) {
-  try {
-    const goals = (S.settings && S.settings.v5 && S.settings.v5.goals) || [];
-    const g0 = goals.filter(g => { return g && +g.target > 0; })[0];
-    if (g0) return { name: g0.name || 'Goal', target: +g0.target, p: Math.max(0, Math.min(1, t.value / (+g0.target))) };
-  } catch (e) { }
-  return null;
+var SOFT_ICON = {
+  add: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  hold: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="4.4" rx="1.6" fill="currentColor"/><rect x="3.5" y="9.8" width="17" height="4.4" rx="1.6" fill="currentColor" opacity=".75"/><rect x="3.5" y="15.6" width="17" height="4.4" rx="1.6" fill="currentColor" opacity=".5"/></svg>',
+  pie: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.2A8.8 8.8 0 1 0 20.8 13H11z" fill="currentColor"/><path d="M13 1.6V11h9.4A9.4 9.4 0 0 0 13 1.6z" fill="currentColor" opacity=".55"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z" fill="currentColor"/><path class="ln" d="M9 12h7M9 15.5h7M9 19h4.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/></svg>'
+};
+function softKey(icon, label, attr, cls) { return `<button type="button" class="${cls}" ${attr} aria-label="${esc(label)}"><i class="sf-ico">${SOFT_ICON[icon]}</i><span>${esc(label)}</span></button>`; }
+// Soft Blue's round dial: 0% at 12 o'clock, +-6% a half turn either way (clamped), a blue arc from 12 o'clock to the hand
+function softDialSvg(pct) {
+  const p = isFinite(pct) ? Math.max(-6, Math.min(6, pct)) : 0, ang = p / 6 * 180, R = 74, cx = 90, cy = 90;
+  let ticks = '';
+  for (let i = 0; i < 60; i++) {
+    const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 60 : 56, r2 = 64;
+    ticks += `<line x1="${(cx + r1 * Math.sin(a)).toFixed(1)}" y1="${(cy - r1 * Math.cos(a)).toFixed(1)}" x2="${(cx + r2 * Math.sin(a)).toFixed(1)}" y2="${(cy - r2 * Math.cos(a)).toFixed(1)}" class="${i % 5 ? 'sb-tk' : 'sb-tk5'}"/>`;
+  }
+  const L = 2 * Math.PI * R, arcLen = Math.abs(ang) / 360 * L;
+  const arc = arcLen > 0.5 ? `<circle cx="${cx}" cy="${cy}" r="${R}" class="sb-arc ${p >= 0 ? 'up' : 'dn'}" stroke-dasharray="${arcLen.toFixed(1)} ${L.toFixed(1)}" transform="rotate(${p >= 0 ? -90 : (-90 + ang).toFixed(1)} ${cx} ${cy})"/>` : '';
+  const ha = ang * Math.PI / 180, hx = cx + 50 * Math.sin(ha), hy = cy - 50 * Math.cos(ha), kx = cx + R * Math.sin(ha), ky = cy - R * Math.cos(ha);
+  return `<svg class="sb-dial-svg" viewBox="0 0 180 180" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${R}" class="sb-ring"/>${arc}${ticks}<line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" class="sb-hand"/><circle cx="${cx}" cy="${cy}" r="5" class="sb-hub"/><circle cx="${kx.toFixed(1)}" cy="${ky.toFixed(1)}" r="5.5" class="sb-knob"/></svg>`;
 }
-// the Nifty session as n bar heights (25..100), its shape only: highest price = tallest bar
-function trioNiftyBars(n) {
-  try {
-    const sd = heroData()['^NSEI']; const pts = sd && sd.points; if (!pts || pts.length < 4) return null;
-    const v = []; for (let i = 0; i < n; i++) v.push(pts[Math.round(i * (pts.length - 1) / (n - 1))][1]);
-    const lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = (hi - lo) || 1;
-    return { h: v.map(x => 25 + (x - lo) / sp * 75), up: (sd.pct || 0) >= 0, label: dialSessionLabelShort() };
-  } catch (e) { return null; }
-}
-var TRIO_COLORS = { royalnavy: ['#2EE6C3', '#FF4D8D', '#F5C542', '#9D8BFF'], auroraorb: ['#3D6BFF', '#00E5A0', '#FDCB6E', '#FF9F43'] };
-function trioHeroHtml(t, th) {
+function softHeroHtml(t, th) {
   const up = (t.dayChange || 0) >= 0, dir = up ? 'up' : 'down';
-  const nw = C.fmtINR(t.value, 0);
-  const day = `${sgn(t.dayChange, C.fmtShort)} (${C.fmtPct(t.dayChangePct)})`;
-  if (th === 'royalnavy') {
-    const cl = trioClasses(t, 4), col = TRIO_COLORS.royalnavy, R = 22, L = 2 * Math.PI * R;
-    const ribbon = cl.length ? `<div class="rn-ribbon" aria-hidden="true">${cl.map((c, i) => `<i style="width:${c.pct.toFixed(2)}%;--c:${col[i]}"></i>`).join('')}</div>` : '';
-    const rings = cl.map((c, i) => `<div class="rn-ring"><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="rn-rt" cx="28" cy="28" r="${R}"/><circle class="rn-rf" cx="28" cy="28" r="${R}" stroke="${col[i]}" stroke-dasharray="${(L * c.pct / 100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 28 28)"/></svg><span>${esc(c.label)}</span><b>${c.pct.toFixed(0)}%</b></div>`).join('');
-    return `<div class="rn-hero span2 ${dir}"><small class="rn-k">Net worth</small><b class="rn-nw" data-amt>${nw}</b><span class="rn-chip"><span class="rn-dw">${esc(dayWord())}</span> <span class="nwv" data-amt>${day}</span></span>${ribbon}<div class="rn-two"><div><small>Invested</small><b data-amt>${C.fmtShort(t.invested)}</b></div><div><small>Total P&amp;L</small><b data-amt>${sgn(t.pnl, C.fmtShort)}</b><em>${C.fmtPct(t.pnlPct)}</em></div></div></div>` +
-      (rings ? `<div class="rn-rings span2">${rings}</div>` : '') +
-      `<div class="rn-btns span2"><button type="button" class="rn-pill" data-act="add">+ Add</button><button type="button" class="rn-pill o" data-act="reports">Report</button></div>`;
+  const nw = C.fmtINR(t.value, 0), dw = dayWord(), cl = softClasses(t);
+  const day = sgn(t.dayChange, C.fmtShort), dayPct = C.fmtPct(t.dayChangePct);
+  const now = new Date(), dstr = now.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  if (th === 'softblue') {
+    const bars = cl.map((c, i) => `<div class="sb-bar${i % 2 ? ' y' : ''}"><small>${c.pct.toFixed(0)}%</small><span class="sb-track"><i style="height:${Math.max(c.pct > 0 ? 4 : 0, c.pct).toFixed(1)}%"></i></span><b>${esc(c.label)}</b></div>`).join('');
+    return `<div class="sb-top span2 ${dir}">` +
+      `<div class="sb-w sb-nw span2"><small class="sb-k">Net worth</small><b class="sb-big" data-amt>${nw}</b><small class="sb-date">${esc(dstr)} · <span class="nwv" data-amt>${esc(dw)} ${day} (${dayPct})</span></small><span class="sb-lr"><span class="sb-line" title="Total return"><i style="width:${Math.max(0, Math.min(100, t.pnlPct || 0)).toFixed(1)}%"></i></span><small class="${(t.pnl || 0) >= 0 ? '' : 'neg'}">${C.fmtPct(t.pnlPct)} return</small></span></div>` +
+      `<div class="sb-w sb-badges span2"><div><small>Invested</small><b class="sb-bd" data-amt>${C.fmtShort(t.invested)}</b></div><div><small>Total P&amp;L</small><b class="sb-bd${(t.pnl || 0) >= 0 ? '' : ' r'}" data-amt>${sgn(t.pnl, C.fmtShort)}</b></div><div><small>${esc(dw)}</small><b class="sb-bd y${up ? '' : ' r'}" data-amt>${day}</b></div></div>` +
+      `<div class="sb-w sb-keys">${softKey('add', 'Add', 'data-act="add"', 'sb-key')}${softKey('hold', 'Holdings', 'data-qt="holdings"', 'sb-key')}${softKey('pie', 'Analysis', 'data-qt="analysis"', 'sb-key')}${softKey('doc', 'Reports', 'data-act="reports"', 'sb-key')}</div>` +
+      `<div class="sb-w sb-dial"><div class="sb-face">${softDialSvg(t.dayChangePct)}<span class="sb-dc"><b class="nwv">${dayPct}</b><small>${esc(dw)}</small></span></div></div>` +
+      `<div class="sb-w sb-count span2"><small class="sb-k">Asset mix</small><div class="sb-bars">${bars}</div></div></div>`;
   }
-  if (th === 'auroraorb') {
-    const cl = trioClasses(t, 4), col = TRIO_COLORS.auroraorb;
-    const planets = cl.map((c, i) => `<span class="ao-pl" style="--c:${col[i]};animation-delay:${-3 * i}s"><span>${esc(c.label.replace('Mutual Funds', 'MF').replace('Fixed Deposits', 'FD'))} ${c.pct.toFixed(0)}%</span></span>`).join('');
-    const bars = trioNiftyBars(18);
-    return `<div class="ao-hero span2 ${dir}"><div class="ao-cap">${esc(APP_NAME)} · Aurora</div><div class="ao-stage"><i class="ao-ring" aria-hidden="true"></i>${planets}<div class="ao-orb${nw.length > 12 ? ' long' : ''}"><small>Net worth</small><b data-amt>${nw}</b><small class="nwv" data-amt>${sgn(t.dayChange, C.fmtShort)} · ${C.fmtPct(t.dayChangePct)} ${esc(dayWord(true))}</small></div></div></div>` +
-      `<div class="ao-chips span2"><button type="button" data-act="add">\u26A1 Quick add</button><button type="button" class="p" data-qt="holdings">\u2665 Holdings</button><button type="button" data-qt="analysis">\u21C4 Analysis</button><button type="button" data-act="reports">\u2913 Report</button></div>` +
-      (bars ? `<div class="ao-bars span2 ${bars.up ? 'up' : 'dn'}"><small>NIFTY 50 · ${esc(bars.label)}</small><div class="ao-bi" aria-hidden="true">${bars.h.map((h, i) => `<i style="height:${h.toFixed(0)}%;animation-delay:${i * 50}ms"></i>`).join('')}</div></div>` : '');
+  if (th === 'softcapsule') {
+    const open = C.isMarketOpen();
+    const strip = cl.map(c => `<div><small>${esc(c.label === 'Equity' ? 'EQ' : c.label === 'Bonds' ? 'BOND' : c.label.toUpperCase())}</small><b>${c.pct.toFixed(0)}</b></div>`).join('');
+    const cap = (c, col) => `<div class="sc-cap ${col}"><div class="sc-tube"><i class="sc-liq" style="height:${Math.max(c.pct > 0 ? 6 : 0, c.pct).toFixed(1)}%"></i><b>${c.pct.toFixed(0)}%</b><small>${esc(c.label === 'MF' ? 'Mutual funds' : c.label)}</small></div></div>`;
+    return `<div class="sc-top span2 ${dir}">` +
+      `<div class="sc-clock"><div class="sc-cl"><small class="sc-k">Net worth</small><b class="sc-digits" data-amt>${nw}</b><small class="sc-date">${esc(now.toLocaleDateString('en-CA').replace(/-/g, '.'))} <span>${esc(now.toLocaleDateString('en-IN', { weekday: 'short' }))}</span></small></div>` +
+      `<div class="sc-cr"><b class="sc-tile nwv">${dayPct}</b><span class="sc-ap"><em class="${open ? 'on' : ''}">TODAY</em><em class="${open ? '' : 'on'}">LAST</em></span></div>` +
+      `<div class="sc-strip">${strip}</div></div>` +
+      `<div class="sc-badges"><div><i class="sc-hg" aria-hidden="true">\u29D7</i><span>${esc(dw)}</span><b class="sc-bd ${up ? 'g' : 'r'}" data-amt>${day}</b></div><div><i class="sc-hg" aria-hidden="true">\u29D7</i><span>Total P&amp;L</span><b class="sc-bd ${(t.pnl || 0) >= 0 ? 'g' : 'r'}" data-amt>${sgn(t.pnl, C.fmtShort)}</b></div><div><i class="sc-hg" aria-hidden="true">\u29D7</i><span>Invested</span><b class="sc-bd a" data-amt>${C.fmtShort(t.invested)}</b></div></div>` +
+      `<div class="sc-caps">${cap(cl[0], 'o')}${cap(cl[1], 'b')}</div>` +
+      `<div class="sc-row"><button type="button" class="sc-energy" data-act="add"><i class="sc-ring">${SOFT_ICON.add}</i><span><b>Add</b><small>investment</small></span></button>${softKey('doc', 'Reports', 'data-act="reports"', 'sc-sq')}${softKey('hold', 'Holdings', 'data-qt="holdings"', 'sc-sq')}</div></div>`;
   }
-  // liquidgold
-  const g = trioGoal(t);
-  const lvl = g ? g.p * 100 : Math.max(8, Math.min(92, 50 + (t.pnlPct || 0) / 2));
-  const capTxt = g ? `${Math.round(g.p * 100)}% of ${esc(g.name)} ${C.fmtShort(g.target)}` : `Total return ${C.fmtPct(t.pnlPct)}`;
-  const sq = trioClasses(t, 4).map(c => `<div><b>${c.pct.toFixed(0)}%</b><span>${esc(c.label.replace('Mutual Funds', 'MF').replace('Fixed Deposits', 'FD'))}</span></div>`).join('');
-  return `<div class="lg-hero span2 ${dir}"><small class="lg-k">Net worth</small><b class="lg-nw" data-amt>${nw}</b><small class="lg-d nwv" data-amt>${sgn(t.dayChange, C.fmtShort)} · ${C.fmtPct(t.dayChangePct)} ${esc(dayWord(true))}</small><div class="lg-cap"><div class="lg-liq" style="height:${Math.max(4, Math.min(100, lvl)).toFixed(0)}%"></div><span data-amt>${capTxt}</span></div></div>` +
-    (sq ? `<div class="lg-sq span2">${sq}</div>` : '') +
-    `<button type="button" class="lg-cta span2" data-act="add">Add investment</button>`;
+  // softslate
+  const who = isScoped() ? scopeName() : 'Whole family';
+  const ini = String(who).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'F';
+  const tubes = cl.map(c => `<div class="ss-tube${c.pct < 24 ? ' lo' : ''}"><i style="height:${Math.max(c.pct > 0 ? 8 : 0, c.pct).toFixed(1)}%"></i><b>${c.pct.toFixed(0)}%</b><small>${esc(c.label)}</small></div>`).join('');
+  return `<div class="ss-top span2 ${dir}">` +
+    `<div class="ss-time"><b class="ss-pill" data-amt>${nw}</b><ul><li>Net worth</li><li>${esc(dw)} <span class="nwv" data-amt>${day} (${dayPct})</span></li></ul></div>` +
+    `<div class="ss-prof"><span class="ss-av" aria-hidden="true">${esc(ini)}</span><span class="ss-pn"><b>${esc(who)}</b><small data-amt>Invested ${C.fmtShort(t.invested)} · P&amp;L ${sgn(t.pnl, C.fmtShort)} (${C.fmtPct(t.pnlPct)})</small></span><i class="ss-div" aria-hidden="true"></i>${softKey('add', 'Add', 'data-act="add"', 'ss-sq ss-add')}</div>` +
+    `<div class="ss-tubes">${tubes}</div>` +
+    `<div class="ss-keys">${softKey('hold', 'Holdings', 'data-qt="holdings"', 'ss-sq')}${softKey('pie', 'Analysis', 'data-qt="analysis"', 'ss-sq')}${softKey('doc', 'Reports', 'data-act="reports"', 'ss-sq')}</div></div>`;
 }
 function dialHeroHtml(t) {
-  const trio = trioTheme(); if (trio) return trioHeroHtml(t, trio);
+  const soft = softTheme(); if (soft) return softHeroHtml(t, soft);
   if (pulseTheme()) return pulseHeroHtml(t);
   const up = (t.dayChange || 0) >= 0;
   // 6.55: the Mixed hardware themes drop the corner button and make the face itself the door
@@ -325,6 +337,8 @@ function renderDashboard(el) {
   $$('[data-topid]', el).forEach(n => { n.onclick = () => { openHolding(n.getAttribute('data-topid')); }; });
   $$('[data-act="unpriced"]', el).forEach(n => { n.onclick = showUnpriced; });
   $$('[data-act="reports"]', el).forEach(n => { n.onclick = () => { setTab('reports'); }; });
+  // 7.47: the Add buttons on the 3D home tops open the same add sheet as Holdings (they were drawn but not wired here)
+  $$('[data-act="add"]', el).forEach(n => { n.onclick = () => { if (S.members && S.members.length) chooseAddType(); else if (typeof startEmptySetup === 'function') startEmptySetup(chooseAddType); else chooseAddType(); }; });
   $$('[data-qt]', el).forEach(n => { n.onclick = () => { setTab(n.getAttribute('data-qt')); }; });
   $$('[data-kpi]', el).forEach(n => {
     const go = () => {

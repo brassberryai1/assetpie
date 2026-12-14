@@ -61,10 +61,11 @@ var THEME_KITS = [['auto', 'Default', 'Classic look, light or dark with your pho
   ['pulseemerald', 'Pulse 3D Emerald', 'Pulse 3D: emerald glass, gold buttons, 3D dial and rings'],
   ['pulsemidnight', 'Pulse 3D Midnight Neon', 'Pulse 3D: midnight glass, teal and pink neon, 3D dial and rings'],
   ['pulsemaroon', 'Pulse 3D Royal Maroon', 'Pulse 3D: maroon glass, gold buttons, 3D dial and rings'],
-  // 7.05-fix5: three looks from his 13-design sheet, each its own layout, font, buttons and bottom bar (Theme Plus tiles)
-  ['royalnavy', 'Royal Navy', 'Navy glass cards, gold pill buttons, allocation ribbon and rings, floating glass bar'],
-  ['auroraorb', 'Aurora Orb', 'Moving aurora, glowing 3D orb with your net worth and orbiting classes, neon outline buttons, floating dock'],
-  ['liquidgold', 'Liquid Gold', 'Black marble, serif type, liquid gold capsule, embossed square tiles, text tab bar']];
+  // 7.47: Royal Navy, Aurora Orb and Liquid Gold (7.05-fix5) removed at his request
+  // 7.47: three soft-3D light looks, each its own home top, font, buttons and bottom bar (Theme Plus tiles)
+  ['softblue', 'Soft Blue', 'White soft 3D, royal blue and yellow, embossed keys, round dial, vertical mix bars'],
+  ['softcapsule', 'Soft Capsule', 'Light grey soft 3D, digital numbers, dark capsules with liquid fill, coloured badges'],
+  ['softslate', 'Soft Slate', 'Grey soft 3D, slate-blue tall capsules, raised square keys, profile row']];
 function themesPickerHtml() {
   const cur = S.settings.theme || 'auto';
   const grid = list => {
@@ -81,7 +82,7 @@ function themesPickerHtml() {
   // 6.60: the ten hardware tiles fold into two Theme Plus entries; each one opens the five colours from his source
   // 6.64: the seven sculpted 3D dials fold into a third entry the same way, with a chooser of seven
   const rest = nw.filter(k => { return !/^hw/.test(k[0]) && !isScTheme(k[0]) && !isPuTheme(k[0]) && !isTrioTheme(k[0]); });
-  return blockHtml('themplus', '✦ Theme Plus', hwPlusGroupHtml(cur), 'Two hardware layouts, the seven sculpted 3D dials, Pulse 3D in four colours, and Royal Navy, Aurora Orb and Liquid Gold. Tap one to choose.') +
+  return blockHtml('themplus', '✦ Theme Plus', hwPlusGroupHtml(cur), 'Two hardware layouts, the seven sculpted 3D dials, Pulse 3D in four colours, and the soft 3D Soft Blue, Soft Capsule and Soft Slate. Tap one to choose.') +
     (rest.length ? blockHtml('newthemes', '✨ New themes', grid(rest), rest.length + ' themes from the last rounds') : '') +
     blockHtml('oldthemes', 'Older themes', grid(old), old.length + ' themes, Default first');
 }
@@ -161,8 +162,9 @@ function openPuPaletteSheet(root) {
     });
   }, '', { size: 'narrow' });
 }
-// 7.05-fix5: Royal Navy, Aurora Orb and Liquid Gold. One look each (no colour sheet), so a tap applies it straight away.
-var TRIO_TILES = [['royalnavy', 'Royal Navy', 'Navy glass, gold pills', '#F5C542'], ['auroraorb', 'Aurora Orb', 'Glowing orb, neon dock', '#38F2D0'], ['liquidgold', 'Liquid Gold', 'Marble, serif, gold', '#F3D27A']];
+// 7.05-fix5: one-look Theme Plus tiles (no colour sheet), so a tap applies it straight away.
+// 7.47: Royal Navy, Aurora Orb and Liquid Gold removed; the soft-3D trio uses the same one-tap tiles
+var TRIO_TILES = [['softblue', 'Soft Blue', 'White soft 3D, blue dial', '#1F3BB3'], ['softcapsule', 'Soft Capsule', 'Grey soft 3D, liquid capsules', '#F5A623'], ['softslate', 'Soft Slate', 'Grey soft 3D, slate capsules', '#51698F']];
 function isTrioTheme(id) { return TRIO_TILES.some(p => { return p[0] === id; }); }
 function trioPlusHtml(cur) {
   return TRIO_TILES.map(p => {

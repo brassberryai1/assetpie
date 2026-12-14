@@ -21,8 +21,12 @@
 /* cells */
 .s13-c { min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .s13-cn { overflow: hidden; }
-.s13-nm, .s13-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.s13-sub { font-size: 11px; margin-top: 1px; color: var(--muted); }
+.s13-nm { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 7.20: the sub line is two parts - everything before the count, then the count. Only the first part can be cut, so the
+   share count he asked to be coloured is always readable in full ("BCC FUBA INDIA · NSE · INE788D01016" gives way). */
+.s13-sub { display: flex; align-items: baseline; gap: 0; font-size: 11px; margin-top: 1px; color: var(--muted); min-width: 0; }
+.s13-sub .s13-subx { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s13-sub .s13-qty { flex: 0 0 auto; white-space: nowrap; }
 /* 7.17: the share / unit count reads in the theme's own accent, not in the muted grey.
    7.18: a few themes carry an accent that sits too close to its own card colour to read at 11px (softglass,
    softglassnight, maroonglass, satrana measured under 3:1). So the count takes the theme accent pulled 15% toward
@@ -53,6 +57,7 @@
 .s13-cp, .s13-cv { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .s13-cp b, .s13-cv b { display: block; font-weight: 750; }
 .s13-cp b { font-weight: 650; }
+.s13-cp b.s13-nopx { color: var(--muted); font-weight: 600; }
 .s13-cp small, .s13-cv small { display: block; font-size: 11.5px; font-weight: 800; margin-top: 1px; }
 .s13-c small.gain { color: var(--gain); }
 .s13-c small.loss { color: var(--loss); }

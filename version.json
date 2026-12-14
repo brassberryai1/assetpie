@@ -1,9 +1,15 @@
 {
-  "version": "7.45",
+  "version": "7.46",
   "notes": [
-    "7.45: 'Forgot User ID?' and 'Forgot password?' really open now: the sheet layer would not draw while the app was locked, so the lock steps aside for those two screens and comes back when they close."
+    "7.46: Settings > Account now has 'Make a new Recovery Key': it asks for the password, makes a fresh key for the same portfolio, shows it once with Copy / Download / Email, and the old key stops working. The old key was never stored, so it can never be shown again - this is the way back to a key he can keep. Fingerprint / Face ID now says in one line when this browser cannot offer it, instead of showing nothing."
   ],
   "history": [
+    {
+      "version": "7.46",
+      "notes": [
+        "7.46: Settings > Account now has 'Make a new Recovery Key': it asks for the password, makes a fresh key for the same portfolio, shows it once with Copy / Download / Email, and the old key stops working. The old key was never stored, so it can never be shown again - this is the way back to a key he can keep. Fingerprint / Face ID now says in one line when this browser cannot offer it, instead of showing nothing."
+      ]
+    },
     {
       "version": "7.45",
       "notes": [

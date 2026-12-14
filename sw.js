@@ -104,7 +104,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.48';
+var VERSION = 'b2-web-v7.49';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/kits-6-10.css', 'css/kits-6-24.css', 'css/layout-dial.css', 'css/kits-6-37.css', 'css/kits-6-42.css', 'css/fix-6-42.css', 'css/glass-6-42.css', 'css/touch-6-44.css', 'css/kits-6-45.css', 'css/kits-6-47-sculpted.css', 'css/dial-detail-6-48.css', 'css/fix-7-02.css', 'css/fix-7-03.css', 'css/sort-7-12.css', 'css/sheetrows-7-13.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/cover-thumb-p1.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/app/calls.js', 'js/app/splashstill.js',
@@ -129,7 +129,10 @@ var SHELL = [
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => {
-    return c.addAll(SHELL.map(u => { return new Request(u, { cache: 'reload' }); }));
+    // 7.49: ?v= skips GitHub's 10-minute CDN copy, so a new version never keeps an old file (matching ignores the ?v=).
+    return c.addAll(SHELL.map(u => { return new Request(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION, { cache: 'reload' }); })).then(() => {
+      return Promise.all(SHELL.map(u => { return c.match(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION).then(r => { return r ? c.put(u, r) : null; }); }));
+    });
   }).then(() => { return self.skipWaiting(); }));
 });
 
@@ -200,7 +203,8 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith(caches.match(req, { cacheName: VERSION, ignoreSearch: true }).then(hit => {
     if (hit) return hit;
-    return fetch(req, { cache: 'no-cache' }).then(res => {
+    const u2 = new URL(req.url); if (u2.origin === self.location.origin && !u2.search) u2.searchParams.set('v', VERSION);
+    return fetch(u2.origin === self.location.origin ? new Request(u2.href, { cache: 'no-cache', credentials: req.credentials }) : req, { cache: 'no-cache' }).then(res => {
       if (res && res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(VERSION).then(c => { c.put(req, copy); }); }
       return res;
     });

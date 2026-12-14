@@ -1,9 +1,16 @@
 {
-  "version": "7.48",
+  "version": "7.49",
   "notes": [
-    "7.48: Forgot User ID and Forgot password on the lock screen now open properly. Their screen used to vanish behind the lock less than a second after the tap; now the lock steps aside until you close it."
+    "7.49: After an update, every app file is now fetched fresh. Before, GitHub could hand back a 10-minute-old copy of some files, so a new version could show old screens (old Theme Plus tiles) until the next update."
   ],
   "history": [
+    {
+      "version": "7.49",
+      "date": "2026-12-14",
+      "notes": [
+        "7.49: After an update, every app file is now fetched fresh. Before, GitHub could hand back a 10-minute-old copy of some files, so a new version could show old screens (old Theme Plus tiles) until the next update."
+      ]
+    },
     {
       "version": "7.48",
       "date": "2026-12-14",

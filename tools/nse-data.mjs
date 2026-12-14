@@ -160,6 +160,33 @@ async function latestBhavcopy() {
   return null;
 }
 
+// The whole equity market from NSE's live feed, one call per letter: used when the bhavcopy file itself is not
+// reachable from the runner (NSE's archive sits behind a bot filter that blocks some datacentre addresses). The
+// figures are the last traded price rather than the official close, and the file says so.
+async function snapshotFromFeed() {
+  const rows = new Map();
+  let stamp = '';
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  await pool(letters, 3, async ch => {
+    await sleep(120);
+    const r = await mcp(MCP_CM, 'cm_get_equity_stocks', { limit: 500, symbolFilter: ch });
+    ((r && r.stocks) || []).forEach(x => {
+      const sym = String((x && x.symbol) || '').toUpperCase().trim();
+      const ltp = r2(x.lastTradedPrice), pc = r2(x.preClosePrice);
+      if (!sym || !(ltp > 0)) return;
+      const ser = String(x.series || 'EQ').toUpperCase();
+      const rank = ser === 'EQ' ? 0 : (ser === 'BE' ? 1 : (ser === 'BZ' ? 2 : 9));
+      const had = rows.get(sym);
+      if (had && had.rank <= rank) return;
+      rows.set(sym, { rank, v: [r2(x.openPrice), r2(x.highPrice), r2(x.lowPrice), ltp, pc, Math.round(+(x.volume || 0))], h52: r2(x.fiftyTwoWeekHigh), l52: r2(x.fiftyTwoWeekLow) });
+      const t = String(x.latestTimestamp || '');
+      if (t && t > stamp) stamp = t;
+    });
+  });
+  const date = /^(\d{4}-\d{2}-\d{2})/.test(stamp) ? stamp.slice(0, 10) : istDate();
+  return { date, rows, src: 'NSE live feed', stamp };
+}
+
 // 52-week high and low for the whole market, one NSE call per letter of the alphabet
 async function week52() {
   const map = new Map();
@@ -247,8 +274,15 @@ async function bootstrapSymbol(sym) {
 
 // ---------- commands ----------
 async function cmdEod() {
-  const day = await latestBhavcopy();
-  if (!day) { console.log('NSE bhavcopy not reachable for the last 12 days: leaving the files as they are.'); return; }
+  let day = await latestBhavcopy();
+  let source = 'NSE bhavcopy';
+  if (!day) {
+    // the archive is not reachable from this runner: the same market from NSE's live feed instead
+    day = await snapshotFromFeed().catch(() => null);
+    source = (day && day.src) || '';
+    if (!day || !day.rows.size) { console.log('No NSE source answered: leaving the files as they are.'); return; }
+    console.log('bhavcopy file not reachable; using the live feed (' + day.rows.size + ' symbols, stamp ' + (day.stamp || day.date) + ')');
+  }
   const w52 = await week52().catch(() => new Map());
   // a run where the 52-week call failed keeps the range already in the file instead of writing zeros over it
   const prev = readJson('eod.json');
@@ -257,11 +291,12 @@ async function cmdEod() {
   const q = {};
   day.rows.forEach((row, sym) => {
     let hl = w52.get(sym);
-    if (!hl && prevQ[sym] && +prevQ[sym][6] > 0) { hl = [+prevQ[sym][6], +prevQ[sym][7]]; carried++; }
+    if (!hl && row.h52 > 0) { hl = [row.h52, row.l52]; carried++; }
+    else if (!hl && prevQ[sym] && +prevQ[sym][6] > 0) { hl = [+prevQ[sym][6], +prevQ[sym][7]]; carried++; }
     q[sym] = row.v.concat(hl || [0, 0]);
   });
   const eod = {
-    src: 'NSE bhavcopy', date: day.date, asOf: day.date + 'T15:30:00+05:30',
+    src: source, date: day.date, asOf: day.date + 'T15:30:00+05:30',
     updated: new Date().toISOString(), fields: ['o', 'h', 'l', 'c', 'pc', 'v', 'h52', 'l52'], n: Object.keys(q).length, q
   };
   const wroteEod = writeIfChanged('eod.json', eod);
@@ -285,10 +320,13 @@ async function cmdBootstrap() {
   const cov0 = histCoverage(m);
   const need = syms.filter(s => !cov0[s] || cov0[s].days < 400);
   console.log('bootstrap: ' + need.length + ' of ' + syms.length + ' symbols need history');
+  let failStreak = 0;
   await pool(need, 3, async sym => {
-    const closes = await bootstrapSymbol(sym).catch(e => { console.log('  ' + sym + ': ' + (e && e.message || e)); return {}; });
+    if (failStreak >= 4) return;   // the source is not answering at all: stop instead of hammering it
+    const closes = await bootstrapSymbol(sym).catch(e => { console.log('  ' + sym + ': ' + (e && e.message || e)); failStreak++; return {}; });
     const dates = Object.keys(closes).sort();
-    if (!dates.length) { console.log('  ' + sym + ': NSE returned no history'); return; }
+    if (!dates.length) { console.log('  ' + sym + ': NSE returned no history'); failStreak++; return; }
+    failStreak = 0;
     dates.forEach(d => histPut(m, d, { [sym]: closes[d] }));
     console.log('  ' + sym + ': ' + dates.length + ' days, ' + dates[0] + ' to ' + dates[dates.length - 1]);
   });
@@ -331,7 +369,34 @@ async function cmdLive() {
   console.log('live.json: ' + Object.keys(q).length + ' quotes, ' + Object.keys(idx).length + ' indices' + (wrote ? ' (written)' : ' (unchanged)'));
 }
 
+
+// Which NSE sources answer from here: printed into the run summary, so a quiet failure explains itself.
+async function cmdProbe() {
+  const day = csvDay(istDate());
+  const tests = [];
+  for (let back = 0; back < 4; back++) {
+    const iso = istDate(-back);
+    if (weekday(iso) === 0 || weekday(iso) === 6) continue;
+    const url = BHAV + csvDay(iso) + '.csv';
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept': 'text/csv,text/plain,*/*' } });
+      const txt = res.ok ? await res.text() : '';
+      tests.push('bhavcopy file ' + iso + ': HTTP ' + res.status + ', ' + txt.length + ' bytes' + (txt && parseBhav(txt).size ? ', ' + parseBhav(txt).size + ' rows' : ''));
+    } catch (e) { tests.push('bhavcopy file ' + iso + ': ' + (e && e.message || e)); }
+  }
+  try {
+    const r = await mcp(MCP_BHAV, 'get_52_week_high_low', { symbol: 'CESC' });
+    tests.push('bhavcopy MCP: ok, CESC 52w high ' + (r && r['52w_high']));
+  } catch (e) { tests.push('bhavcopy MCP: ' + (e && e.message || e)); }
+  try {
+    const r = await mcp(MCP_CM, 'cm_get_equity_stocks', { limit: 5, symbolFilter: 'RELI' });
+    tests.push('live MCP: ok, ' + ((r && r.stocks && r.stocks.length) || 0) + ' stocks');
+  } catch (e) { tests.push('live MCP: ' + (e && e.message || e)); }
+  console.log('NSE reachability from this runner');
+  tests.forEach(t => console.log('- ' + t));
+}
+
 const mode = (process.argv[2] || 'eod').toLowerCase();
-const run = { eod: cmdEod, live: cmdLive, bootstrap: cmdBootstrap }[mode];
-if (!run) { console.error('usage: node tools/nse-data.mjs eod|live|bootstrap'); process.exit(2); }
+const run = { eod: cmdEod, live: cmdLive, bootstrap: cmdBootstrap, probe: cmdProbe }[mode];
+if (!run) { console.error('usage: node tools/nse-data.mjs eod|live|bootstrap|probe'); process.exit(2); }
 run().then(() => process.exit(0), e => { console.error('nse-data: ' + (e && e.message || e)); process.exit(1); });

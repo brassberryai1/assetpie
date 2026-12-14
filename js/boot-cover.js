@@ -80,3 +80,75 @@
     });
   }
 })();
+
+/* 7.39: a build that cannot start must never leave a blank screen.
+   Two signals show a small repair panel: an app script that fails to load before the app is up, and
+   the app not reaching its first screen 15 s after the page is ready. Repair drops this app's cached
+   files and reopens the page on a fresh address. IndexedDB (portfolio, profiles, documents) is never touched. */
+(function () {
+  'use strict';
+  var box = null, t = null, poll = null;
+  function ready() { return !!window.__mpReady; }
+  function drop() { if (box && box.parentNode) { box.parentNode.removeChild(box); } box = null; clearInterval(poll); }
+  function repair() {
+    var jobs = [];
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }));
+      }
+    } catch (e) { }
+    try {
+      if (window.caches && caches.keys) {
+        jobs.push(caches.keys().then(function (ks) {
+          return Promise.all(ks.filter(function (k) { return k.indexOf('b2-web-') === 0; }).map(function (k) { return caches.delete(k); }));
+        }));
+      }
+    } catch (e) { }
+    Promise.all(jobs).catch(function () { }).then(function () {
+      try { location.replace(location.pathname + '?r=' + Date.now()); }
+      catch (e) { try { location.reload(); } catch (e2) { } }
+    });
+  }
+  function panel() {
+    if (box || ready()) return;
+    box = document.createElement('div');
+    box.setAttribute('role', 'alertdialog');
+    box.setAttribute('aria-label', 'The app did not finish loading');
+    box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:#0d0f16;color:#f2f4fa;font:15px/1.45 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;text-align:center';
+    var card = document.createElement('div');
+    card.style.cssText = 'max-width:340px;width:100%';
+    var h = document.createElement('div');
+    h.style.cssText = 'font-size:19px;font-weight:600;margin:0 0 10px';
+    h.textContent = 'The app did not finish loading';
+    var p = document.createElement('p');
+    p.style.cssText = 'margin:0 0 6px;color:#b9c0d4';
+    p.textContent = 'An old copy of the app files is usually the reason. Repair reloads the app files. Your portfolio, profiles and documents stay on this device.';
+    var b1 = document.createElement('button');
+    b1.type = 'button';
+    b1.textContent = 'Repair and reload';
+    b1.style.cssText = 'display:block;width:100%;margin:16px 0 10px;padding:14px;border:0;border-radius:12px;background:#ffb830;color:#141821;font-size:16px;font-weight:600';
+    b1.onclick = function () { b1.disabled = true; b1.textContent = 'Repairing...'; repair(); };
+    var b2 = document.createElement('button');
+    b2.type = 'button';
+    b2.textContent = 'Reload';
+    b2.style.cssText = 'display:block;width:100%;padding:12px;border:1px solid #39415c;border-radius:12px;background:transparent;color:#f2f4fa;font-size:15px';
+    b2.onclick = function () { try { location.reload(); } catch (e) { } };
+    var foot = document.createElement('p');
+    foot.style.cssText = 'margin:14px 0 0;font-size:12px;color:#7d859e';
+    foot.textContent = 'Nothing is deleted. Your data never leaves this device.';
+    card.appendChild(h); card.appendChild(p); card.appendChild(b1); card.appendChild(b2); card.appendChild(foot);
+    box.appendChild(card);
+    (document.body || document.documentElement).appendChild(box);
+    try { b1.focus(); } catch (e) { }
+    poll = setInterval(function () { if (ready()) drop(); }, 1000); // a slow build that arrives late takes the panel away
+  }
+  window.addEventListener('error', function (e) {
+    var el = e && e.target;
+    if (el && el.tagName === 'SCRIPT') setTimeout(function () { if (!ready()) panel(); }, 5000);
+  }, true);
+  function arm() { clearTimeout(t); t = setTimeout(function () { if (!ready()) panel(); }, 15000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+  window.__mpRepair = repair;
+})();

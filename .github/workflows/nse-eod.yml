@@ -1,0 +1,43 @@
+# MarketPulse Pro 7.14: official NSE end-of-day data for the app.
+#
+# Runs after the NSE close, reads the day's official bhavcopy (and NSE's own 52-week range) and commits three compact
+# files the app reads from its own origin:
+#   data/nse/eod.json      the day, whole equity market
+#   data/nse/history.json  one new day appended for the symbols in data/nse/tracked.json
+#   (data/nse/live.json is the other workflow, nse-live.yml, during market hours)
+#
+# No key, no account, no paid service: it uses NSE's public bhavcopy file and NSE's published MCP endpoints, for
+# personal, informational use. A failed run changes nothing, and the app falls back to its older price sources.
+name: NSE end-of-day data
+on:
+  schedule:
+    - cron: '15 13 * * 1-5'   # 18:45 IST, after the bhavcopy is published
+    - cron: '15 14 * * 1-5'   # 19:45 IST, a second try if the first found nothing
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nse-data
+  cancel-in-progress: false
+jobs:
+  eod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fill history for any new tracked symbol
+        run: node tools/nse-data.mjs bootstrap
+      - name: Fetch the day's bhavcopy
+        run: node tools/nse-data.mjs eod
+      - name: Commit
+        run: |
+          git config user.name "MarketPulse NSE data"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/nse
+          if git diff --staged --quiet; then echo "No new NSE data; nothing to commit."; exit 0; fi
+          git commit -m "nse: end-of-day data $(date -u +%Y-%m-%d)"
+          git pull --rebase origin main || true
+          git push || (git pull --rebase origin main && git push)

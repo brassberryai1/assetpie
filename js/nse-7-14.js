@@ -245,13 +245,19 @@ var NseData = (function () {
   function histUsed() { return !!N.merged; }
 
   // ---------- screen: say where the figures came from ----------
+  // 7.23: a repaint of the dashboard is not free - it rebuilds the whole screen - so it is debounced AND rate-capped.
+  // The cap matters: before this, one caller fed itself and the screen was rebuilt about ten times a second.
+  var RENDER_MIN_MS = 1200;
   function scheduleRender() {
     if (N.renderQueued) return;
     N.renderQueued = 1;
+    var since = Date.now() - (N.renderAt || 0);
+    var wait = since >= RENDER_MIN_MS ? 80 : (RENDER_MIN_MS - since + 20);
     setTimeout(function () {
       N.renderQueued = 0;
+      N.renderAt = Date.now();
       try { if (typeof render === 'function' && window.tab === 'dashboard') render(true); } catch (e) { }
-    }, 80);
+    }, wait);
   }
 
   // ---------- install ----------
@@ -279,13 +285,23 @@ var NseData = (function () {
     // the Return Window's history: NSE's series win for the symbols it covers
     var lh = window.ledHistory;
     if (typeof lh === 'function') {
+      // 7.23: THE fix for the screen that kept rebuilding itself. The dashboard asks for the Return Window history on
+      // every render, so this wrapper runs on every render; it used to ask for a render whenever mergeHistory() found
+      // any series at all, which is always once the history is loaded. Render -> ledHistory -> render, about ten times
+      // a second, forever, and on a phone the page scrolled back to the top each time. It now asks for a render only
+      // when the merged history really changed, which is once after it loads and again only when NSE's file moves.
+      var mergedSig = '';
       window.ledHistory = function (force) {
         return load().then(function () {
           var p = lh.call(window, force);
           var merge = function () {
             var n = 0;
             try { n = mergeHistory(); } catch (e) { n = 0; }
-            if (n) { try { if (typeof saveCache === 'function') saveCache(); } catch (e) { } scheduleRender(); }
+            if (n) {
+              try { if (typeof saveCache === 'function') saveCache(); } catch (e) { }
+              var sig = String(N.merged || '') + '|' + String((N.hist && N.hist.updated) || '') + '|' + n;
+              if (sig !== mergedSig) { mergedSig = sig; scheduleRender(); }
+            }
             return null;
           };
           return p.then(merge, merge);
@@ -323,6 +339,7 @@ var NseData = (function () {
         var n = 0;
         try { n = applyQuotes(); } catch (e) { }
         if (n) { try { if (typeof saveCache === 'function') saveCache(); } catch (e) { } scheduleRender(); }
+        watchLive();
       });
     };
     if (typeof document === 'undefined') return;   // Node tests: nothing to paint
@@ -330,8 +347,49 @@ var NseData = (function () {
     else setTimeout(start, 900);
   }
 
+  // ---------- 7.23: a live snapshot that lands without a reload ----------
+  // The job that writes data/nse/live.json can land at any time - the schedule when it fires, or a dispatch. The app
+  // used to read the file once per day and keep it, so a fresh snapshot sat unseen until the next open. This re-reads
+  // just that one small file, at every open and then every few minutes while the app is on screen and the market is
+  // open, and paints the new figures only when the snapshot really moved. It never invents a price and never fails
+  // loudly: a miss leaves everything exactly as it was.
+  var LIVE_POLL_MS = 5 * 60000;
+  var liveT = null, liveStamp = '';
+  function liveMark(v) { return (v && (v.asOf || v.nseStamp)) ? String(v.asOf || v.nseStamp) : ''; }
+  function refreshLive() {
+    if (!marketOpen()) return Promise.resolve(false);
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(false);
+    var url = FILES.live + (FILES.live.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now();   // the CDN caches per URL
+    return getJson(url, 12000).then(function (j) {
+      if (!j || !j.q) return false;
+      var mark = liveMark(j);
+      if (mark && mark === liveMark(N.live)) return false;      // same snapshot: nothing to paint
+      N.live = j; N.liveAt = Date.now();
+      var c = cache();
+      if (c) { c.nse = c.nse || {}; c.nse.live = j; c.nse.liveAt = N.liveAt; c.nse.day = today(); try { if (typeof saveCache === 'function') saveCache(); } catch (e) { } }
+      var n = 0;
+      try { n = applyQuotes(); } catch (e) { }
+      if (n) { try { scheduleRender(); } catch (e) { } }
+      return true;
+    }).catch(function () { return false; });
+  }
+  function watchLive() {
+    if (typeof document === 'undefined' || typeof setInterval !== 'function') return;
+    if (liveT) return;
+    var tick = function () {
+      if (document.visibilityState && document.visibilityState !== 'visible') return;
+      refreshLive();
+    };
+    liveT = setInterval(tick, LIVE_POLL_MS);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') refreshLive();   // back to the app: catch up at once
+    });
+    setTimeout(tick, 4000);
+  }
+
   var api = {
     install: install, load: load, applyQuotes: applyQuotes, applySymbols: applySymbols, mergeHistory: mergeHistory,
+    refreshLive: refreshLive, watchLive: watchLive,
     seriesFor: seriesFor, quoteFor: quoteFor, nseSymbol: nseSymbol, fmtDay: fmtDay, state: function () { return N; },
     used: histUsed, eodDate: function () { return (N.eod && N.eod.date) || ''; }
   };

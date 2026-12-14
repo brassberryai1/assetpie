@@ -1,0 +1,155 @@
+/* 7.51: Soft Blue, Soft Capsule, Soft Slate carried across the WHOLE app, not only the home top.
+ * His three reference pictures: raised (extruded) soft cards with a light and a dark shadow, pressed-in (inset) wells for
+ * inputs and selected states, pill / capsule buttons that press in on tap, embossed icons, 18-28px corners, each theme's
+ * own font. Every rule here is keyed on the three soft theme ids, so no other theme changes. Variables come from
+ * css/kits-6-47-sculpted.css (--bg, --sf-up, --sf-up-sm, --sf-in, --sf-in-sm, --accent, --text, --muted, --font). */
+
+/* ---------- per-theme shape and "selected" look ---------- */
+html[data-theme="softblue"] { --sfr: 24px; --sfr-sm: 18px; --sfr-ctl: 999px; --sf-on-bg: var(--bg); --sf-on-fg: #1F3BB3; --sf-on-sh: var(--sf-in-sm); --sf-sw-on: linear-gradient(145deg, #2B49C9, #1A32A0); --sf-emb-d: rgba(10, 20, 70, .16); --sf-dot: #F2C230; }
+html[data-theme="softcapsule"] { --sfr: 26px; --sfr-sm: 20px; --sfr-ctl: 999px; --sf-on-bg: #3F3F44; --sf-on-fg: #FFB23E; --sf-on-sh: inset 0 2px 5px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .9); --sf-sw-on: linear-gradient(180deg, #FFC14D, #F59A00); --sf-emb-d: rgba(0, 0, 0, .18); --sf-dot: #F5A623; }
+html[data-theme="softslate"] { --sfr: 22px; --sfr-sm: 16px; --sfr-ctl: 12px; --sf-on-bg: #51698F; --sf-on-fg: #FFFFFF; --sf-on-sh: inset 2px 2px 5px rgba(25, 35, 55, .45); --sf-sw-on: linear-gradient(160deg, #5F78A1, #4A6189); --sf-emb-d: rgba(25, 35, 55, .16); --sf-dot: #51698F; }
+
+/* ---------- fonts: the theme's reference font on every screen, not only the home top ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(button, input, select, textarea, .btn, .chip, .toast, .sheet, .modal, .drawer, .tbl) { font-family: var(--font); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body { -webkit-font-smoothing: antialiased; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) h1, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) h2, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) h3, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) .li-title, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) .sheet-head .t { color: var(--text); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) .muted, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) .hint, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) .li-sub, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) .kv small, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) .stats small { color: var(--muted); }
+
+/* ---------- cards everywhere: raised, soft-shadowed, rounded ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .card { border-radius: var(--sfr); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.sum-strip, .key-card, .acct-card, .prof-card, .sig-card, .org-card, .pat-card, .rk-card, .idx-card, .wcard, .scr-gcard, .fab-menu, .empty-journey) { background: var(--bg); border: 0; border-radius: var(--sfr); box-shadow: var(--sf-up); color: var(--text); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .card :is(.key-card, .acct-card, .prof-card, .sig-card, .org-card, .pat-card, .idx-card, .wcard) { box-shadow: var(--sf-up-sm); border-radius: var(--sfr-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.warn-card, .rem-card) { border-left: 0; box-shadow: var(--sf-up), inset 4px 0 0 var(--warn); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .mig-card { border-left: 0; box-shadow: var(--sf-up), inset 4px 0 0 var(--accent); }
+/* wells inside cards: pressed in */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.card.soft, .sub-card, .preview-box, .fd-card, .mf-sip-box, .stats > div, .hero-mini .grid3 > div, .pre-out, .pre) { background: var(--bg); border: 0; border-radius: var(--sfr-sm); box-shadow: var(--sf-in-sm); color: var(--text); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .fd-card:active { box-shadow: var(--sf-in); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .card.soft.mf-sip-box { border: 0; }
+
+/* ---------- holdings and every list: engraved dividers, rows press in on tap ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .list-item { border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 var(--sf-hi); margin-inline: -8px; padding-inline: 8px; border-radius: 14px; transition: box-shadow .12s, background .12s; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .list-item:last-child { border-bottom: 0; box-shadow: none; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .list-item:active { background: var(--bg); box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.bk-row, .tx-row, .dv-row, .fd-row, .mv-row, .scr-row, .scn-row, .gs-item, .news-item) { border-color: var(--line); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .bk-row { border-radius: 14px; transition: box-shadow .12s; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .bk-row:active { opacity: 1; background: var(--bg); box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .fold-h { border-radius: 14px; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .fold-h:active { box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .avatar { box-shadow: 0 0 0 3px var(--bg), 4px 4px 9px var(--sf-lo), -3px -3px 8px var(--sf-hi); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .badge { border-radius: 999px; padding: 2px 8px; background: var(--bg); color: var(--muted); box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .badge.short { color: var(--loss); } html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .badge.warn { color: var(--warn); } html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .badge.pos { color: var(--gain); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.pstat, .src-badge) { border-radius: var(--sfr-ctl); background: var(--bg); box-shadow: var(--sf-in-sm); color: var(--text); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .pstat.warn { box-shadow: var(--sf-in-sm), inset 0 0 0 999px color-mix(in srgb, var(--warn) 14%, transparent); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .pstat.muted { box-shadow: none; background: none; color: var(--muted); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .empty .em { text-shadow: 2px 2px 3px var(--sf-lo), -2px -2px 3px var(--sf-hi); }
+
+/* ---------- KPI tiles (stocks, analysis): coloured soft capsules like the references ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .kpi { border-radius: var(--sfr); border: 0; box-shadow: 6px 6px 14px var(--sf-lo), -6px -6px 14px var(--sf-hi), inset 0 1px 0 rgba(255, 255, 255, .25); }
+html[data-theme="softblue"] body .kpi.k1, html[data-theme="softblue"] body .kpi.k3 { background: linear-gradient(145deg, #2B49C9, #1A32A0); }
+html[data-theme="softblue"] body .kpi.k2, html[data-theme="softblue"] body .kpi.k4 { background: linear-gradient(145deg, #23338F, #15226E); }
+html[data-theme="softcapsule"] body .kpi:is(.k1, .k2, .k3, .k4) { background: linear-gradient(180deg, #4C4C52, #333337); }
+html[data-theme="softcapsule"] body .kpi small { color: #FFB23E; opacity: 1; }
+html[data-theme="softslate"] body .kpi.k1, html[data-theme="softslate"] body .kpi.k3 { background: linear-gradient(160deg, #5F78A1, #4A6189); }
+html[data-theme="softslate"] body .kpi.k2, html[data-theme="softslate"] body .kpi.k4 { background: linear-gradient(160deg, #4F6487, #3B4E70); }
+
+/* ---------- tables (reports, analysis, edit grids): sunk into a well ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .tbl-wrap { background: var(--bg); border: 0; border-radius: var(--sfr-sm); box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .tbl th { background: var(--bg-well); color: var(--muted); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .tbl :is(th, td) { border-bottom-color: var(--line); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .tbl input:focus { background: var(--bg); box-shadow: var(--sf-in-sm); border-color: transparent; }
+
+/* ---------- forms and inputs: pressed-in wells ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .field label { color: var(--muted); font-weight: 700; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.field input, .field select, .field textarea, .search, input.input, .input) { border: 0; border-radius: var(--sfr-sm); background: var(--bg); color: var(--text); box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(input, select, textarea):focus { outline: none; box-shadow: var(--sf-in-sm), 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(input[type="checkbox"], input[type="radio"], input[type="range"], progress) { accent-color: var(--accent); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body ::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .switch span { background: var(--bg-well); border-radius: 999px; box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .switch span:before { background: var(--bg); box-shadow: 2px 2px 4px var(--sf-lo), -1px -1px 2px var(--sf-hi), inset 0 1px 0 rgba(255, 255, 255, .9); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .switch input:checked + span { background: var(--sf-sw-on); box-shadow: inset 2px 2px 5px rgba(0, 0, 0, .3); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .switch input:checked + span:before { background: #FFFFFF; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.radio-card, .opt-card, .folder-tile) { border: 0; border-radius: var(--sfr-sm); background: var(--bg); color: var(--text); box-shadow: var(--sf-up-sm); transition: box-shadow .12s; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.radio-card, .opt-card, .folder-tile):active { box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.radio-card.on, .opt-card.on, .folder-tile.on) { box-shadow: var(--sf-in-sm), inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); color: var(--text); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .radio-card.danger.on { box-shadow: var(--sf-in-sm), inset 0 0 0 2px color-mix(in srgb, var(--loss) 55%, transparent); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .sticky-save { background: linear-gradient(180deg, transparent, var(--bg) 30%); }
+
+/* ---------- buttons: capsules that press in; icon buttons are embossed keys ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .btn { transition: transform .1s, box-shadow .1s; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .btn.sm { border-radius: var(--sfr-ctl); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.icon-btn, .back-btn, .more-btn, .hamburger, .drawer-menu-head button, .drawer-close) { border: 0; background: var(--bg); color: var(--accent); box-shadow: var(--sf-up-sm); transition: box-shadow .1s; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .back-btn { border-radius: 50%; } html[data-theme="softslate"] body .back-btn { border-radius: 12px; }
+html[data-theme="softcapsule"] body :is(.icon-btn, .back-btn, .more-btn, .drawer-menu-head button) { color: var(--sf-ink); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.icon-btn, .back-btn, .more-btn, .hamburger, .drawer-menu-head button, .drawer-close):active { box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.icon-btn, .back-btn, .qtile, .mr-ic, .drawer-nav button, .overflow-menu button, .fab-menu button, .menu-row, .bottom-nav button, .nav-rail button) svg { filter: drop-shadow(1px 1px 0 rgba(255, 255, 255, .85)) drop-shadow(-1px -1px 0 var(--sf-emb-d)); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.mr-ic, .import-card .ic) { background: var(--bg); box-shadow: var(--sf-up-sm); color: var(--accent); text-shadow: 1px 1px 0 rgba(255, 255, 255, .8); }
+
+/* ---------- chips, tabs and segmented controls ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.cl-chip, .ds-chip, .bk-chip) { border: 0; border-radius: var(--sfr-ctl); background: var(--bg); color: var(--muted); box-shadow: var(--sf-up-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.cl-chip, .ds-chip, .bk-chip, .chip):active { box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.cl-chip.on, .ds-chip.on, .bk-chip.on) { background: var(--sf-on-bg); color: var(--sf-on-fg); box-shadow: var(--sf-on-sh); font-weight: 700; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .chips, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .an-tabs { padding: 6px 4px 10px; gap: 8px; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .mv-seg { border: 0; border-radius: var(--sfr-ctl); background: var(--bg); box-shadow: var(--sf-in-sm); padding: 2px; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .mv-seg button { border-radius: var(--sfr-ctl); color: var(--muted); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .mv-seg button.on { background: var(--sf-on-bg); color: var(--sf-on-fg); box-shadow: var(--sf-up-sm); }
+html[data-theme="softcapsule"] body .mv-seg { background: #3F3F44; } html[data-theme="softcapsule"] body .mv-seg button { color: #C9C9CE; } html[data-theme="softcapsule"] body .mv-seg button.on { background: linear-gradient(180deg, #FFC14D, #F59A00); color: #2E2E33; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .seg button { transition: box-shadow .12s; }
+
+/* ---------- sheets, modals, menus ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) .modal-bg { background: rgba(40, 46, 64, .32); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .sheet { background: var(--bg); border: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -12px 34px rgba(40, 46, 64, .22), inset 0 1px 0 rgba(255, 255, 255, .8); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .sheet-grab { width: 46px; height: 7px; border-radius: 999px; background: var(--bg); box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .sheet-head { background: var(--bg); border-bottom: 0; box-shadow: 0 8px 12px -10px var(--sf-lo); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .modal { background: var(--bg); color: var(--text); border-radius: 28px 28px 0 0; box-shadow: 0 -12px 34px rgba(40, 46, 64, .22); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .modal-bg.lock-screen { background: var(--bg); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .modal-bg.lock-screen .modal { border-radius: 28px; box-shadow: var(--sf-up); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .modal.yn .yn-ic { box-shadow: var(--sf-up-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .opt { border-bottom: 1px solid var(--line); border-radius: 14px; transition: box-shadow .12s; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .opt:active { box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .opt.on { background: var(--bg); color: var(--accent); box-shadow: var(--sf-in-sm); border-bottom-color: transparent; }
+html[data-theme="softslate"] body .opt.on { color: #3B4E70; }
+html[data-theme="softcapsule"] body .opt.on { color: #B86A00; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .overflow-menu { background: var(--bg); border: 0; border-radius: 22px; box-shadow: var(--sf-up), 0 18px 36px rgba(40, 46, 64, .22); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.overflow-menu, .fab-menu) button:is(:hover, :focus-visible) { background: transparent; box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.overflow-menu, .fab-menu) button:active { box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .overflow-menu button span { background: var(--bg); color: var(--accent); box-shadow: var(--sf-up-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .fab-menu { border: 0; }
+
+/* ---------- side drawer / menu and settings rows ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .drawer { background: var(--bg); border-right: 0; box-shadow: 12px 0 34px rgba(40, 46, 64, .22); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .side-brand img { box-shadow: var(--sf-up-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .drawer-search { border: 0; border-radius: var(--sfr-ctl); background: var(--bg); color: var(--muted); box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .drawer-nav { gap: 8px; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .drawer-nav button { border-radius: var(--sfr-sm); background: transparent; color: var(--text); transition: box-shadow .12s; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .drawer-nav button svg { fill: var(--accent); }
+html[data-theme="softcapsule"] body .drawer-nav button svg { fill: var(--sf-ink); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .drawer-nav button:active { box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .drawer-nav button.active { background: var(--sf-on-bg); color: var(--sf-on-fg); box-shadow: var(--sf-on-sh); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .drawer-nav button.active svg { fill: currentColor; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .menu-row { border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 var(--sf-hi); border-radius: 16px; transition: box-shadow .12s; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .menu-row:last-child { border-bottom: 0; box-shadow: none; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .menu-row:hover { background: transparent; }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .menu-row:active { box-shadow: var(--sf-in-sm); }
+/* other menu styles (rail, plain bottom bar, corner menu button) */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .nav-rail { background: var(--bg); border: 0; box-shadow: 8px 0 18px -10px var(--sf-lo); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .nav-rail button { border-radius: 16px; color: var(--muted); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .nav-rail button.on { background: var(--sf-on-bg); color: var(--sf-on-fg); box-shadow: var(--sf-on-sh); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body:not(.nav-style-tabs) .bottom-nav { background: var(--bg); border-top: 0; box-shadow: 0 -10px 18px -12px var(--sf-lo); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body:not(.nav-style-tabs) .bottom-nav button.on { color: var(--accent); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .nav-fab { background: var(--bg); color: var(--accent); border: 0; box-shadow: var(--sf-up); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .nav-fab:active { box-shadow: var(--sf-in); }
+
+/* ---------- stock / MF detail and charts ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .chart-box { border-radius: var(--sfr-sm); box-shadow: var(--sf-in-sm); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .kv a, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .member-chip { color: var(--accent); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .prof-card .prog, html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .prog { background: var(--bg); box-shadow: var(--sf-in-sm); border-radius: 999px; }
+
+/* ---------- toasts: a raised soft capsule ---------- */
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .toast { background: var(--bg); color: var(--text); border-radius: 22px; font-weight: 600; box-shadow: var(--sf-up), 0 12px 26px rgba(40, 46, 64, .2); }
+html[data-theme="softcapsule"] body .toast { background: #3F3F44; color: #FFFFFF; box-shadow: 0 12px 20px -6px rgba(0, 0, 0, .45), -4px -4px 10px var(--sf-hi); }
+html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body .toast :is(button, .toast-undo) { color: var(--accent); }
+html[data-theme="softcapsule"] body .toast :is(button, .toast-undo) { color: #FFB23E; }
+
+@media (prefers-reduced-motion: reduce) {
+  html:is([data-theme="softblue"], [data-theme="softcapsule"], [data-theme="softslate"]) body :is(.list-item, .bk-row, .btn, .opt, .menu-row, .drawer-nav button, .radio-card, .opt-card, .folder-tile, .seg button) { transition: none; }
+}

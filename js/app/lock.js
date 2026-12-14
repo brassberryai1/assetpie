@@ -58,7 +58,13 @@ function lockStartWait(thr, btnEl, errEl, prefix, isAlive) {
   if (thr.remainingMs() > 0) timer = setInterval(tick, 250);
   return () => { if (timer) clearInterval(timer); };
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) unlockedUntil = Math.min(unlockedUntil, Date.now() + 60000); });
+// 7.42: one lock, remembered. A PIN unlock on this device lasts 12 hours, across reloads, new builds and a
+// normal browser restart; only an explicit lock or 12 hours idle asks again.
+var PIN_UNLOCK_KEY = 'fp_pin_unlocked', PIN_IDLE_MS = 12 * 3600000;
+function pinUnlockFresh() { try { const t = +localStorage.getItem(PIN_UNLOCK_KEY) || 0; return !!t && (Date.now() - t) < PIN_IDLE_MS; } catch (e) { return false; } }
+function pinUnlockTouch() { try { localStorage.setItem(PIN_UNLOCK_KEY, String(Date.now())); } catch (e) { } }
+function pinUnlockClear() { try { localStorage.removeItem(PIN_UNLOCK_KEY); } catch (e) { } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) unlockedUntil = Math.min(unlockedUntil, Date.now() + PIN_IDLE_MS); });
 function bioAvailable() { return !!(window.Secure && Secure.bio.enrolled() && S.settings.pin && S.settings.pin.hash); }
 function requirePin(reason, cb, o) {
   o = o || {};
@@ -76,7 +82,7 @@ function requirePin(reason, cb, o) {
 function pinPrompt(title, sub, onEnter, opts) {
   opts = opts || {};
   const bg = document.createElement('div'); bg.className = `modal-bg${(opts.lockScreen ? ' lock-screen' : '')}`;
-  bg.innerHTML = `<div class="modal pin-modal" role="dialog" aria-modal="true">${(opts.lockScreen ? '<img class="lock-logo" src="icons/icon-192.png" alt="">' : '<div class="pin-ic">🔒</div>')}<h3>${esc(title)}</h3><div class="hint">${esc(sub || '')}</div>${(opts.bio ? '<button class="btn block bio-btn" id="pinBio" type="button">👆 Use fingerprint / Face ID</button><div class="hint">or enter your PIN</div>' : '')}<input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••" aria-label="PIN"><div class="pin-err" id="pinErr"></div><div class="row">${(opts.lockScreen ? '' : '<button class="btn ghost grow" id="pinCancel" type="button">Cancel</button>')}<button class="btn grow" id="pinOk" type="button">Unlock</button></div>${(opts.lockScreen ? '<div class="lock-help">Forgot the PIN? Clearing this site\'s data in the browser removes the lock and the data on this device; restore it from your backup.</div>' : '')}</div>`;
+  bg.innerHTML = `<div class="modal pin-modal" role="dialog" aria-modal="true">${(opts.lockScreen ? '<img class="lock-logo" src="icons/icon-192.png" alt="">' : '<div class="pin-ic">🔒</div>')}<h3>${esc(title)}</h3><div class="hint">${esc(sub || '')}</div>${(opts.bio ? '<button class="btn block bio-btn" id="pinBio" type="button">👆 Use fingerprint / Face ID</button><div class="hint">or enter your PIN</div>' : '')}<input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••" aria-label="PIN"><div class="pin-err" id="pinErr"></div><div class="row">${(opts.lockScreen ? '' : '<button class="btn ghost grow" id="pinCancel" type="button">Cancel</button>')}<button class="btn grow" id="pinOk" type="button">Unlock</button></div>${(opts.lockScreen ? '<div class="lock-help">Forgot the PIN? <a href="#" id="pinForgot"><b>Set a new PIN</b></a> — your portfolio, entries and documents stay on this device.</div>' : '')}</div>`;
   document.body.appendChild(bg);
   const entry = { modal: true, close: () => { bg.remove(); } };
   if (!opts.lockScreen) sheetStack.push(entry);
@@ -112,21 +118,39 @@ function pinPrompt(title, sub, onEnter, opts) {
   $('#pinOk', bg).onclick = go;
   input.onkeydown = e => { if (e.key === 'Enter') go(); };
   if (!opts.lockScreen) { $('#pinCancel', bg).onclick = close; bg.onclick = e => { if (e.target === bg) close(); }; }
+  if (opts.lockScreen && opts.onForgot) { const f = $('#pinForgot', bg); if (f) f.onclick = e => { e.preventDefault(); opts.onForgot(close); }; }
   return { close: close, el: bg };
 }
 // 2.6: optional lock when the app opens (and after 5 minutes in the background). PIN always works; fingerprint optional.
 var appLocked = false, hiddenAt = 0;
+function pinTokenUnlock(pin) {
+  // 7.42: the same PIN opens the Upstox price token, so it is never asked for a second time. A token locked with
+  // an older, different passcode simply stays locked and the app runs on NSE / BSE / Yahoo prices.
+  try { if (window.Upstox && Upstox.hasLock && Upstox.hasLock()) Upstox.unlock(pin).catch(() => { }); } catch (e) { }
+}
 function showAppLock() {
   if (appLocked || ACC || !(S.settings.lockOnOpen && S.settings.pin && S.settings.pin.hash)) return; // 2.9.0: the account sign-in replaces the PIN lock
+  if (pinUnlockFresh()) { unlockedUntil = Date.now() + PIN_IDLE_MS; return; }   // 7.42: already unlocked on this device
   appLocked = true; document.body.classList.add('app-locked');
-  const unlock = () => { appLocked = false; document.body.classList.remove('app-locked'); unlockedUntil = Date.now() + 5 * 60000; };
-  pinPrompt(APP_NAME + ' is locked', bioAvailable() ? 'Use your fingerprint / Face ID or enter the app PIN' : 'Enter your app PIN', (pin, done) => {
-    Vault.checkPin(pin, S.settings.pin).then(good => { if (!good) return done('Wrong PIN'); done(); unlock(); }).catch(e => { done(e.message); });
-  }, { bio: bioAvailable() ? () => { return Secure.bio.verify(); } : null, autoBio: true, bioDone: unlock, lockScreen: true, throttle: 'pin' });
+  const unlock = () => { appLocked = false; document.body.classList.remove('app-locked'); unlockedUntil = Date.now() + PIN_IDLE_MS; pinUnlockTouch(); };
+  pinPrompt(APP_NAME + ' is locked', bioAvailable() ? 'Use your fingerprint / Face ID or enter the app PIN' : 'Enter the app PIN you set on this device', (pin, done) => {
+    Vault.checkPin(pin, S.settings.pin).then(good => { if (!good) return done('Wrong PIN'); done(); unlock(); pinTokenUnlock(pin); }).catch(e => { done(e.message); });
+  }, { bio: bioAvailable() ? () => { return Secure.bio.verify(); } : null, autoBio: true, bioDone: unlock, lockScreen: true, throttle: 'pin', onForgot: close => { close(); resetPinFlow(unlock); } });
+}
+// 7.42: the way back in on a phone with no console and no cable. Only the lock record is cleared here: the
+// portfolio, the entries, the documents and every backup copy stay exactly as they are, then he sets a new PIN.
+function resetPinFlow(afterUnlock) {
+  try { if (S && S.settings) { S.settings.lockOnOpen = false; S.settings.pin = null; save(); } } catch (e) { }
+  pinPrompt('Set a new PIN', '4 to 8 digits. This is the only lock on this device: it opens the app, and the Upstox price token too.', (pin, done) => {
+    Vault.makePin(pin).then(rec => {
+      S.settings.pin = rec; S.settings.lockOnOpen = true; save();
+      done(); if (afterUnlock) afterUnlock(); pinTokenUnlock(pin);
+    }).catch(e => done(e.message));
+  }, { lockScreen: true });
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > 5 * 60000 && S && S.settings.lockOnOpen) showAppLock();
+  else if (hiddenAt && Date.now() - hiddenAt > PIN_IDLE_MS && S && S.settings.lockOnOpen) { pinUnlockClear(); showAppLock(); }
 });
 // generic passphrase / text prompt. opts: { confirm, min, placeholder, bio, autoBio, bioDone, okText, note }
 function passPrompt(title, sub, opts, onEnter) {

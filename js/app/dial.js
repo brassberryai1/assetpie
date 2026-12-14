@@ -38,7 +38,9 @@ function dialClsName(k) { return DIAL_NAME[k] || viewClsLabel(k); }
 // the class figures the buttons print: the same summary the dial behind them is drawn from, never a second reckoning
 function dialOrbValues() {
   try {
-    const t = summarizeForRender(scopeOpts());
+    // 7.32: the buttons always print every class's own figure. With Equities chosen they read Mutual funds Rs 0, FDs Rs 0,
+    // as if he had none - the class choice narrows the list, never these figures.
+    const t = summarizeForRender(scopeOpts(''));
     return { total: t.value || 0, byClass: t.byClass || {} };
   } catch (e) { return null; }
 }
@@ -86,7 +88,7 @@ function dialGroup(agg, kind) {
 
 function dialSliceStats(spec) {
   spec = spec || {};
-  const all = summarizeForRender(scopeOpts());
+  const all = summarizeForRender(scopeOpts('')); // 7.32: the family, whatever class is chosen
   const total = all.value || 0;
   const out = { label: 'All assets', value: total, day: all.dayChange || 0, pnl: all.pnl || 0, inv: all.invested || 0, total: total, rows: [] };
   const k = spec.kind === 'cls' ? ({ eq: 'stock', gld: 'sgb' }[spec.key] || spec.key || '') : null;

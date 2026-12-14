@@ -163,7 +163,7 @@ function renderDashboard(el) {
   const sc = scopeColor();
   const ledLayout = (layoutName() === 'led'); // 6.56: the Hardware LED panel layout draws its own top block
   let h = `<div class="dgrid">${(ledLayout ? ledPanelHtml(t) : '')}${dialHeroHtml(t)}${heroBannerHtml()}`;
-  h += `<div class="card hero span2" style="${(sc ? `background:linear-gradient(135deg,${esc(sc)},var(--accent2))` : '')}"><div class="lbl">${esc(isScoped() ? scopeName() + ' · net worth' : 'Family net worth')}${(clsApplies() ? ` · ${esc(viewClsLabel(clsFilter))} only` : '')}${(personFilter ? ` · ${personFolders(personFilter).length} folders` : '')}</div>`;
+  h += `<div class="card hero span2" style="${(sc ? `background:linear-gradient(135deg,${esc(sc)},var(--accent2))` : '')}"><div class="lbl">${esc(isScoped() ? scopeName() + ' · net worth' : 'Family net worth')}${(clsApplies() ? ` · ${esc(viewClsLabel(clsFilter))} only <button type="button" class="cls-clear" data-clsclear="1" aria-label="Show every asset again">✕ Show all</button>` : '')}${(personFilter ? ` · ${personFolders(personFilter).length} folders` : '')}</div>`;
   if (!personFilter) h += `<div class="big">${C.fmtINR(t.value, 0)}</div>`;
   // 6.01: gauge for today's move (shown only by the Ice Dial, Sand Ring, Mint Arc, Lavender Pill and Graphite Knob themes); --g is 0..100, 50 = flat, +-3% = the ends
   if (!personFilter) h += `<span class="hero-gauge" aria-hidden="true" style="--g:${Math.max(4, Math.min(100, Math.round(50 + (t.dayChangePct || 0) * 50 / 3)))}">${C.fmtPct(t.dayChangePct)}</span>`;
@@ -311,6 +311,8 @@ function renderDashboard(el) {
   $$('[data-ccls]', el).forEach(b => { b.onclick = () => { const k = b.parentNode.getAttribute('data-ccard'); S.settings.cardCls = S.settings.cardCls || {}; S.settings.cardCls[k] = b.getAttribute('data-ccls'); save(); render(true); }; });
   if (typeof bindDialEntries === 'function') bindDialEntries(el);
   $$('[data-act="setsector"]', el).forEach(b => { b.onclick = () => { setSectorFlow(aggAl); }; });
+  // 7.32: one tap brings back every asset when a class (Stocks, Funds, FDs, Gold) is narrowing Home
+  $$('[data-clsclear]', el).forEach(b => { b.onclick = e => { if (e) e.stopPropagation(); setClsFilter(''); }; });
   $$('[data-dal]', el).forEach(b => { b.onclick = () => { dashAlloc = b.getAttribute('data-dal'); S.settings.dashAlloc = dashAlloc; save(); render(true); }; });
   $$('[data-act="analysis"]', el).forEach(b => { b.onclick = () => { anSec = { sector: 'sector', industry: 'industry', person: 'mix', broker: 'mix', fdbank: 'fd' }[dashAlloc] || 'sector'; setTab('analysis'); }; });
   if ($('#dMem')) Charts.donut($('#dMem'), memItems, (typeof dial7 === 'function' && dial7()) ? { size: 130, band: 0.14 } : { size: 130 });

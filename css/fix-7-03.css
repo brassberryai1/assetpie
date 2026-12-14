@@ -90,3 +90,13 @@ html:is([data-theme="railday"], [data-theme="emberglass"], [data-theme="greengla
 /* 7.31: the Indian houses wrap onto as many lines as they need, every name in sight - no sideways scrolling */
 .cl-brokers.cl-wrap { display: flex; flex-wrap: wrap !important; overflow: visible !important; gap: 6px; }
 .cl-brokers.cl-wrap .cl-chip { flex: 0 0 auto; }
+
+/* 7.32: on the hardware LED themes the dial's light ring stood 10px off to one side of the dial (the box was 200 wide
+ * and 220 tall, so the circle drew off centre and ran outside the groove on one side). It now sits square, centred in the groove. */
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dial-hero .dial-disc svg.dring {
+  top: -10px !important; left: -10px !important; right: auto !important; bottom: auto !important;
+  width: calc(100% + 20px) !important; height: calc(100% + 20px) !important; max-width: none !important; max-height: none !important;
+}
+
+/* 7.32: the "Show all" button beside "Stocks only" on the net worth card */
+.cls-clear { font: inherit; font-size: 11px; font-weight: 700; margin-left: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; opacity: .9; cursor: pointer; vertical-align: middle; }

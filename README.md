@@ -7,6 +7,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
 
+## New in 7.33
+
+Hardware LED dial ring centred: a global `svg { max-width: 100% }` capped the 220 px ring at 200 px wide, so it drew 10 px off centre (fix at the end of `css/fix-7-03.css`). Dial class buttons and the big dial read the family with `scopeOpts('')`, so a chosen class never zeroes the others. Home's net worth card shows a Show all button (`data-clsclear`) while a class filter is on.
+
 ## New in 7.32
 
 Live calls: the India | World switch is wired on every state (loading, failed, loaded), so India comes back after World. Back on the World list returns to India (`__onBack` in `js/app/sheets.js`). `callsDrawWorld` / `callsDrawIndia` skip when the market or tab has changed, so a late list never paints over another screen.

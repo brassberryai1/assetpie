@@ -1,9 +1,15 @@
 {
-  "version": "7.57",
+  "version": "7.58",
   "notes": [
-    "7.57: a scrip with a recorded last traded close is treated as suspended - Sanco leaves the main list and sits in the delisted section as not trading, last close Rs 2.90 on 4 Jun 2026, valued at that close, while the headline Value counts trading paper only."
+    "7.58: statement import now reads the broker's cost column. ATP / average traded price is recognised as the average cost, and a column that names itself a cost (ATP, avg cost, cost price, purchase price, WAP) wins over a generic rate or average column, so a market price can no longer land as the buy price. Kotak, Mehta, ICICIDirect and Upstox statements map exactly as before."
   ],
   "history": [
+    {
+      "version": "7.58",
+      "notes": [
+        "7.58: statement import now reads the broker's cost column. ATP / average traded price is recognised as the average cost, and a column that names itself a cost (ATP, avg cost, cost price, purchase price, WAP) wins over a generic rate or average column, so a market price can no longer land as the buy price. Kotak, Mehta, ICICIDirect and Upstox statements map exactly as before."
+      ]
+    },
     {
       "version": "7.57",
       "notes": [

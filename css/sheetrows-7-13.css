@@ -27,6 +27,8 @@
 .s13-sub { display: flex; align-items: baseline; gap: 4px; font-size: 11px; margin-top: 1px; color: var(--muted); min-width: 0; }
 .s13-sub .s13-subx { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s13-sub .s13-qty { flex: 0 0 auto; white-space: nowrap; }
+/* 7.27: the average buy cost rides after the count in the same small muted line: "@ 18.42" */
+.s13-sub .s13-avg { flex: 0 0 auto; white-space: nowrap; color: var(--muted); font-weight: 650; }
 /* 7.17: the share / unit count reads in the theme's own accent, not in the muted grey.
    7.18: a few themes carry an accent that sits too close to its own card colour to read at 11px (softglass,
    softglassnight, maroonglass, satrana measured under 3:1). So the count takes the theme accent pulled 15% toward

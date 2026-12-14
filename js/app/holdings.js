@@ -285,8 +285,35 @@ function holdLabel(r) {
 // 7.62: a holding whose value is wildly out of line with what it cost is not a profit, it is a suspect row - the shape a
 // wrong-company symbol match takes (Sanco turned into Sancode at Rs 1,605 read as a 1.7 crore gain). Nothing here changes a
 // number; it names the row and puts it in front of him.
+// 7.63: the BSE list carries the company name next to the ISIN, so a row whose ISIN belongs to a different company than the
+// row's own name can be named exactly - "this ISIN belongs to Sancode Technologies, not Sanco Industries" - without guessing.
+function isinOwnerName(isin) {
+  try {
+    const key = String(isin || '').trim().toUpperCase();
+    if (!/^IN[A-Z0-9]{9}\d$/.test(key)) return '';
+    const list = String((window.BSE_LIST || '')).split(';');
+    for (let i = 0; i < list.length; i++) {
+      const q = list[i].split('|');
+      if (q.length >= 4 && q[1] === key) return q[3] || '';
+    }
+  } catch (e) { }
+  return '';
+}
+function nameTokensOf(s) { return String(s || '').toUpperCase().replace(/[^A-Z ]+/g, ' ').split(/\s+/).filter(function(w) { return w.length > 3; }); }
+function isinNameMismatch(h) {
+  if (!h || h.type !== 'stock') return '';
+  const owner = isinOwnerName(h.isin);
+  if (!owner) return '';
+  const mine = nameTokensOf(h.name);
+  const theirs = nameTokensOf(owner);
+  if (!mine.length || !theirs.length) return '';
+  const hit = mine.some(function(w) { return theirs.indexOf(w) >= 0; });
+  return hit ? '' : owner;
+}
 function suspectReason(h) {
   if (!h || h.type !== 'stock') return '';
+  const owner = isinNameMismatch(h);
+  if (owner) return 'its ISIN belongs to ' + owner + ', not ' + (h.name || 'this company');
   const q = +h.qty || 0, avg = +h.avgPrice || 0, lp = +h.lastPrice || 0;
   if (!(q > 0)) return '';
   const inv = q * avg, val = q * lp;

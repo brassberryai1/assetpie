@@ -18,7 +18,8 @@ function famStatus() {
 function famErr(e) {
   const m = String((e && e.message) || e || '');
   if (e && e.code === 'auth') return 'tap Sync now to sign in with Google';
-  if (/ 403 |PERMISSION_DENIED/.test(m)) return 'Gmail ' + (FStore.email() || '?') + ' is not allowed yet: check Rules are published and access › ' + famCfg().fam + ' › emails (array) has it in small letters';
+  if (/^(Rules are|No document|access ›|\S+@\S+ is not in)/.test(m)) return m;
+  if (/ 403 |PERMISSION_DENIED/.test(m)) return 'Firestore refused ' + (/commit/.test(m) ? 'saving' : 'reading') + ' for ' + (FStore.email() || '?') + ': ' + m.slice(0, 90) + ' · Gmail ' + (FStore.email() || '?') + ' is not allowed yet: check Rules are published and access › ' + famCfg().fam + ' › emails (array) has it in small letters';
   if (/Firebase sign-in/.test(m)) return m.slice(0, 120);
   return 'sync failed: ' + m.slice(0, 80);
 }
@@ -58,6 +59,14 @@ function famSync(o) {
   const tok = GDrive.hasToken() ? Promise.resolve() : (o.auto ? Promise.reject(Object.assign(new Error('wait'), { code: 'auth' })) : GDrive.signIn({}));
   famBusy = true;
   return tok.then(() => { const t = GDrive.token(); return t && t.email ? t : GDrive.userInfo(); })
+    .then(() => FStore.getDoc('access/' + encodeURIComponent(famCfg().fam)).then(f => {
+      // 7.38: name the exact problem: rules not published, list missing, or this Gmail not in it
+      const me = String(FStore.email() || '').toLowerCase();
+      if (!f) throw new Error('No document access › ' + famCfg().fam + ' in Firestore (Family ID and document ID must match)');
+      const list = ((f.emails && f.emails.arrayValue && f.emails.arrayValue.values) || []).map(v => String(v.stringValue || '').trim());
+      if (!f.emails || !f.emails.arrayValue) throw new Error('access › ' + famCfg().fam + ' has no field named emails of type array');
+      if (me && list.indexOf(me) < 0) throw new Error(me + ' is not in access › ' + famCfg().fam + ' › emails (it has: ' + (list.join(', ') || 'nothing') + ')');
+    }, e => { if (e && e.status === 403) throw new Error('Rules are not published yet (Firestore › Rules › paste › Publish)'); throw e; }))
     .then(() => FStore.findFile(FAM_DOC, famPre()))
     .then(file => {
       const c = famCfg(), remote = file ? (+((file.appProperties || {}).stamp) || 1) : 0;

@@ -7,6 +7,10 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
 
+## New in 7.38
+
+Family cloud reads `access/{family}` first and names the exact problem: rules unpublished (403), the document or the emails array missing, or the Gmail not listed.
+
 ## New in 7.37
 
 Family cloud: the Family ID field is black on white, and a refused access names the signed-in Gmail.

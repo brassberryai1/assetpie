@@ -1,9 +1,15 @@
 {
-  "version": "7.37",
+  "version": "7.38",
   "notes": [
-    "7.37: Family cloud: the Family ID box is now black text on white, so it is readable on every theme. When access is refused, the message names the Gmail the app signed in with and what to check in the console."
+    "7.38: Family cloud names the exact problem: rules not published, the access document missing, the emails field missing or of the wrong type, or this Gmail not in the list (and it shows which emails are in it)."
   ],
   "history": [
+    {
+      "version": "7.38",
+      "notes": [
+        "7.38: Family cloud names the exact problem: rules not published, the access document missing, the emails field missing or of the wrong type, or this Gmail not in the list (and it shows which emails are in it)."
+      ]
+    },
     {
       "version": "7.37",
       "notes": [

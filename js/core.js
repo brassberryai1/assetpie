@@ -1352,7 +1352,9 @@
     bseCode: ['bse code', 'bse scrip code', 'bse scrip id'],
     folio: ['folio', 'folio no', 'folio no.', 'folio number', 'folio num', 'folio id', 'account folio'],
     qty: ['qty', 'quantity', 'current qty', 'quantity held', 'holding qty', 'net balance', 'closing balance', 'closing qty', 'total quantity', 'settled qty', 'dp qty', 'demat qty', 'qty.', 'shares', 'no of shares', 'no. of shares', 'units', 'balance', 'current bal', 'free bal', 'holding', 'holdings', 'quantity available', 'total qty', 'net qty', 'available qty', 'balance units', 'closing balance'],
-    avg: ['avg rate', 'avg. rate', 'average rate', 'purchase rate', 'wap', 'weighted avg', 'weighted average price', 'cost rate', 'holding price', 'avg', 'avg.', 'avg cost', 'avg. cost', 'average cost', 'avg price', 'avg. price', 'average price', 'buy price', 'buy avg', 'buy avg.', 'cost price', 'purchase price', 'avg buy price', 'average buy price', 'buy rate', 'rate', 'avg rate', 'average', 'avg cost price', 'average cost price', 'average purchase price', 'avg purchase price', 'buy average', 'avg buy rate', 'average buy rate'],
+    // 7.58: ATP is Angel One's average traded price - the cost of the position. Without it the cost field fell back to a
+    // market price column and every row showed a market price as its average cost.
+    avg: ['atp', 'atp avg', 'avg traded price', 'average traded price', 'avg traded rate', 'average traded rate', 'avg rate', 'avg. rate', 'average rate', 'purchase rate', 'wap', 'weighted avg', 'weighted average price', 'cost rate', 'holding price', 'avg', 'avg.', 'avg cost', 'avg. cost', 'average cost', 'avg price', 'avg. price', 'average price', 'buy price', 'buy avg', 'buy avg.', 'cost price', 'purchase price', 'avg buy price', 'average buy price', 'buy rate', 'rate', 'avg rate', 'average', 'avg cost price', 'average cost price', 'average purchase price', 'avg purchase price', 'buy average', 'avg buy rate', 'average buy rate'],
     invested: ['invested', 'invested value', 'invested amount', 'investment', 'buy value', 'cost value', 'total cost', 'purchase value', 'cost', 'amount invested', 'amount', 'invested amt', 'investment value', 'total investment', 'buy amount', 'holding cost'],
     ltp: ['market rate', 'closing rate', 'mkt rate', 'current rate', 'last traded price', 'previous close', 'ltp', 'cmp', 'current price', 'close', 'close price', 'closing price', 'market price', 'last price', 'nav', 'price', 'current market price', 'last trade price', 'last traded rate'],
     value: ['holding value', 'total value', 'market val', 'value at cmp', 'current value', 'market value', 'cur. val', 'present value', 'value', 'valuation', 'mkt value', 'closing value', 'current market value', 'value at ltp', 'present market value'],
@@ -1416,9 +1418,24 @@
       if (f && used[f] === undefined) { used[f] = i; map[i] = f; }
       else map[i] = '';
     });
+    // 7.58: a column that names itself a cost (ATP, avg cost, cost price, purchase price, WAP...) is the cost, whatever
+    // order the sheet puts it in and whatever generic "rate" / "average" column it also has. A generic column only stands
+    // in for the cost when the sheet has no explicit cost column at all.
+    const STRONG_COST = /^(atp|atp avg|avg traded price|average traded price|avg traded rate|average traded rate|avg cost|avg\. cost|average cost|avg cost price|average cost price|cost price|cost rate|purchase price|purchase rate|average purchase price|avg purchase price|buy avg|buy avg\.|buy average|avg buy price|average buy price|avg buy rate|average buy rate|holding price|wap|weighted avg|weighted average price)$/;
+    const WEAK_COST = /^(rate|average|avg|avg\.|avg price|avg\. price|average price|avg rate|average rate)$/;
+    const strongAt = header.findIndex(h => { return STRONG_COST.test(normHeader(h)); });
+    if (strongAt >= 0) {
+      Object.keys(map).forEach(k => { if (map[k] === 'avg' && +k !== strongAt) map[k] = ''; });
+      if (map[strongAt] !== 'avg') {
+        const clash = Object.keys(map).filter(k => { return map[k] === map[strongAt]; })[0];
+        if (clash !== undefined && map[strongAt]) map[clash] = '';
+        map[strongAt] = 'avg';
+      }
+      used.avg = strongAt;
+    }
     // A bare "Rate" next to a "Valuation" / "Value" column with no cost column is the market rate
     // (Upstox, Mehta and most DP holding statements), not your buy price.
-    if (used.avg !== undefined && /^(rate|price)$/.test(normHeader(header[used.avg])) && used.value !== undefined && used.invested === undefined) {
+    if (used.avg !== undefined && WEAK_COST.test(normHeader(header[used.avg])) && used.value !== undefined && used.invested === undefined) {
       if (used.ltp === undefined) { map[used.avg] = 'ltp'; } else map[used.avg] = '';
     }
     return map;

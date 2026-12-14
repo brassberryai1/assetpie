@@ -168,6 +168,8 @@ function deadNoteHtml(r) {
 }
 function deadKind(r) {
   if (!r || r.type !== 'stock') return '';
+  // 7.57: a scrip with a recorded last traded close has stopped trading, whatever price a stale quote still shows.
+  if (lastCloseOf(r.h)) return 'suspended';
   const st = r.h.status || '';
   if (st === 'listed') return '';
   if (st) return st;
@@ -848,4 +850,4 @@ function debtSettingsHtml() {
 }
 function bindDebtSettings(el) {
   $$('[data-dshow]', el).forEach(c => { c.onchange = () => { const k = c.getAttribute('data-dshow'); S.settings[DEBT[k].set] = c.checked ? 1 : 0; save(); render(true); if (c.checked) toast(DEBT[k].long + ' screen added · Menu › Home tiles'); }; });
-                                                                                                                                          }
+                      }

@@ -532,6 +532,15 @@ function scrollBoxes(main) {
   var out = [];
   if (!main) return out;
   Array.prototype.forEach.call(main.querySelectorAll('*'), function (el) {
+    // 7.26: a strip that scrolls sideways (the Reports chip row, the tab strips) keeps its offset across a redraw too.
+    // It used to be remembered only when it also scrolled vertically, so the chips jumped back to the left whenever a
+    // price refresh landed - the same family of fault as the page jumping to the top.
+    if (el.scrollWidth > el.clientWidth + 4) {
+      var ox = getComputedStyle(el).overflowX;
+      if (ox === 'auto' || ox === 'scroll' || (ox === 'hidden' && /(^|\s)chips(\s|$)|tabstrip|hscroll/.test(el.className || ''))) {
+        out.push({ k: 'h:' + scrollBoxKey(el, main), left: el.scrollLeft });
+      }
+    }
     if (el.scrollHeight <= el.clientHeight + 4) return;
     var oy = getComputedStyle(el).overflowY;
     if (oy !== 'auto' && oy !== 'scroll') return;
@@ -539,19 +548,28 @@ function scrollBoxes(main) {
   });
   return out;
 }
+// the element a saved key belongs to, shared by the vertical and the horizontal restore
+function scrollBoxEl(main, k) {
+  if (!main) return null;
+  if (k.indexOf('cbox:') === 0) {
+    var b = main.querySelector('[data-cbox="' + k.slice(5).replace(/"/g, '\\"') + '"]');
+    return b ? b.querySelector('.cbox-in') : null;
+  }
+  var parts = k.slice(5).split('>'), n = main;
+  for (var i = 0; i < parts.length && n; i++) { n = n.children[+parts[i].split(':')[1]] || null; }
+  return n;
+}
 function scrollBoxesRestore(main, saved) {
   if (!main || !saved || !saved.length) return;
   saved.forEach(function (s) {
-    if (!(s.top > 0)) return;
-    var el = null;
-    if (s.k.indexOf('cbox:') === 0) {
-      var b = main.querySelector('[data-cbox="' + s.k.slice(5).replace(/"/g, '\\"') + '"]');
-      el = b ? b.querySelector('.cbox-in') : null;
-    } else {
-      var parts = s.k.slice(5).split('>'), n = main;
-      for (var i = 0; i < parts.length && n; i++) { n = n.children[+parts[i].split(':')[1]] || null; }
-      el = n;
+    if (s.k.indexOf('h:') === 0) {
+      if (!(s.left > 0)) return;
+      var he = scrollBoxEl(main, s.k.slice(2));
+      if (he) he.scrollLeft = s.left;
+      return;
     }
+    if (!(s.top > 0)) return;
+    var el = scrollBoxEl(main, s.k);
     if (el) el.scrollTop = s.top;
   });
 }

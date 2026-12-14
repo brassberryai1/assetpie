@@ -634,18 +634,23 @@
   }
 
   // at app open: use this tab's key, otherwise ask for the passcode (never gates an app with no token)
-  function boot() {
+  function boot(opts) {
     if (!hasLock()) { TOK = null; return Promise.resolve(false); }
     return resume().then(ok => {
       if (ok) { render(true); return true; }
-      let tries = 0;
-      const ask = () => {
-        if (!hasLock()) return;
-        if (typeof appLocked !== 'undefined' && appLocked) { if (tries++ < 15) setTimeout(ask, 2000); return; }
-        if (sheetStack && sheetStack.length) { if (tries++ < 15) setTimeout(ask, 2000); return; }
-        promptUnlock();
-      };
-      setTimeout(ask, 1200);
+      // 7.42: no second password on app open. A reload in the same tab still resumes silently just above; a new
+      // open leaves the token locked and the app runs on NSE / BSE / Yahoo prices until he taps Unlock himself.
+      if (opts && opts.ask) {
+        let tries = 0;
+        const ask = () => {
+          if (!hasLock()) return;
+          if (typeof appLocked !== 'undefined' && appLocked) { if (tries++ < 15) setTimeout(ask, 2000); return; }
+          if (sheetStack && sheetStack.length) { if (tries++ < 15) setTimeout(ask, 2000); return; }
+          promptUnlock();
+        };
+        setTimeout(ask, 1200);
+      }
+      render(true);
       return false;
     });
   }
@@ -715,6 +720,8 @@
     bioUnlock: bioUnlock,
     promptSetup: promptSetup,
     promptUnlock: promptUnlock,
+    unlock: unlock,
+    hasLock: hasLock,
     promptChange: promptChange,
     last: () => Object.assign({}, LAST)
   };

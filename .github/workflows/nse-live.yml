@@ -1,0 +1,40 @@
+# MarketPulse Pro 7.14: NSE live quotes for the app, during market hours.
+#
+# NSE sends its CORS headers only for its own domains, so a browser page cannot call the NSE endpoints directly. This
+# workflow is the proxy: every ten minutes while the market is open it asks NSE's own MCP endpoints for the tracked
+# symbols and the main indices and commits data/nse/live.json, which the app reads from its own origin. No account, no
+# key, no third-party service, nothing stored anywhere else.
+#
+# The script itself only writes between 08:45 and 16:00 IST on a weekday, and it commits only when the figures really
+# changed, so a holiday or a quiet stretch leaves the repository alone. A missed run costs nothing: the app shows its
+# last figure with the source and the time, and falls back to Upstox, BSE and Yahoo as it always did.
+name: NSE live quotes
+on:
+  schedule:
+    - cron: '*/10 3-10 * * 1-5'   # every 10 minutes, 08:30 to 16:20 IST
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nse-live
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch NSE live quotes
+        run: node tools/nse-data.mjs live
+      - name: Commit
+        run: |
+          git config user.name "MarketPulse NSE data"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/nse
+          if git diff --staged --quiet; then echo "No change in the NSE snapshot."; exit 0; fi
+          git commit -m "nse: live snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase origin main || true
+          git push || (git pull --rebase origin main && git push)

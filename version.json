@@ -1,9 +1,15 @@
 {
-  "version": "7.39",
+  "version": "7.40",
   "notes": [
-    "7.39: if the app cannot finish loading, it now says so and offers Repair and reload instead of a blank screen. Repair reloads the app files only; portfolio, profiles and documents stay on the device."
+    "7.40: the Repair and reload screen from 7.39 now finishes even when the old service worker is stuck: it clears the app files and reopens the page within a few seconds."
   ],
   "history": [
+    {
+      "version": "7.40",
+      "notes": [
+        "7.40: the Repair and reload screen from 7.39 now finishes even when the old service worker is stuck: it clears the app files and reopens the page within a few seconds."
+      ]
+    },
     {
       "version": "7.39",
       "notes": [

@@ -1,0 +1,11 @@
+{
+  "note": "NSE symbols whose daily price history the app keeps in data/nse/history.json. The daily GitHub Action reads this list; a holding that is not here still gets a price and a 52-week range from data/nse/eod.json and falls back to the app's older sources for its chart and its longer-window returns. Add a symbol here (exact NSE symbol, as in the bhavcopy file) to give it official NSE history.",
+  "updated": "2026-12-14",
+  "symbols": [
+    "DATAPATTNS", "CESC", "NATIONALUM", "IRFC", "ICICIBANK", "TMCV", "IDFCFIRSTB", "BEL",
+    "HDFCBANK", "YESBANK", "ICICIAMC", "TATAPOWER", "ENGINERSIN", "BPCL", "TMPV", "SBIN",
+    "CONCORDBIO", "TRIDENT", "FMGOETZE", "BHARTIARTL", "IGL", "TATACONSUM", "LICI", "IRCTC",
+    "IRCON", "GUJENERGY", "SCILAL", "KUANTUM", "BOMDYEING", "MSUMI", "HEROMOTOCO", "ICICIPRULI",
+    "VIVIMEDLAB", "GSPLTRANS", "VIKASWSP"
+  ]
+}

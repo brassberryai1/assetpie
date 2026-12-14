@@ -1,9 +1,15 @@
 {
-  "version": "7.60",
+  "version": "7.61",
   "notes": [
-    "7.60: a holding that is not in the file is no longer removed silently. The Removed list stays visible, the Apply button reads 'Apply (changes N, removes M)', and M is only removed after he ticks 'Remove M holdings that are not in the file'. With nothing removed there is no extra step at all."
+    "7.61: an import that would change nothing now says so. When the rows that differ are all set to keep the app's value, the preview says it in plain words and the Apply button reads 'Apply (keeps N as they are)' instead of a bare Apply, so a skipped import cannot look like an applied one."
   ],
   "history": [
+    {
+      "version": "7.61",
+      "notes": [
+        "7.61: an import that would change nothing now says so. When the rows that differ are all set to keep the app's value, the preview says it in plain words and the Apply button reads 'Apply (keeps N as they are)' instead of a bare Apply, so a skipped import cannot look like an applied one."
+      ]
+    },
     {
       "version": "7.60",
       "notes": [

@@ -38,3 +38,23 @@
 .dds-rows b { white-space: nowrap; }
 .lg-tap { cursor: pointer; }
 .lg-tap:active { opacity: .65; }
+
+/* 7.28: each class button now carries the class's own name, its figure and a small disc filled to its share of the
+ * family. He asked for exactly this: the row said ALL / EQ / MF / FD / GLD with no number, so the only way to know
+ * what a class was worth was to open it. The disc is filled in the class's own colour, the same colour the legend
+ * uses, and the fill is that class's share of the family total. */
+.dial-orbs.dial-orbs-fig { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 2px; }
+.dial-orbs.dial-orbs-fig .dial-orb-fig { width: auto; height: auto; flex: 1 1 calc(33.333% - 6px); min-width: 0; min-height: 52px;
+  border-radius: 13px; padding: 7px 6px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; text-align: center; background: var(--card); }
+.dial-orbs.dial-orbs-fig .dof-dot { display: block; width: 15px; height: 15px; border-radius: 50%;
+  background: conic-gradient(var(--c) 0 calc(var(--p) * 3.6deg), color-mix(in srgb, var(--text) 18%, transparent) calc(var(--p) * 3.6deg) 360deg); }
+.dial-orbs.dial-orbs-fig .dof-txt { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; width: 100%; }
+.dial-orbs.dial-orbs-fig .dof-txt b { font-size: 10.5px; font-weight: 700; letter-spacing: .01em; color: var(--text);
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dial-orbs.dial-orbs-fig .dof-txt small { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.dial-orbs.dial-orbs-fig .dial-orb-fig.on .dof-txt b, .dial-orbs.dial-orbs-fig .dial-orb-fig.on .dof-txt small { color: var(--accent); }
+/* the hardware and LED kits pin a fixed disc size on .dial-orb; these are tiles, so they keep their own box */
+html:is([data-theme="hwgunmetal"], [data-theme="hwcarboncyan"], [data-theme="hwtitanium"], [data-theme="hwobsidian"], [data-theme="hwbronze"], [data-theme="hwgunmetalmixed"], [data-theme="hwcarboncyanmixed"], [data-theme="hwtitaniummixed"], [data-theme="hwobsidianmixed"], [data-theme="hwbronzemixed"]) .dial-orbs.dial-orbs-fig .dial-orb-fig,
+body.layout-led .led-orbs .dial-orbs.dial-orbs-fig .dial-orb-fig { width: auto; height: auto; min-height: 52px; border-radius: 13px; }
+body.layout-led .led-orbs .dial-orbs.dial-orbs-fig .dof-txt b { font-size: 10px; }

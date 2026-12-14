@@ -83,7 +83,17 @@ function holdersHtml(g, useScope) {
   x += `</div><div class="gs-held"><span class="pdots">${personDots(g)}</span>held by ${holdersText(g)}</div>`;
   x += holdersBriefHtml(g, unit, dec);
   // price line with source
-  if (isMf) x += `<div class="gs-price"><b>NAV ${(g.hasPrice ? C.fmtNum(g.price, 4) : '—')}</b>${(q.date ? ` <span class="muted">as of ${esc(q.date)}</span>` : '')} <span class="src">AMFI</span>${mfStarBadge(g.rep.h)}</div>`;
+  if (isMf) x += `<div class="gs-price"><b>NAV ${(g.hasPrice ? C.fmtNum(g.price, 4) : '—')}</b>${(q.date ? ` <span class="muted">as of ${esc(q.date)}, the latest published</span>` : '')} <span class="src">AMFI</span>${mfStarBadge(g.rep.h)}</div>`;
+  // 7.41: units that cannot be right are said out loud. Every number on the screen adds up for them, so
+  // nothing else looks broken: 9.055 units bought for 40,008 against a NAV of 193.64 cannot be true.
+  if (isMf && g.hasPrice && g.price > 0 && isFinite(g.avg) && g.avg > 0 && (g.avg / g.price > 5 || g.price / g.avg > 5)) {
+    const inv0 = +(g.exposure || 0);
+    const should = inv0 / g.price;
+    x += `<div class="card" style="border-left:3px solid #e0a03a;padding:10px 12px;margin:8px 0"><b>&#9888; Check the units of this holding</b>`
+      + `<p class="hint" style="margin:4px 0 0">Average cost is ${C.fmtINR(g.avg)} a unit, but the NAV is ${C.fmtINR(g.price)}. `
+      + `At this NAV ${C.fmtINR(inv0, 0)} buys about ${C.fmtNum(should, 3)} units, not ${C.fmtNum(g.longQty, 3)}. `
+      + `Tap the folder row below to correct the units.</p></div>`;
+  }
   else {
     x += `<div class="gs-price"><b>${(g.hasPrice ? C.fmtINR(g.price) : '—')}</b>`;
     // 6.31: today's move comes from the previous close or it says why it cannot be shown (never the entry price)
@@ -647,4 +657,4 @@ function fillCandleCard(box, ys, h) {
     }).join('') + '</ul><p class="hint">Rule-based reading of price action, not advice. The track record counts how often the price moved the pattern\'s way 5 sessions later.</p>';
     box.classList.remove('muted', 'small'); box.innerHTML = x;
   }).catch(() => { if (document.body.contains(box)) box.textContent = 'Candles could not be loaded right now.'; });
-      }
+          }

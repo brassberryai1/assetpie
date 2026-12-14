@@ -264,7 +264,14 @@ function renderReports(el) {
     body += `<div class="card"><h3>💤 Lowest volume today</h3>${tableHtml('vl', vc, R.lowVolume, { sort: 'vol', dir: 'asc', rowAttr: symAttr })}</div></div>`;
     body += `<div class="card wide"><h3>Volume vs 3-month average · all stocks</h3>${tableHtml('vva', xc, R.volVsAvg, { sort: 'vx', rowAttr: symAttr, empty: avgVolJob ? 'Loading 3-month average volumes…' : 'No averages yet (prices not loaded)' })}<p class="hint">Average = mean daily volume of the previous ~3 months (Yahoo Finance daily bars, today left out). Above 1× = busier than usual.</p></div>`;
   } else if (sec === 'dayrange') {
-    body = `<div class="card wide"><h3>Today\'s high / low <span class="muted small">position of price within the day\'s range</span></h3>${tableHtml('dr', stockCols([
+    // 7.26: the range is named, and when a quote carried no range for today the card says that instead of a figure
+    const drN = {}, drRows = (R.dayRange || []);
+    let drOk = 0;
+    drRows.forEach(a => { if (isFinite(a.dayHigh) && isFinite(a.dayLow)) { drOk++; const k = a.dayRangeSrc || 'quote'; drN[k] = (drN[k] || 0) + 1; } });
+    const drLine = drOk
+      ? ('day range from ' + Object.keys(drN).map(k => drN[k] + ' ' + k).join(' · ') + ' · same session as the price' + (drOk < drRows.length ? ' · ' + (drRows.length - drOk) + ' without a range for today' : ''))
+      : 'no quote carried a range for today, so no range is shown';
+    body = `<div class="card wide"><h3>Today\'s high / low <span class="muted small">position of price within the day\'s range · ${esc(drLine)}</span></h3>${tableHtml('dr', stockCols([
   { k: 'lo', label: 'Day low', num: 1, v: a => { return a.dayLow; }, td: a => { return `<td class="num">${C.fmtNum(a.dayLow)}</td>`; } },
   { k: 'hi', label: 'Day high', num: 1, v: a => { return a.dayHigh; }, td: a => { return `<td class="num">${C.fmtNum(a.dayHigh)}</td>`; } },
   { k: 'pos', label: 'In range', v: a => { return a.dayRangePos; }, td: a => { return `<td>${rangeBar(a.dayRangePos)}</td>`; } }], false), R.dayRange, { sort: 'pos', rowAttr: symAttr })}</div>`;

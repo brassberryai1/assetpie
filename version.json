@@ -1,9 +1,15 @@
 {
-  "version": "7.63",
+  "version": "7.64",
   "notes": [
-    "7.63: a row whose ISIN belongs to a different company than the row's name is flagged by name - the BSE list carries the company name next to each ISIN, so a Sanco row carrying Sancode Technologies' ISIN now says exactly that. This is how the wrong-company match that read as a 1.7 crore profit gets named, without guessing a replacement ISIN."
+    "7.64: an import never calls a missing row a sale. The removal line now reads 'Remove N holdings that are not in this file' and the section is 'Not in this file', because a partial export, a changed symbol or a different account looks the same as a sale. A row whose ISIN disagrees with the file keeps the app's value and shows both ISINs instead of taking the file's word for it."
   ],
   "history": [
+    {
+      "version": "7.64",
+      "notes": [
+        "7.64: an import never calls a missing row a sale. The removal line now reads 'Remove N holdings that are not in this file' and the section is 'Not in this file', because a partial export, a changed symbol or a different account looks the same as a sale. A row whose ISIN disagrees with the file keeps the app's value and shows both ISINs instead of taking the file's word for it."
+      ]
+    },
     {
       "version": "7.63",
       "notes": [

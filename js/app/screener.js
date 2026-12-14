@@ -368,21 +368,139 @@ function scrLeftOutLine(n) {
   return bi(n + ' left out: not listed on the exchange, or not trading', n + ' हटाई गईं: एक्सचेंज पर सूचीबद्ध नहीं, या ट्रेड नहीं हो रहीं');
 }
 
-// ---------------- run ----------------
-function scrHoldings() {
-  var seen = {}, out = [];
-  S.holdings.forEach(function (h) {
-    if (h.type !== 'stock' || !h.symbol) return;
-    var isin = String(h.isin || '').toUpperCase();
-    if (!isin || seen[isin]) return;
-    seen[isin] = 1;
-    // 6.78: a holding whose "symbol" is really its ISIN used to lead the row with INE735G01010. The ISIN is the key
-    // for the fundamentals call, not a name to show.
-    var sym = C.cleanSymbol ? C.cleanSymbol(h.symbol) : String(h.symbol || '');
-    if (/^IN[A-Z0-9]{9}\d$/.test(String(sym || '').toUpperCase())) sym = '';
-    out.push({ isin: isin, symbol: sym, name: h.name || h.symbol, exchange: h.exchange || 'NSE' });
+/* ---------------- 7.03: the list is the one the app already holds ----------------
+ * He was asked twice for his holdings and did not send them, because the app already has them: the Equity Stocks panel
+ * draws every share with its name, its NSE symbol and its count. So the Screener reads S.holdings, the same list that
+ * panel draws, and resolves each row against the app's own exchange list - the NSE symbol first, the ISIN second.
+ *
+ * The rule: nothing is dropped in silence. A holding that matches neither is not screened, and it is named on the
+ * coverage line with the reason, so a wrong row in the portfolio reads as a name instead of disappearing. Until 7.02
+ * a holding without an ISIN was skipped without a word, which is how 33 of his rows went missing from every run.
+ */
+var SCR_HOLD = { ready: false, busy: null, tried: false, n: 0, companies: 0, bySym: 0, byIsin: 0, dup: 0, unmatched: [], list: [] };
+var SCR_ISIN_RE = /^IN[A-Z0-9]{9}\d$/;
+
+function scrHoldStockList() {
+  return (window.StockList && window.StockList.load) ? window.StockList.load() : Promise.resolve(null);
+}
+// one pass over the app's own exchange list -> three plain lookups, so 651 holdings do not cost 651 scans of 6,000 rows
+var SCR_HOLD_IDX = { SL: null, sym: null, isin: null, code: null };
+function scrHoldIndex(SL) {
+  if (SCR_HOLD_IDX.SL === SL && SCR_HOLD_IDX.sym) return SCR_HOLD_IDX;
+  var sym = {}, isin = {}, code = {};
+  var rows = (SL && SL.allRows && SL.allRows()) || [];
+  rows.forEach(function (r) {
+    if (!r) return;
+    if (r[0]) sym[String(r[0]).toUpperCase()] = r;
+    if (r[4]) sym[String(r[4]).toUpperCase()] = r;
+    if (r[2]) isin[String(r[2]).toUpperCase()] = r;
+    if (r[3]) code[String(r[3]).toUpperCase()] = r;
   });
+  SCR_HOLD_IDX = { SL: SL, sym: sym, isin: isin, code: code };
+  return SCR_HOLD_IDX;
+}
+// one name -> the app's own listing for it, or null. The bundled exchange list first, Core's index as the fallback.
+function scrHoldFind(SL, v) {
+  var s = String(v || '').trim().toUpperCase().replace(/\.(NS|BO)$/, '').replace(/^(NSE|BSE):/, '').replace(/-EQ$|-BE$/, '');
+  if (!s) return null;
+  if (SL && SL.allRows) {
+    var I = scrHoldIndex(SL), r = I.isin[s] || I.sym[s] || I.code[s];
+    if (r) return { isin: String(r[2] || '').toUpperCase(), nse: String(r[0] || ''), name: String(r[1] || '') };
+  }
+  if (window.Core && Core.listedInfo) {
+    var li = null;
+    try { li = Core.listedInfo(s); } catch (e) { li = null; }
+    if (li && li.isin) return { isin: String(li.isin).toUpperCase(), nse: String(li.nse || ''), name: String(li.name || '') };
+  }
+  return null;
+}
+// pure: one holding -> { symbol, name, isin, match: 'symbol' | 'isin' | '', why }. Symbol first, ISIN second.
+function scrHoldOne(SL, h) {
+  var rawSym = String((h && h.symbol) || '');
+  var sym = C.cleanSymbol ? C.cleanSymbol(rawSym) : rawSym;
+  if (SCR_ISIN_RE.test(String(sym || '').toUpperCase())) sym = '';   // an ISIN is never a symbol
+  var own = String((h && h.isin) || '').toUpperCase().trim();
+  var ownIsin = SCR_ISIN_RE.test(own) ? own : '';
+  var nm = String((h && h.name) || '') || sym || ownIsin;
+  if (sym) {
+    var a = scrHoldFind(SL, sym);
+    if (a && SCR_ISIN_RE.test(a.isin)) return { symbol: a.nse || sym, name: a.name || nm, isin: a.isin, match: 'symbol', why: '' };
+  }
+  if (ownIsin) {
+    var b = scrHoldFind(SL, ownIsin);
+    if (b && SCR_ISIN_RE.test(b.isin)) return { symbol: b.nse || sym, name: b.name || nm, isin: b.isin, match: 'isin', why: '' };
+    // a well-formed ISIN the list has not caught up with is still a real key for the fundamentals call
+    return { symbol: sym, name: nm, isin: ownIsin, match: 'isin', why: '' };
+  }
+  return { symbol: sym, name: nm, isin: '', match: '', why: sym ? 'noMatch' : 'noSymbol' };
+}
+// every share the app holds -> the companies to screen, and the ones that could not be matched, named
+function scrHoldScan(SL) {
+  var list = (S && S.holdings) || [];
+  var out = [], seen = {}, unmatched = [], n = 0, bySym = 0, byIsin = 0, dup = 0;
+  list.forEach(function (h) {
+    if (!h || h.type !== 'stock') return;
+    n++;
+    var one = scrHoldOne(SL, h);
+    if (!one.match) { unmatched.push(one); return; }
+    if (one.match === 'symbol') bySym++; else byIsin++;
+    if (seen[one.isin]) { dup++; return; }
+    seen[one.isin] = 1;
+    out.push({ isin: one.isin, symbol: one.symbol, name: one.name, exchange: (h.exchange || 'NSE') });
+  });
+  SCR_HOLD = { ready: true, busy: null, tried: true, n: n, companies: out.length, bySym: bySym, byIsin: byIsin, dup: dup, unmatched: unmatched, list: out };
   return out;
+}
+// the list is read on each render; while a run is going the snapshot it started with is reused, so a run cannot change
+// its own companies half way through
+function scrHoldings() {
+  if (SCR_STATE.running && SCR_HOLD.ready) return SCR_HOLD.list;
+  var SL = (window.StockList && window.StockList.ready && window.StockList.ready()) ? window.StockList : null;
+  return scrHoldScan(SL);
+}
+function scrHoldEnsure() {
+  if (SCR_HOLD.ready || SCR_HOLD.busy || SCR_HOLD.tried) return SCR_HOLD.busy;
+  SCR_HOLD.tried = true;
+  SCR_HOLD.busy = scrHoldStockList().then(function (SL) {
+    SCR_HOLD.busy = null; scrHoldScan(SL);
+    if (!SCR_STATE.running) renderScreener();
+  }, function () {
+    SCR_HOLD.busy = null; scrHoldScan(null);
+    if (!SCR_STATE.running) renderScreener();
+  });
+  return SCR_HOLD.busy;
+}
+// the names of the holdings that could not be matched, each with its own reason
+function scrHoldNames(list, lang) {
+  var hi = lang === 'hi';
+  var names = (list || []).map(function (u) {
+    var nm = String(u.name || ''), sy = String(u.symbol || '');
+    var tail = u.why === 'noSymbol' ? bi('no symbol or ISIN', 'न सिंबल न ISIN') : (u.why === 'noMatch' ? bi('not in the exchange list', 'एक्सचेंज सूची में नहीं') : '');
+    return (nm || sy || bi('a holding with no name', 'बिना नाम की होल्डिंग')) + (sy && sy !== nm ? ' (' + sy + ')' : '') + (tail ? (hi ? ' - ' : ' - ') + tail : '');
+  });
+  var max = 6, head = names.slice(0, max);
+  return head.join(' · ') + (names.length > head.length ? ' · +' + (names.length - head.length) + bi(' more', ' और') : '');
+}
+function scrHoldLineHtml() {
+  // 7.03: read the app's list on every render, so a holding added a moment ago is on this line without a reload
+  if (window.StockList && window.StockList.ready && window.StockList.ready()) scrHoldings();
+  if (!SCR_HOLD.ready) {
+    scrHoldEnsure();
+    return '<div class="hint scr-holdline">' + bi('Reading the holdings already in this app…', 'इस ऐप में मौजूद होल्डिंग्स पढ़ी जा रही हैं…') + '</div>';
+  }
+  var H = SCR_HOLD;
+  if (!H.n) return '<div class="hint scr-holdline">' + bi('This app has no share holdings yet, so there is nothing to screen.', 'इस ऐप में अभी कोई शेयर होल्डिंग नहीं है, इसलिए स्क्रीन करने को कुछ नहीं है।') + '</div>';
+  var x = '<div class="small scr-holdline"><b>' + esc(bi(
+    H.n + ' share holdings in the app · ' + H.companies + (H.companies === 1 ? ' company matched' : ' companies matched') + ', ' + H.bySym + ' on the NSE symbol and ' + H.byIsin + ' on the ISIN' + (H.dup ? ' · ' + H.dup + ' repeated a company already counted' : ''),
+    'ऐप में ' + H.n + ' शेयर होल्डिंग्स · ' + H.companies + ' कंपनियाँ मिलीं, ' + H.bySym + ' NSE सिंबल से और ' + H.byIsin + ' ISIN से' + (H.dup ? ' · ' + H.dup + ' पहले से गिनी कंपनी दोहराई' : ''))) + '</b></div>';
+  if (H.unmatched.length) {
+    x += '<div class="small warn-t scr-holdmiss">' + esc(bi(
+      H.unmatched.length + (H.unmatched.length === 1 ? ' holding' : ' holdings') + ' could not be matched to a listed company, so ' + (H.unmatched.length === 1 ? 'it is' : 'they are') + ' not screened: ' + scrHoldNames(H.unmatched, 'en'),
+      H.unmatched.length + ' होल्डिंग्स किसी सूचीबद्ध कंपनी से नहीं मिलीं, इसलिए ' + (H.unmatched.length === 1 ? 'वह स्क्रीन नहीं हुई' : 'वे स्क्रीन नहीं हुईं') + ': ' + scrHoldNames(H.unmatched, 'hi'))) + '</div>';
+  } else {
+    x += '<div class="hint">' + esc(bi('Every share holding matched a listed company, so every one is screened.', 'हर शेयर होल्डिंग किसी सूचीबद्ध कंपनी से मिली, इसलिए हर एक स्क्रीन हो रही है।')) + '</div>';
+  }
+  return x;
 }
 function scrRun() {
   if (SCR_STATE.running) return;
@@ -395,7 +513,9 @@ function scrRun() {
   SCR_STATE.leftOut = allHold.length - list.length;
   var P = SCR_PRESETS.filter(function (p) { return p.id === SCR_STATE.preset; })[0] || SCR_PRESETS[0];
   SCR_STATE.err = ''; SCR_STATE.note = ''; SCR_STATE.rows = []; SCR_STATE.open = {}; SCR_STATE.groups = {};
-  if (!list.length) { SCR_STATE.err = bi('No share in your holdings carries an ISIN, so there is nothing to screen.', 'आपकी होल्डिंग्स में किसी शेयर के पास ISIN नहीं है, इसलिए स्क्रीन करने को कुछ नहीं है।'); renderScreener(); return; }
+  // 7.03: the app's own list decides what is screened, and a holding that could not be matched is named below the run
+  // button, never swallowed here
+  if (!list.length) { SCR_STATE.err = bi(SCR_HOLD.n + ' share holdings are in this app and none of them could be matched to a listed company, so there is nothing to screen. The coverage line names each one.', SCR_HOLD.n + ' शेयर होल्डिंग्स इस ऐप में हैं और कोई भी किसी सूचीबद्ध कंपनी से नहीं मिली, इसलिए स्क्रीन करने को कुछ नहीं है। कवरेज लाइन हर एक का नाम बताती है।'); renderScreener(); return; }
   if (!window.Upstox || !window.Upstox.hasToken()) { SCR_STATE.err = bi('The Upstox token is locked or not saved, so the fundamentals cannot be read. Open API keys and unlock it first.', 'Upstox टोकन लॉक है या सहेजा नहीं गया, इसलिए बुनियादी आँकड़े नहीं पढ़े जा सकते। पहले API keys खोलकर टोकन अनलॉक करें।'); renderScreener(); return; }
   SCR_STATE.running = true; SCR_STATE.done = 0; SCR_STATE.total = list.length; SCR_STATE.at = Date.now();
   renderScreener();
@@ -649,7 +769,7 @@ function renderScreener(main) {
   var pc = scrPresetCoverage(P);
   var x = '';
   x += '<div class="card scr-head">';
-  x += '<div class="row between"><div><b>' + bi('Screener', 'स्क्रीनर') + '</b><div class="hint">' + bi('Runs your two screener.in formulas and one of ours on your own holdings, from the free Upstox fundamentals data.', 'आपकी दोनों स्क्रीनर.इन कसौटियाँ और हमारी एक, आपकी अपनी होल्डिंग्स पर, Upstox के मुफ़्त बुनियादी आँकड़ों से।') + '</div></div></div>';
+  x += '<div class="row between"><div><b>' + bi('Screener', 'स्क्रीनर') + '</b><div class="hint">' + bi('Runs your two screener.in formulas and one of ours on the shares this app already holds, from the free Upstox fundamentals data.', 'आपकी दोनों स्क्रीनर.इन कसौटियाँ और हमारी एक, इस ऐप में पहले से मौजूद शेयरों पर, Upstox के मुफ़्त बुनियादी आँकड़ों से।') + '</div></div></div>';
   // 6.78: the scope is the first control, because it decides what the whole screen means
   x += '<div class="row wrap gap mt scr-scopes">' + [['mine', bi('My holdings', 'मेरी होल्डिंग्स')], ['market', bi('Market · Nifty 500', 'बाज़ार · निफ्टी 500')], ['nse', bi('All NSE', 'सारा NSE')]].map(function (sc) {
     return '<button type="button" class="chip scr-scope' + (SCR_STATE.scope === sc[0] ? ' on' : '') + '" data-scrscope="' + sc[0] + '" aria-pressed="' + (SCR_STATE.scope === sc[0]) + '">' + esc(sc[1]) + '</button>';
@@ -663,6 +783,8 @@ function renderScreener(main) {
   var runLabel = SCR_STATE.running ? bi('Checking…', 'जाँच चल रही है…') : (SCR_STATE.scope === 'mine' ? bi('Run', 'चलाएँ') : bi('Scan now', 'स्कैन करें'));
   x += '<div class="row between mt"><button type="button" class="btn" id="scrRun"' + (SCR_STATE.running || SCR_MKT.busy ? ' disabled' : '') + '>' + runLabel + '</button>' + (SCR_MKT.busy ? '<button type="button" class="btn ghost" id="scrStop">' + bi('Stop', 'रोकें') + '</button>' : '');
   x += '<span class="small muted">' + (SCR_STATE.running ? bi(SCR_STATE.done + ' of ' + SCR_STATE.total + ' companies', SCR_STATE.done + ' में से ' + SCR_STATE.total + ' कंपनियाँ') : (SCR_STATE.at ? bi('Checked ' + scrWhen(SCR_STATE.at), scrWhenHi(SCR_STATE.at) + ' को जाँचा') : bi('Not run yet', 'अभी नहीं चला'))) + '</span></div>';
+  // 7.03: the coverage line for the list itself - what the app holds, how it matched, and every name it could not
+  if (SCR_STATE.scope === 'mine') x += scrHoldLineHtml();
   x += '</div>';
 
   // the honest line, always visible: what this screen can and cannot check

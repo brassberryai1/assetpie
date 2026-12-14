@@ -118,9 +118,10 @@ function dialSliceStats(spec) {
 }
 
 // 7.28: a ring that is the whole family says so; every other ring says its share of the family, with the family's total
-function shareTxt(s) {
+function shareTxt(s, whole) {
   if (!isFinite(s.share)) return 'no value yet';
-  if (s.share >= 99.95) return 'the whole family \u00B7 ' + C.fmtShort(s.total);
+  // only the ring that really is everything says so; a class that happens to be all of the family still prints its share
+  if (whole) return 'the whole family \u00B7 ' + C.fmtShort(s.total);
   return s.share.toFixed(1) + '% of the family \u00B7 ' + C.fmtShort(s.total);
 }
 
@@ -137,7 +138,7 @@ function openDialSlice(spec) {
       <div class="dds-disc">${dialRingSvg(pct)}<div class="dds-face">
         <small class="dds-lbl">${esc(s.label)}</small>
         <b class="dds-val">${C.fmtShort(s.value)}</b>
-        <span class="dds-share">${shareTxt(s)}</span>
+        <span class="dds-share">${shareTxt(s, key === '')}</span>
         <span class="dds-day ${cls(s.day)}">${sgn(s.day, C.fmtShort)}${(isFinite(s.dayPct) ? ' (' + C.fmtPct(s.dayPct) + ')' : '')}</span>
         <small class="dds-sub">${esc(dayWord())} \u00B7 invested ${C.fmtShort(s.inv)}</small>
       </div></div>

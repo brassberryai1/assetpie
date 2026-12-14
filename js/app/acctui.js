@@ -81,6 +81,41 @@ function openSignUp() {
     step1();
   }, '', { size: 'form' });
 }
+// 7.46: the Recovery Key is shown once at sign-up and never stored, so it cannot be shown again. This makes a
+// NEW one for the same data key, behind the password, and pushes the re-wrapped keyring to the Drive copy.
+function openNewRecoveryKey() {
+  if (!ACC || !DEK) { toast('Sign in first'); return; }
+  openSheet('New Recovery Key', body => {
+    body.innerHTML = '<p class="hint">Your old Recovery Key cannot be shown again: it was shown once and only a locked copy is kept. '
+      + 'You can make a new one here. It opens the same portfolio and the old one stops working.</p>'
+      + fld('Your password', inp('rk_pw', '', 'password', 'autocomplete="current-password"'))
+      + '<div class="pin-err" id="rk_err"></div><button class="btn block" id="rk_go" type="button">Make a new Recovery Key</button>';
+    const go = $('#rk_go', body);
+    go.onclick = function () {
+      const pw = $('#rk_pw', body).value;
+      if (!pw) { $('#rk_err', body).textContent = 'Enter your password'; return; }
+      const b = this; busy(b, true, 'Checking\u2026');
+      Account.unwrapWithPassword(ACC.keyring, pw).then(dek => {
+        const rk = Account.genRecoveryKey();
+        return Account.rewrapRecovery(ACC.keyring, dek, rk).then(kr => {
+          ACC.keyring = kr; ACC.localStamp = Date.now(); acctSave();
+          try { uploadNow().catch(() => { }); } catch (e) { }
+          const st = { userId: ACC.userId, email: ACC.email, rk: rk };
+          body.innerHTML = '<div class="card soft rk-card"><b>\ud83d\udd11 Your new Recovery Key</b><div class="rk-key">' + esc(rk) + '</div>'
+            + '<div class="hint">Shown only now. The old key stops working. Keep it somewhere safe, not on this phone only.</div>'
+            + '<div class="row wrap gap mt"><button class="btn sm ghost grow" id="rk_c2" type="button">\ud83d\udccb Copy</button>'
+            + '<button class="btn sm ghost grow" id="rk_d2" type="button">\u2b07 Download</button>'
+            + '<button class="btn sm ghost grow" id="rk_m2" type="button">\ud83d\udce7 Email to me</button></div><div class="hint" id="rk_o2"></div></div>'
+            + '<button class="btn block mt" id="rk_done" type="button">Done</button>';
+          $('#rk_c2', body).onclick = () => { copyText(rk, 'Recovery Key copied'); };
+          $('#rk_d2', body).onclick = () => { downloadBlob(new Blob([recoveryText(st)], { type: 'text/plain' }), 'marketpulse-pro-recovery-key-' + st.userId + '.txt'); };
+          $('#rk_m2', body).onclick = () => { const o = $('#rk_o2', body); o.textContent = 'Waiting for Google\u2026'; mailSelf(st.email, APP_NAME + ' Recovery Key', recoveryText(st)).then(() => { o.textContent = '\u2705 Sent to ' + st.email; }, e => { o.textContent = '\u26a0\ufe0f ' + e.message; }); };
+          $('#rk_done', body).onclick = () => { closeTop(); toast('New Recovery Key made'); };
+        });
+      }).catch(e => { busy(b, false, 'Make a new Recovery Key'); $('#rk_err', body).textContent = e.message; });
+    };
+  }, '', { size: 'form' });
+}
 function recoveryText(st) { return APP_NAME + ' Recovery Key\n\nUser ID: ' + st.userId + '\nGmail: ' + st.email + '\nRecovery Key: ' + st.rk + '\n\nUse it in the app: sign-in screen › Forgot password? It unlocks your encrypted data so you can set a new password.\nKeep it private. Anyone with this key and access to your Google account can open your portfolio.\n'; }
 function copyText(t, ok) { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { toast(ok || 'Copied'); }, () => { toast('Copy not allowed here: select and copy it by hand'); }); }
 // gmail.send is asked for only here, on its own tap (incremental consent)
@@ -90,7 +125,9 @@ function mailSelf(to, subject, text) {
 function bioOffer(box) {
   if (!box || !ACC || !DEK) return;
   Secure.bio.supported().then(ok => {
-    if (!ok || !document.body.contains(box)) return;
+    if (!document.body.contains(box)) return;
+    // 7.46: never show a button that cannot work; say in one line why it is not here
+    if (!ok) { box.innerHTML = '<div class="hint">\ud83d\udc46 Fingerprint / Face ID is not available in this browser on this device, so signing in stays with your password.</div>'; return; }
     box.innerHTML = ACC.bio ? '<div class="hint">👆 Fingerprint / Face ID sign-in is on for this device.</div>' : '<div class="card soft"><b>👆 Fingerprint / Face ID</b><div class="hint">Sign in on this device without typing the password.</div><button class="btn sm mt" type="button" id="bioOn">Turn on</button></div>';
     const b = $('#bioOn', box); if (b) b.onclick = () => { Account.bioWrap(DEK).then(w => { ACC.bio = w; acctSave(); toast(`Fingerprint / Face ID sign-in on${(w.mode === 'prf' ? '' : ' (device key)')}`); bioOffer(box); }, e => { toast(e.message); }); };
   });
@@ -216,7 +253,7 @@ function openAccount() {
           if (ACC.bio) x += '<button class="btn ghost sm mt" id="ac_bioOff" type="button">Turn off fingerprint / Face ID sign-in</button>';
           x += '<button class="btn ghost block mt" id="ac_out" type="button">🚪 Sign out</button>';
         } else x += '<button class="btn block mt" id="ac_in" type="button">Sign in</button>';
-        x += '<p class="hint mt"><a href="#" id="ac_fpw">Forgot password? (Recovery Key)</a> · <a href="#" id="ac_rm">Remove account from this device</a></p>';
+        x += '<p class="hint mt"><a href="#" id="ac_rk">\ud83d\udd11 Make a new Recovery Key</a> · <a href="#" id="ac_fpw">Forgot password? (Recovery Key)</a> · <a href="#" id="ac_rm">Remove account from this device</a></p>';
       }
       x += `<p class="hint">🔒 AES-256-GCM on this device with a random data key; the key is locked by your password and by your Recovery Key (PBKDF2-SHA256, ${Secure.crypto.ITER.toLocaleString('en-IN')} rounds). Google stores only the encrypted file and a small profile (User ID, Gmail, dates). Neither Google nor the app maker can read your portfolio.</p>`;
       body.innerHTML = x;
@@ -224,6 +261,7 @@ function openAccount() {
       on('ac_new', () => { closeTop(); openSignUp(); });
       on('ac_have', () => { closeTop(); openRestoreAccount(); });
       on('ac_fid', () => { forgotUserId(); });
+      on('ac_rk', () => { closeTop(); openNewRecoveryKey(); });
       on('ac_fpw', () => { forgotPassword(); });
       on('ac_sync', () => { syncNow({}).then(draw); });
       on('ac_rest', () => { confirmBox('Replace this device’s data with the copy in your Drive? (a safety copy of this device’s data is kept)', () => { syncNow({ restore: true }).then(draw); }); });

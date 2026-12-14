@@ -1,12 +1,16 @@
 {
-  "version": "7.47",
+  "version": "7.48",
   "notes": [
-    "7.47: three new soft 3D themes in Theme Plus - Soft Blue (white, royal blue and yellow, embossed keys, a round dial for today's move and five upright bars for your asset mix), Soft Capsule (light grey, digital-style net worth, dark capsules that fill with liquid to your Equity and Mutual fund share, coloured badges) and Soft Slate (grey, slate-blue tall capsules for each class, raised square keys and a profile row). Each has its own top of Home, buttons and bottom bar, and every figure on it is your real net worth, day change, invested amount, P&L and class split.",
-    "Each soft theme also has its own moving opening cover (Settings > Look & feel > Opening cover): Soft Blue, Soft Capsule and Soft Slate. They loop smoothly and are under 1 MB each; the picture fades dark at the bottom so the gold app name stays readable.",
-    "The Add button on these 3D home tops now opens the same add sheet as Holdings.",
-    "Royal Navy, Aurora Orb and Liquid Gold are removed, as you asked, together with their three opening covers. A phone that was on one of those themes moves to the default Cyber Glass theme, and one that had one of those covers goes back to the default Market pulse cover. Nothing in your portfolio changes."
+    "7.48: Forgot User ID and Forgot password on the lock screen now open properly. Their screen used to vanish behind the lock less than a second after the tap; now the lock steps aside until you close it."
   ],
   "history": [
+    {
+      "version": "7.48",
+      "date": "2026-12-14",
+      "notes": [
+        "7.48: Forgot User ID and Forgot password on the lock screen now open properly. Their screen used to vanish behind the lock less than a second after the tap; now the lock steps aside until you close it."
+      ]
+    },
     {
       "version": "7.47",
       "date": "2026-12-14",

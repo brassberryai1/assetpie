@@ -217,12 +217,20 @@ function showLogin(msg) {
     // The lock steps aside for the sheet and comes straight back when it closes.
     bg.style.display = 'none';
     document.body.classList.remove('app-locked');
-    const back = () => { bg.style.display = ''; document.body.classList.add('app-locked'); };
-    try { fn(); } catch (x) { back(); err.textContent = (x && x.message) || 'Could not open it'; return; }
-    const iv = setInterval(() => {
-      if (!document.querySelector('.modal-bg:not(#acctLogin)')) { clearInterval(iv); back(); }
+    const back = () => { if (!document.body.contains(bg) || DEK) return; bg.style.display = ''; document.body.classList.add('app-locked'); };
+    // 7.48: the Forgot screens are sheets (#sheets .sheet-wrap), not .modal-bg, and their code loads lazily.
+    // The old check looked only for .modal-bg, so 400 ms after the tap it brought the lock straight back over
+    // the sheet. Now the lock waits for the sheet to appear, stays aside while it is open, and returns when it closes.
+    const open = () => !!document.querySelector('#sheets .sheet-wrap, .modal-bg:not(#acctLogin)');
+    let seen = false, iv = null;
+    const fail = x => { if (iv) clearInterval(iv); back(); err.textContent = (x && x.message) || (what + ' could not open. Check your connection and try again.'); };
+    let r; try { r = fn(); } catch (x) { fail(x); return; }
+    if (r && typeof r.then === 'function') r.then(null, fail);
+    iv = setInterval(() => {
+      if (open()) { seen = true; return; }
+      if (seen) { clearInterval(iv); if (bg.style.display === 'none') back(); }
     }, 400);
-    setTimeout(() => { clearInterval(iv); if (bg.style.display === 'none' && !document.querySelector('.modal-bg:not(#acctLogin)')) { back(); err.textContent = what + ' did not open. Try again.'; } }, 8000);
+    setTimeout(() => { if (!seen && bg.style.display === 'none') { clearInterval(iv); back(); err.textContent = what + ' did not open. Check your connection and try again.'; } }, 15000);
   };
   $('#alFid', bg).onclick = openForgot(() => forgotUserId(), 'Forgot User ID');
   $('#alFpw', bg).onclick = openForgot(() => forgotPassword(), 'Forgot password');

@@ -1078,7 +1078,10 @@ function showUnpriced() {
     return [C.stockLabel(h) || h.symbol || '—', r.name || '', r.member || '', (isFinite(+r.m.price) && +r.m.price > 0 ? money(+r.m.price) : '—'), srcWord(r.m.priceSource), whyOf(r)].join(' | ');
   };
   openSheet('Holdings without a live price', body => {
-    let x = '<div class="card"><p class="hint">' + esc('These ' + rows.length + (rows.length === 1 ? ' holding is' : ' holdings are') + ' valued at cost or at the last price that arrived, because the price sources did not return a live figure for them. Nothing here changes a holding.') + '</p>';
+    // 7.32: with nothing missing the list printed "These 0 holdings are valued at cost..." above "Every holding has
+    // a live price." Two answers to the same question; the paragraph now only appears when there is something in it.
+    let x = '<div class="card">';
+    if (rows.length) x += '<p class="hint">' + esc('These ' + rows.length + (rows.length === 1 ? ' holding is' : ' holdings are') + ' valued at cost or at the last price that arrived, because the price sources did not return a live figure for them. Nothing here changes a holding.') + '</p>';
     x += '<style>.unp-row{padding:9px 0;border-top:1px solid var(--line)}.unp-row:first-of-type{border-top:0}'
       + '.unp-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.unp-top b{font-weight:750}'
       + '.unp-sym{font-size:11.5px;color:var(--muted);letter-spacing:.02em}'

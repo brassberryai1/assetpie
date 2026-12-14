@@ -150,7 +150,10 @@ var NseData = (function () {
     var curT = num(cur.time);
     if (q.price > 0 && !(curT >= q.time)) {
       // a fresher quote already on screen (Upstox, BSE, Yahoo) keeps the price; NSE only fills what is older
-      cur.price = q.price; cur.time = q.time; cur.src = 'nse'; cur.via = q.via; cur.ts = Date.now();
+      cur.price = q.price; cur.time = q.time; cur.src = 'nse'; cur.via = q.via;
+      // ts is "when this figure was fetched", and the footer prints it as the newest price. For the day's bhavcopy the
+      // figure is the close of that day, so the honest stamp is the close's own time; a live quote was fetched now.
+      cur.ts = (q.via === 'bhavcopy') ? q.time : Date.now();
       delete cur.stale;
       if (q.prevClose > 0) cur.prevClose = q.prevClose;
       if (q.via === 'bhavcopy') {

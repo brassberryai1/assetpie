@@ -398,11 +398,8 @@ body.layout-led .led-dial .dring .dring-arc {
   stroke-width: 3.6;
   filter: drop-shadow(0 0 3px var(--led-glow)) drop-shadow(0 0 10px var(--led-halo));
 }
-body.layout-led .led-dash {
-  display: block; width: 26px; height: 5px; margin: 6px auto 0; border-radius: 999px;
-  background: var(--led); box-shadow: 0 0 8px var(--led-glow), 0 0 16px var(--led-halo);
-}
 body.layout-led .led-face { padding: 0 10px; }
+/* 7.19: the small lit bar under the percentage (`.led-dash`) is gone - the dial keeps one ring and nothing else. */
 body.layout-led .led-face-lbl { opacity: .6; letter-spacing: 1.4px; }
 
 /* Return Window: two handles, one span */
@@ -534,7 +531,6 @@ body.layout-led .led-face-val { white-space: nowrap; }
 body.layout-led .led-face-lbl { font-size: 9px; font-weight: 900; letter-spacing: .12em; color: var(--muted); text-shadow: 0 1px 0 rgba(255, 255, 255, .18); opacity: 1; }
 body.layout-led .led-face-val { font-size: 20px; font-weight: 900; line-height: 1.1; color: var(--text); text-shadow: 0 2px 5px rgba(0, 0, 0, .6); }
 body.layout-led .led-face-pct { font-size: 10px; font-weight: 800; }
-body.layout-led .led-dash { width: 18px; height: 4.5px; margin-top: 6px; }
 
 /* class buttons in their sockets, label only, lit slit when active */
 body.layout-led .led-orbs .dial-orbs { gap: 8px; }
@@ -779,5 +775,4 @@ body.layout-led .led-face-val { white-space: nowrap; }
   body.layout-led .led-face-lbl { font-size: 7cqw; }
   body.layout-led .led-face-val { font-size: 15cqw; line-height: 1.1; }
   body.layout-led .led-face-pct { font-size: 7.4cqw; }
-  body.layout-led .led-dash { width: 12cqw; height: 3cqw; margin-top: 4cqw; }
 }

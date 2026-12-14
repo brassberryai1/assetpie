@@ -46,7 +46,9 @@ jobs:
         run: |
           git config user.name "MarketPulse NSE data"
           git config user.email "actions@users.noreply.github.com"
-          git add data/nse
+          # 7.46: this workflow owns data/nse/live.json only. eod.json belongs to nse-eod.yml and must never be
+          # staged from here, so a live snapshot can never replace the official bhavcopy day.
+          git add data/nse/live.json
           if git diff --staged --quiet; then echo "No change in the NSE snapshot."; exit 0; fi
           git commit -m "nse: live snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase origin main || true

@@ -13,6 +13,11 @@ on:
   schedule:
     - cron: '*/10 3-10 * * 1-5'   # every 10 minutes, 08:30 to 16:20 IST
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Write a snapshot even outside market hours (for a first check or a test)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -28,6 +33,8 @@ jobs:
         with:
           node-version: '20'
       - name: Fetch NSE live quotes
+        env:
+          NSE_FORCE: ${{ inputs.force && '1' || '' }}
         run: node tools/nse-data.mjs live
       - name: Commit
         run: |

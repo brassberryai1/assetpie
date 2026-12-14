@@ -90,26 +90,36 @@
   var box = null, t = null, poll = null;
   function ready() { return !!window.__mpReady; }
   function drop() { if (box && box.parentNode) { box.parentNode.removeChild(box); } box = null; clearInterval(poll); }
+  // 7.40: a stuck service worker can hold unregister() open for ever, so the repair never waits on it:
+  // each step is raced against a short timer and the page reopens on its own after 4 s at the latest.
+  function settle(p, ms) {
+    return Promise.race([p.catch(function () { }), new Promise(function (r) { setTimeout(r, ms); })]);
+  }
   function repair() {
+    var done = false;
+    var go = function () {
+      if (done) return;
+      done = true;
+      try { location.replace(location.pathname + '?r=' + Date.now()); }
+      catch (e) { try { location.reload(); } catch (e2) { } }
+    };
+    setTimeout(go, 4000);
     var jobs = [];
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
-          return Promise.all(rs.map(function (r) { return r.unregister(); }));
-        }));
+        jobs.push(settle(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return settle(r.unregister(), 2500); }));
+        }), 2500));
       }
     } catch (e) { }
     try {
       if (window.caches && caches.keys) {
-        jobs.push(caches.keys().then(function (ks) {
+        jobs.push(settle(caches.keys().then(function (ks) {
           return Promise.all(ks.filter(function (k) { return k.indexOf('b2-web-') === 0; }).map(function (k) { return caches.delete(k); }));
-        }));
+        }), 2500));
       }
     } catch (e) { }
-    Promise.all(jobs).catch(function () { }).then(function () {
-      try { location.replace(location.pathname + '?r=' + Date.now()); }
-      catch (e) { try { location.reload(); } catch (e2) { } }
-    });
+    Promise.all(jobs).then(go, go);
   }
   function panel() {
     if (box || ready()) return;

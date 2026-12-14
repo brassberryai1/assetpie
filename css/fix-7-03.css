@@ -76,3 +76,13 @@ html:is([data-theme="railday"], [data-theme="emberglass"], [data-theme="greengla
 /* 7.07: "Your last session: +₹72,505 (+0.20%)" on the dial broke between the "+" and the amount; the sculpted kits
    already kept it whole, now every dial does. */
 .dial-disc .dn-pl .nwv { white-space: nowrap; }
+
+/* ================= 7.30: the India side, the calls themselves on the screen ================= */
+.cl-chip small { font-size: 10px; font-weight: 700; opacity: .72; margin-left: 5px; }
+.cl-chip.on small { opacity: .9; }
+/* a house with no calls in the app is still selectable, but it reads quieter than one with calls */
+.cl-chip.cl-chip-quiet { color: var(--muted); }
+.cl-listhead { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 2px 2px 8px; }
+.cl-nocalls { padding-bottom: 6px; }
+.cl-house-quiet .cl-name { color: var(--text); }
+.cl-house-quiet .cl-meta { color: var(--muted); }

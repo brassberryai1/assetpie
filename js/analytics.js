@@ -108,6 +108,23 @@
     list.forEach(a => {
       a.pnlPct = a.cost ? a.pnl / a.cost * 100 : 0;
       const p = a.price;
+      // 7.26: the day range has to belong to the same symbol, the same exchange and the same trading date as the price.
+      // It was taken from whatever the cached quote carried, which could be yesterday's session (a bhavcopy range, or a
+      // Yahoo range from the previous close) while the price on the row was a live BSE or NSE figure from today. Now the
+      // range is used only when the quote it came from is today's and it actually contains the price; otherwise the
+      // range is dropped and the card says so, instead of printing a figure that looks authoritative and is not.
+      {
+        const q0 = (quotes || {})[a.ys] || {};
+        const dayOf = ms => { try { return (typeof istDayKey === 'function') ? istDayKey(ms) : new Date(ms).toDateString(); } catch (e) { return ''; } };
+        const qDay = (+q0.ts > 0) ? dayOf(+q0.ts) : '';
+        const todayK = dayOf(Date.now());
+        const has = fin(a.dayHigh) && fin(a.dayLow) && a.dayHigh > 0 && a.dayLow > 0 && a.dayHigh >= a.dayLow;
+        const holds = has && (!fin(p) || (p >= a.dayLow * 0.97 && p <= a.dayHigh * 1.03));
+        a.dayRangeOk = !!(has && holds && qDay && qDay === todayK);
+        a.dayRangeSrc = q0.src === 'nse' ? (q0.via === 'bhavcopy' ? 'NSE bhavcopy' : 'NSE live')
+          : (q0.src === 'bse' ? 'BSE live' : (q0.src === 'upstox' ? 'Upstox' : (q0.src ? 'Yahoo' : 'quote')));
+        if (!a.dayRangeOk) { a.dayHigh = NaN; a.dayLow = NaN; }
+      }
       // if today's price is outside the cached ATH/ATL (new high today) extend them
       if (fin(p)) {
         if (fin(a.dayHigh) && (!fin(a.ath) || a.dayHigh > a.ath)) { a.ath = a.dayHigh; a.athDate = Date.now(); }

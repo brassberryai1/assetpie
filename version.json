@@ -1,9 +1,15 @@
 {
-  "version": "7.38",
+  "version": "7.39",
   "notes": [
-    "7.38: Family cloud names the exact problem: rules not published, the access document missing, the emails field missing or of the wrong type, or this Gmail not in the list (and it shows which emails are in it)."
+    "7.39: if the app cannot finish loading, it now says so and offers Repair and reload instead of a blank screen. Repair reloads the app files only; portfolio, profiles and documents stay on the device."
   ],
   "history": [
+    {
+      "version": "7.39",
+      "notes": [
+        "7.39: if the app cannot finish loading, it now says so and offers Repair and reload instead of a blank screen. Repair reloads the app files only; portfolio, profiles and documents stay on the device."
+      ]
+    },
     {
       "version": "7.38",
       "notes": [

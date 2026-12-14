@@ -156,9 +156,11 @@ var NseData = (function () {
       cur.ts = (q.via === 'bhavcopy') ? q.time : Date.now();
       delete cur.stale;
       if (q.prevClose > 0) cur.prevClose = q.prevClose;
-      if (q.via === 'bhavcopy') {
+      // 7.26: NSE's live snapshot carries today's own open / high / low / volume, so they go in with the live price - the
+      // range then belongs to the same session as the price instead of being borrowed from an older quote.
+      if (q.via === 'bhavcopy' || q.via === 'live') {
         if (q.open > 0) cur.open = q.open;
-        if (q.dayHigh > 0) { cur.dayHigh = q.dayHigh; cur.dayLow = q.dayLow; }
+        if (q.dayHigh > 0 && q.dayLow > 0) { cur.dayHigh = q.dayHigh; cur.dayLow = q.dayLow; }
         if (q.volume > 0) cur.volume = q.volume;
       }
       wrote = 1;

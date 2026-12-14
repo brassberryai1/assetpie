@@ -1,9 +1,15 @@
 {
-  "version": "7.53",
+  "version": "7.54",
   "notes": [
-    "7.53: Audit data now also flags a blank average cost and a zero imported price (which silently zeroes a holding's value), and shows the person on every row. The same symbol under two different people is never treated as a duplicate."
+    "7.54: Holdings keeps paper that no source quotes in its own 'Non trading' card - shown at the imported price, labelled NOT TRADING, and the headline value says how much of it is that dead paper. Audit data lists those rows separately instead of failing them, and offers a one-tap repair to the BSE symbol for rows imported with an ISIN where the symbol belongs."
   ],
   "history": [
+    {
+      "version": "7.54",
+      "notes": [
+        "7.54: Holdings keeps paper that no source quotes in its own 'Non trading' card - shown at the imported price, labelled NOT TRADING, and the headline value says how much of it is that dead paper. Audit data lists those rows separately instead of failing them, and offers a one-tap repair to the BSE symbol for rows imported with an ISIN where the symbol belongs."
+      ]
+    },
     {
       "version": "7.53",
       "notes": [

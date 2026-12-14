@@ -294,7 +294,13 @@ function auditDataRows() {
       if (!(+h.units > 0)) issues.push('no units');
       if (m.priceSource === 'cost') issues.push('no NAV found for this scheme yet');
     }
-    if (issues.length) out.push({ id: r.id, name: holdLabel(r), type: r.type, sym: h.symbol || '', value: +r.value || 0, issues });
+    // 7.53: a blank average cost and a zero imported price are missing data, not duplicates - two rows of the same
+    // symbol under two different people are two different holdings and are never flagged here.
+    if (r.type === 'stock') {
+      if (!(+h.avgPrice > 0)) issues.push('no average cost, so its P&L cannot be right');
+      if (!(+h.lastPrice > 0) && !(m.hasPrice)) issues.push('the imported price is 0, which silently makes its value 0');
+    }
+    if (issues.length) out.push({ id: r.id, name: holdLabel(r), member: r.member || '', type: r.type, sym: h.symbol || '', value: +r.value || 0, issues });
   });
   return { rows: out, total: t.rows.length, eodDate };
 }
@@ -303,13 +309,14 @@ function openAuditData() {
   openSheet('Audit data', body => {
     let x = `<p class="hint">${a.total} holding${a.total === 1 ? '' : 's'} checked. ${a.rows.length ? `<b>${a.rows.length}</b> need a look` : '<b>none</b> need a look'}. NSE bhavcopy date: ${esc(a.eodDate || 'not loaded')}.</p>`;
     if (a.rows.length) {
-      x += a.rows.map(r => `<div class="list-item"><div class="grow"><div class="li-title">${esc(r.name)}${(r.sym ? ` <span class="muted small">${esc(r.sym)}</span>` : '')}</div>`
+      x += a.rows.map(r => `<div class="list-item"><div class="grow"><div class="li-title">${esc(r.name)}${(r.sym ? ` <span class="muted small">${esc(r.sym)}</span>` : '')}${(r.member ? ` <span class="muted small">· ${esc(r.member)}</span>` : '')}</div>`
         + `<div class="li-sub">${r.issues.map(i => esc(i)).join(' · ')}</div></div>`
         + `<div class="li-right"><b>${C.fmtINR(r.value, 0)}</b><span class="muted small">value shown</span></div></div>`).join('');
     } else {
       x += '<div class="card soft">✅ Every holding has a symbol, a confirmed identity and a price with a known source.</div>';
     }
-    x += '<p class="hint mt">What this cannot check: whether an old imported price was ever right, and whether a suspended share will trade again. It never changes a price by itself - tap a row on the holdings screen to correct it.</p>';
+    x += '<p class="hint mt">The same symbol under two different people is two different holdings, never a duplicate - this list only looks at each row on its own.</p>'
+      + '<p class="hint">What this cannot check: whether an old imported price was ever right, and whether a suspended share will trade again. It never changes a price by itself - tap a row on the holdings screen to correct it.</p>';
     body.innerHTML = x;
   }, '', { size: 'form' });
 }
@@ -755,4 +762,4 @@ function debtSettingsHtml() {
 }
 function bindDebtSettings(el) {
   $$('[data-dshow]', el).forEach(c => { c.onchange = () => { const k = c.getAttribute('data-dshow'); S.settings[DEBT[k].set] = c.checked ? 1 : 0; save(); render(true); if (c.checked) toast(DEBT[k].long + ' screen added · Menu › Home tiles'); }; });
-    }
+                                 }

@@ -79,6 +79,8 @@ var SheetSort = (function () {
       case 'pnl': return num(r.pnl);
       case 'pnlPct': return num(r.pnlPct);
       case 'avg': {
+        // 7.27: a merged stock row carries its own weighted average across every lot; use it before the single holding's
+        if (isFinite(num(r.avg)) && num(r.avg) > 0) return num(r.avg);
         if (r.type === 'mf') { var u = num(h.units); var inv = num(r.invested); return (u > 0 && inv > 0) ? inv / u : NaN; }
         var a = num(h.avgPrice);
         if (!(a > 0)) a = num(h.issuePrice);

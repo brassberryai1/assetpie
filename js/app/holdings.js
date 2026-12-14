@@ -330,7 +330,7 @@ function suspectCardHtml() {
       + '<div class="li-sub">' + esc(h.symbol || '') + (h.isin ? ' · ' + esc(h.isin) : '') + ' · ' + esc(suspectReason(h)) + ' · tap to open and check the symbol and ISIN</div></div>'
       + '<div class="li-right"><b>' + C.fmtINR((+h.qty || 0) * (+h.lastPrice || 0), 0) + '</b><span class="muted small">at that price</span></div></div>';
   }).join('');
-  return '<div class="card" style="padding:6px 14px;margin-top:10px;border-color:#b4541a"><h3>⚠️ ' + list.length + ' holding' + (list.length === 1 ? '' : 's') + ' look wrong '
+  return '<div class="card" style="padding:6px 14px;margin-top:10px;border-color:#b4541a"><h3>⚠️ ' + list.length + ' holding' + (list.length === 1 ? ' looks wrong' : 's look wrong') + ' '
     + '<span class="muted small">value is far out of line with cost - a wrong symbol match reads like this</span></h3>' + body + '</div>';
 }
 function nonTradingRows(rows) {

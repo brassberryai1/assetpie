@@ -53,6 +53,23 @@ function openStockSheet(hid, opts) {
     if (h0.type === 'stock') ensureEvents();
   });
 }
+// 7.17: who holds how much, right under the "held by ..." line - one plain sentence when a single person holds it,
+// and a small Holder | Qty | Value table when several do, person by person and folder by folder.
+function holdersBriefHtml(g, unit, dec) {
+  const rows = (g.rows || []).slice().sort((a, b) => { return (+b.value || 0) - (+a.value || 0); });
+  if (!rows.length) return '';
+  const who = r => { const p = personOf(r.memberId); return { name: (p && p.name) || r.member || 'Unassigned', color: (p && p.color) || '#999' }; };
+  const qty = r => C.fmtNum(g.type === 'mf' ? (+r.h.units || 0) : (+r.h.qty || 0), dec);
+  if (rows.length === 1) {
+    const r = rows[0]; const w = who(r);
+    return `<div class="gs-hbrief"><i class="dot" style="background:${esc(w.color)}"></i><span>Held by <b>${esc(w.name)}</b> in ${esc(r.member || 'a folder')}</span><b class="gs-hq">${qty(r)} ${unit}</b><b class="gs-hv">${C.fmtINR(+r.value || 0, 0)}</b></div>`;
+  }
+  const list = rows.map(r => {
+    const w = who(r);
+    return `<div class="gs-hrow"><span class="gs-hwho"><i class="dot" style="background:${esc(w.color)}"></i><b>${esc(w.name)}</b><small>${esc(r.member || '—')}</small></span><span class="gs-hq">${qty(r)} ${unit}</span><span class="gs-hv">${C.fmtINR(+r.value || 0, 0)}</span></div>`;
+  }).join('');
+  return `<div class="gs-holders"><div class="gs-hhead"><span>Holder</span><span>Qty</span><span>Value</span></div>${list}</div>`;
+}
 function holdersHtml(g, useScope) {
   const isMf = g.type === 'mf';
   const unit = isMf ? 'units' : 'shares';
@@ -64,6 +81,7 @@ function holdersHtml(g, useScope) {
   x += `<div class="gs-total">${(g.longQty || !g.shortQty ? `<b>${C.fmtNum(g.longQty, dec)}</b> <span>${unit}${(g.shortQty ? ' long' : '')}</span>` : '')}`;
   if (g.shortQty) x += ` <span class="badge short">SHORT ${C.fmtNum(g.shortQty, dec)}</span> <span class="muted small">net ${C.fmtNum(g.longQty - g.shortQty, dec)}${(g.longQty ? '' : ' ' + unit)}</span>`;
   x += `</div><div class="gs-held"><span class="pdots">${personDots(g)}</span>held by ${holdersText(g)}</div>`;
+  x += holdersBriefHtml(g, unit, dec);
   // price line with source
   if (isMf) x += `<div class="gs-price"><b>NAV ${(g.hasPrice ? C.fmtNum(g.price, 4) : '—')}</b>${(q.date ? ` <span class="muted">as of ${esc(q.date)}</span>` : '')} <span class="src">AMFI</span>${mfStarBadge(g.rep.h)}</div>`;
   else {
@@ -629,4 +647,4 @@ function fillCandleCard(box, ys, h) {
     }).join('') + '</ul><p class="hint">Rule-based reading of price action, not advice. The track record counts how often the price moved the pattern\'s way 5 sessions later.</p>';
     box.classList.remove('muted', 'small'); box.innerHTML = x;
   }).catch(() => { if (document.body.contains(box)) box.textContent = 'Candles could not be loaded right now.'; });
-}
+      }

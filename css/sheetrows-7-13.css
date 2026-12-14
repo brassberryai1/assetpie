@@ -24,7 +24,7 @@
 .s13-nm { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 7.20: the sub line is two parts - everything before the count, then the count. Only the first part can be cut, so the
    share count he asked to be coloured is always readable in full ("BCC FUBA INDIA · NSE · INE788D01016" gives way). */
-.s13-sub { display: flex; align-items: baseline; gap: 0; font-size: 11px; margin-top: 1px; color: var(--muted); min-width: 0; }
+.s13-sub { display: flex; align-items: baseline; gap: 4px; font-size: 11px; margin-top: 1px; color: var(--muted); min-width: 0; }
 .s13-sub .s13-subx { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s13-sub .s13-qty { flex: 0 0 auto; white-space: nowrap; }
 /* 7.17: the share / unit count reads in the theme's own accent, not in the muted grey.

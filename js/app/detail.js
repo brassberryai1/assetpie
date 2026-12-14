@@ -284,7 +284,7 @@ function stockDetailInto(body, entry, h, o) {
       chartFetch(ys, rg, iv).then(q => {
         if (!q.series || q.series.length < 2) throw new Error('no data');
         chartCachePut(key, q);
-        if (current()) paint(q.series, q.prevClose, 'Yahoo');
+        if (current()) paint(q.series, q.prevClose, q.srcLabel || 'Yahoo');   // 7.14: NSE's own history is labelled NSE
       }).catch(e => {
         if (!current()) return;
         if (c) { chartSrcLine(src, 'Cached', c.s[c.s.length - 1][0], 'could not refresh', !intraday); return; }

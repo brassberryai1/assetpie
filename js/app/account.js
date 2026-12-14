@@ -160,7 +160,7 @@ function showLogin(msg) {
   DEK = null; document.body.classList.add('app-locked');
   const bg = document.createElement('div'); bg.className = 'modal-bg lock-screen'; bg.id = 'acctLogin';
   const bio = !!(ACC.bio && Secure.bio.enrolled());
-  bg.innerHTML = `<div class="modal text-modal acct-login" role="dialog" aria-modal="true"><img src="icons/icon-192.png" alt="" width="64" height="64"><h3>${esc(APP_NAME)}</h3><div class="hint">App lock · the User ID and password you set for this app on this device. This is not a Google, broker or MarketPulse login.</div><form id="alForm" autocomplete="on"><input id="alUser" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="User ID" aria-label="User ID"><input id="alPass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div class="pin-err" id="alErr">${esc(msg || '')}</div><button class="btn block" id="alGo" type="submit">Sign in</button></form>${(bio ? '<button class="btn ghost block mt bio-btn" id="alBio" type="button">👆 Fingerprint / Face ID</button>' : '')}<div class="row wrap gap mt acct-links"><a href="#" id="alFid">Forgot User ID?</a><a href="#" id="alFpw">Forgot password?</a></div><div class="acct-local mt"><button class="btn ghost block" id="alLocal" type="button">Use this device only</button><div class="hint" id="alLocalHint">Opens the portfolio saved in this browser. With this gate off, this device no longer saves to Google Drive; the portfolio stays here and a backup can be taken from Settings › Backup &amp; restore.</div></div></div>`;
+  bg.innerHTML = `<div class="modal text-modal acct-login" role="dialog" aria-modal="true"><img src="icons/icon-192.png" alt="" width="64" height="64"><h3>${esc(APP_NAME)}</h3><div class="hint">App lock · the User ID and password you set for this app on this device. This is not a Google, broker or MarketPulse login.</div><form id="alForm" autocomplete="on"><input id="alUser" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="User ID" aria-label="User ID"><input id="alPass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div class="pin-err" id="alErr">${esc(msg || '')}</div><button class="btn block" id="alGo" type="submit">Sign in</button></form>${(bio ? '<button class="btn ghost block mt bio-btn" id="alBio" type="button">👆 Fingerprint / Face ID</button>' : '')}<div class="row wrap gap mt acct-links"><a href="#" id="alFid" style="padding:10px 12px;display:inline-block">Forgot User ID?</a><a href="#" id="alFpw" style="padding:10px 12px;display:inline-block">Forgot password?</a></div><div class="acct-local mt"><button class="btn ghost block" id="alLocal" type="button">Use this device only</button><div class="hint" id="alLocalHint">Opens the portfolio saved in this browser. With this gate off, this device no longer saves to Google Drive; the portfolio stays here and a backup can be taken from Settings › Backup &amp; restore.</div></div></div>`;
   document.body.appendChild(bg);
   const err = $('#alErr', bg);
   const thr = lockThrottle('acct');
@@ -203,8 +203,26 @@ function showLogin(msg) {
     toast('Using this device only · ' + n + ' holding' + (n === 1 ? '' : 's') + ' here');
     try { renderSideUser(); render(true); } catch (e) { }
   };
-  $('#alFid', bg).onclick = e => { e.preventDefault(); forgotUserId(); };
-  $('#alFpw', bg).onclick = e => { e.preventDefault(); forgotPassword(); };
+  // 7.44: both links answer on the first tap. Their screens used to open behind this full-screen lock, so on a
+  // phone a tap looked like nothing happened. When Google is not set up they now say so right here, and when
+  // it is, the lock steps aside while the sheet is open and comes back when it closes.
+  const openForgot = (fn, what) => e => {
+    e.preventDefault();
+    err.textContent = '';
+    if (typeof googleReady === 'function' && !googleReady()) {
+      err.textContent = what + ' needs Google sign-in, which is not set up on this device. Use "Use this device only" to open the portfolio saved here.';
+      return;
+    }
+    bg.style.display = 'none';
+    const back = () => { bg.style.display = ''; };
+    try { fn(); } catch (x) { back(); err.textContent = (x && x.message) || 'Could not open it'; return; }
+    const iv = setInterval(() => {
+      if (!document.querySelector('.modal-bg:not(#acctLogin)')) { clearInterval(iv); back(); }
+    }, 400);
+    setTimeout(() => { clearInterval(iv); if (bg.style.display === 'none' && !document.querySelector('.modal-bg:not(#acctLogin)')) { back(); err.textContent = what + ' did not open. Try again.'; } }, 8000);
+  };
+  $('#alFid', bg).onclick = openForgot(() => forgotUserId(), 'Forgot User ID');
+  $('#alFpw', bg).onclick = openForgot(() => forgotPassword(), 'Forgot password');
 }
 // right after sign-in (still inside the tap): get a Google token and check Drive for a newer copy
 function afterLogin() { renderSideUser();

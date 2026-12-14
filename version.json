@@ -1,9 +1,15 @@
 {
-  "version": "7.40",
+  "version": "7.41",
   "notes": [
-    "7.40: the Repair and reload screen from 7.39 now finishes even when the old service worker is stuck: it clears the app files and reopens the page within a few seconds."
+    "7.41: Holdings says so when a fund's units cannot be right (an average cost many times its NAV, as in 9.055 units bought for 40,008 at a NAV of 193.64): the sheet names the units the invested amount buys and points at the folder row to fix it. The Avg cost column now fills in from invested / units when no average was saved, and the NAV line says it is the latest published NAV."
   ],
   "history": [
+    {
+      "version": "7.41",
+      "notes": [
+        "7.41: Holdings says so when a fund's units cannot be right (an average cost many times its NAV, as in 9.055 units bought for 40,008 at a NAV of 193.64): the sheet names the units the invested amount buys and points at the folder row to fix it. The Avg cost column now fills in from invested / units when no average was saved, and the NAV line says it is the latest published NAV."
+      ]
+    },
     {
       "version": "7.40",
       "notes": [

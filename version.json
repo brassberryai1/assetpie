@@ -1,9 +1,15 @@
 {
-  "version": "7.42",
+  "version": "7.43",
   "notes": [
-    "7.42: one lock, and a way back in. The app PIN (or the password he sets) is asked once and remembered for 12 hours, across reloads, new builds and a normal browser restart, and it opens the Upstox price token too - no second passcode prompt anywhere. The lock screen now has a real 'Forgot the PIN? Set a new PIN' button: it clears only the lock, keeps the portfolio, entries and documents, and asks for a new PIN straight away."
+    "7.43: the sign-in screen has a 'Use this device only' button. When this browser already holds a portfolio it lifts the account gate, keeps every holding, entry and document, and says that from then on this device no longer saves to Google Drive (a backup can be taken from Settings). When the portfolio here is empty it refuses and says the cloud copy needs the password or the Recovery Key."
   ],
   "history": [
+    {
+      "version": "7.43",
+      "notes": [
+        "7.43: the sign-in screen has a 'Use this device only' button. When this browser already holds a portfolio it lifts the account gate, keeps every holding, entry and document, and says that from then on this device no longer saves to Google Drive (a backup can be taken from Settings). When the portfolio here is empty it refuses and says the cloud copy needs the password or the Recovery Key."
+      ]
+    },
     {
       "version": "7.42",
       "notes": [

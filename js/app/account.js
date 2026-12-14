@@ -132,18 +132,40 @@ function syncNow(o) {
   });
 }
 // ---- sign-in screen (shown when the app opens and this device has an account) ----
+// 7.42: one lock, and it stays unlocked. The password he sets once opens the app and it also opens the
+// Upstox token store; after that a reload, a new build or a normal browser restart comes straight back in.
+// The unlock record is dropped on Sign out, and after 12 hours with the app not opened.
+var UNLOCK_KEY = 'fp_unlock_v1', UNLOCK_IDLE_H = 12;
+function acctB64(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+function acctUnb64(s) { const b = atob(s); const u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); return u8; }
+function unlockSave(dek) { try { if (dek && dek.length) localStorage.setItem(UNLOCK_KEY, JSON.stringify({ k: acctB64(dek), t: Date.now() })); } catch (e) { } }
+function unlockLoad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(UNLOCK_KEY) || 'null');
+    if (!o || !o.k) return null;
+    if (Date.now() - (+o.t || 0) > UNLOCK_IDLE_H * 3600000) { unlockClear(); return null; }
+    localStorage.setItem(UNLOCK_KEY, JSON.stringify({ k: o.k, t: Date.now() }));
+    return acctUnb64(o.k);
+  } catch (e) { return null; }
+}
+function unlockClear() { try { localStorage.removeItem(UNLOCK_KEY); } catch (e) { } }
 function showLogin(msg) {
   if (!ACC || $('#acctLogin')) return;
   DEK = null; document.body.classList.add('app-locked');
   const bg = document.createElement('div'); bg.className = 'modal-bg lock-screen'; bg.id = 'acctLogin';
   const bio = !!(ACC.bio && Secure.bio.enrolled());
-  bg.innerHTML = `<div class="modal text-modal acct-login" role="dialog" aria-modal="true"><img src="icons/icon-192.png" alt="" width="64" height="64"><h3>${esc(APP_NAME)}</h3><div class="hint">Sign in to open your portfolio</div><form id="alForm" autocomplete="on"><input id="alUser" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="User ID" aria-label="User ID"><input id="alPass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div class="pin-err" id="alErr">${esc(msg || '')}</div><button class="btn block" id="alGo" type="submit">Sign in</button></form>${(bio ? '<button class="btn ghost block mt bio-btn" id="alBio" type="button">👆 Fingerprint / Face ID</button>' : '')}<div class="row wrap gap mt acct-links"><a href="#" id="alFid">Forgot User ID?</a><a href="#" id="alFpw">Forgot password?</a></div></div>`;
+  bg.innerHTML = `<div class="modal text-modal acct-login" role="dialog" aria-modal="true"><img src="icons/icon-192.png" alt="" width="64" height="64"><h3>${esc(APP_NAME)}</h3><div class="hint">App lock · the User ID and password you set for this app on this device. This is not a Google, broker or MarketPulse login.</div><form id="alForm" autocomplete="on"><input id="alUser" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="User ID" aria-label="User ID"><input id="alPass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><div class="pin-err" id="alErr">${esc(msg || '')}</div><button class="btn block" id="alGo" type="submit">Sign in</button></form>${(bio ? '<button class="btn ghost block mt bio-btn" id="alBio" type="button">👆 Fingerprint / Face ID</button>' : '')}<div class="row wrap gap mt acct-links"><a href="#" id="alFid">Forgot User ID?</a><a href="#" id="alFpw">Forgot password?</a></div></div>`;
   document.body.appendChild(bg);
   const err = $('#alErr', bg);
   const thr = lockThrottle('acct');
   let stopWait = null;
   if (thr.remainingMs() > 0) stopWait = lockStartWait(thr, $('#alGo', bg), err, msg || 'Too many attempts', () => document.body.contains(bg));
-  function done(dek) { if (stopWait) stopWait(); thr.reset(); DEK = dek; bg.remove(); document.body.classList.remove('app-locked'); toast(`Signed in as ${ACC.userId}`); afterLogin(); }
+  function done(dek, pass) {
+    if (stopWait) stopWait(); thr.reset(); DEK = dek; unlockSave(dek);
+    // 7.42: the same password opens the Upstox price token, so it is never asked for a second time.
+    if (pass && window.Upstox && Upstox.hasLock && Upstox.hasLock()) { try { Upstox.unlock(pass).catch(() => { }); } catch (e) { } }
+    bg.remove(); document.body.classList.remove('app-locked'); toast(`Signed in as ${ACC.userId}`); afterLogin();
+  }
   $('#alForm', bg).onsubmit = e => {
     e.preventDefault();
     if (thr.remainingMs() > 0) return;
@@ -151,7 +173,7 @@ function showLogin(msg) {
     const p = $('#alPass', bg).value;
     if (!u || !p) { err.textContent = 'Enter your User ID and password'; return; }
     $('#alGo', bg).disabled = true;err.textContent = '…';
-    (u === ACC.userId ? Account.unwrapWithPassword(ACC.keyring, p) : Promise.reject(new Error('x'))).then(done, () => {
+    (u === ACC.userId ? Account.unwrapWithPassword(ACC.keyring, p) : Promise.reject(new Error('x'))).then(dek => { done(dek, p); }, () => {
       thr.fail();
       if (stopWait) stopWait();
       stopWait = lockStartWait(thr, $('#alGo', bg), err, 'Wrong User ID or password. Please try again.', () => document.body.contains(bg));
@@ -174,18 +196,22 @@ function afterLogin() { renderSideUser();
 }
 function signOutAcct() {
   clearTimeout(syncT);
-  const go = () => { DEK = null; if (window.GDrive) GDrive.signOut(); while (sheetStack.length) closeTop(); setSyncMsg(''); showLogin('Signed out'); };
+  const go = () => { DEK = null; unlockClear(); if (window.GDrive) GDrive.signOut(); while (sheetStack.length) closeTop(); setSyncMsg(''); showLogin('Signed out'); };
   if (ACC && DEK && ACC.localStamp > (ACC.syncedStamp || 0) && GDrive.hasToken()) syncNow({}).then(go); else go();
 }
 function acctBoot() {
   if (!acctOn()) return;
   ACC = Account.load();
   if (ACC && googleReady()) { try { const l = document.createElement('link'); l.rel = 'preconnect'; l.href = 'https://accounts.google.com'; document.head.appendChild(l); } catch (e) { } }
-  if (ACC) showLogin();
+  if (ACC) {
+    const kept = unlockLoad();
+    if (kept) { DEK = kept; document.body.classList.remove('app-locked'); try { renderSideUser(); } catch (e) { } }
+    else showLogin();
+  }
   document.addEventListener('visibilitychange', () => {
     if (!ACC || !DEK) return;
     if (document.hidden) { if (ACC.localStamp > (ACC.syncedStamp || 0) && GDrive.hasToken()) { clearTimeout(syncT); syncNow({ auto: true }); } acctHiddenAt = Date.now(); }
-    else if (acctHiddenAt && Date.now() - acctHiddenAt > 30 * 60000) showLogin('Signed out after 30 minutes away');
+    else if (acctHiddenAt && Date.now() - acctHiddenAt > UNLOCK_IDLE_H * 3600000) { unlockClear(); showLogin('Locked after 12 hours away'); }
   });
 }
 var acctHiddenAt = 0;

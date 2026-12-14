@@ -29,6 +29,20 @@ window.dialRingSvg = dialRingSvg;
 
 var DIAL_ORBS = [['', 'ALL', '\u25C9'], ['stock', 'EQ', '\u25B2'], ['mf', 'MF', '\u2263'], ['fd', 'FD', '\u25A4'], ['sgb', 'GLD', '\u25CF']];
 
+/* 7.28: the ring and the class buttons name the class they are, and each button carries that class's own figure.
+ * He said it himself: the ring read "All assets" over "100.0% of Rs 3.61 Cr" when it was the whole family, which says
+ * nothing. A class ring now says its class name and its share of the family; the family ring says it is the family. */
+var DIAL_NAME = { stock: 'Equities', mf: 'Mutual funds', fd: 'FDs', sgb: 'Gold' };
+function dialClsName(k) { return DIAL_NAME[k] || viewClsLabel(k); }
+
+// the class figures the buttons print: the same summary the dial behind them is drawn from, never a second reckoning
+function dialOrbValues() {
+  try {
+    const t = summarizeForRender(scopeOpts());
+    return { total: t.value || 0, byClass: t.byClass || {} };
+  } catch (e) { return null; }
+}
+
 function dial7() {
   try { return DIAL7.indexOf(String((S.settings && S.settings.theme) || '')) >= 0; } catch (e) { return false; }
 }
@@ -41,9 +55,18 @@ function dialMixedTheme() { try { return MIXED_THEMES.indexOf(String((S.settings
 function dialOrbsHtml() {
   if (!dial7()) return '';
   const cur = clsFilter || '';
-  return `<div class="dial-orbs" role="group" aria-label="Class for the dial">${DIAL_ORBS.map(o => {
+  const v = dialOrbValues();
+  const tot = v && isFinite(v.total) ? v.total : 0;
+  return `<div class="dial-orbs dial-orbs-fig" role="group" aria-label="Class for the dial">${DIAL_ORBS.map(o => {
     const on = cur === o[0];
-    return `<button type="button" class="dial-orb${(on ? ' on' : '')}" data-dorb="${esc(o[0])}" aria-pressed="${on}"><b>${o[2]}</b><small>${o[1]}</small></button>`;
+    const val = o[0] ? ((v && v.byClass[o[0]]) || 0) : tot;
+    const share = (tot > 0 && val > 0) ? Math.max(0, Math.min(100, val / tot * 100)) : 0;
+    const col = o[0] ? (CLASS_COLOR[o[0]] || 'var(--accent)') : 'var(--accent)';
+    const nm = o[0] ? dialClsName(o[0]) : 'All assets';
+    const fig = tot > 0 ? C.fmtShort(val) : '\u2014';
+    return `<button type="button" class="dial-orb dial-orb-fig${(on ? ' on' : '')}" data-dorb="${esc(o[0])}" aria-pressed="${on}">`
+      + `<span class="dof-dot" style="--p:${share.toFixed(1)};--c:${col}"></span>`
+      + `<span class="dof-txt"><b>${esc(nm)}</b><small>${esc(fig)}</small></span></button>`;
   }).join('')}</div>`;
 }
 
@@ -69,7 +92,7 @@ function dialSliceStats(spec) {
   const k = spec.kind === 'cls' ? ({ eq: 'stock', gld: 'sgb' }[spec.key] || spec.key || '') : null;
   if (spec.kind === 'cls') {
     const t = k ? summarizeForRender(scopeOpts(k)) : all;
-    out.label = k ? viewClsLabel(k) : 'All assets';
+    out.label = k ? dialClsName(k) : 'All assets';
     out.value = t.value || 0; out.day = t.dayChange || 0; out.pnl = t.pnl || 0; out.inv = t.invested || 0;
     out.rows = (t.rows || []).filter(r => { return (r.value || 0) > 0; }).sort((a, b) => { return b.value - a.value; }).slice(0, 10)
       .map(r => { return { label: r.label || r.name || '\u2014', sub: r.member || '', value: r.value || 0 }; });
@@ -94,6 +117,13 @@ function dialSliceStats(spec) {
   return out;
 }
 
+// 7.28: a ring that is the whole family says so; every other ring says its share of the family, with the family's total
+function shareTxt(s) {
+  if (!isFinite(s.share)) return 'no value yet';
+  if (s.share >= 99.95) return 'the whole family \u00B7 ' + C.fmtShort(s.total);
+  return s.share.toFixed(1) + '% of the family \u00B7 ' + C.fmtShort(s.total);
+}
+
 // the one big round dial: the arc is the slice's share of the whole
 function openDialSlice(spec) {
   const s = dialSliceStats(spec);
@@ -107,7 +137,7 @@ function openDialSlice(spec) {
       <div class="dds-disc">${dialRingSvg(pct)}<div class="dds-face">
         <small class="dds-lbl">${esc(s.label)}</small>
         <b class="dds-val">${C.fmtShort(s.value)}</b>
-        <span class="dds-share">${(isFinite(s.share) ? s.share.toFixed(1) + '% of ' + C.fmtShort(s.total) : 'no value yet')}</span>
+        <span class="dds-share">${shareTxt(s)}</span>
         <span class="dds-day ${cls(s.day)}">${sgn(s.day, C.fmtShort)}${(isFinite(s.dayPct) ? ' (' + C.fmtPct(s.dayPct) + ')' : '')}</span>
         <small class="dds-sub">${esc(dayWord())} \u00B7 invested ${C.fmtShort(s.inv)}</small>
       </div></div>

@@ -1,9 +1,15 @@
 {
-  "version": "7.58",
+  "version": "7.59",
   "notes": [
-    "7.58: statement import now reads the broker's cost column. ATP / average traded price is recognised as the average cost, and a column that names itself a cost (ATP, avg cost, cost price, purchase price, WAP) wins over a generic rate or average column, so a market price can no longer land as the buy price. Kotak, Mehta, ICICIDirect and Upstox statements map exactly as before."
+    "7.59: an import that would change a quantity, a cost, units or a scheme code stops and asks. Each such row starts as skipped, shows the file's value and the app's value side by side, and changes only when he picks it; Apply all and Skip all set every row at once. A row whose symbol another source already holds is held the same way. A file that differs nowhere asks nothing."
   ],
   "history": [
+    {
+      "version": "7.59",
+      "notes": [
+        "7.59: an import that would change a quantity, a cost, units or a scheme code stops and asks. Each such row starts as skipped, shows the file's value and the app's value side by side, and changes only when he picks it; Apply all and Skip all set every row at once. A row whose symbol another source already holds is held the same way. A file that differs nowhere asks nothing."
+      ]
+    },
     {
       "version": "7.58",
       "notes": [

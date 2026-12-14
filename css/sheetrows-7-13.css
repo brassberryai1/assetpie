@@ -22,7 +22,28 @@
 .s13-c { min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .s13-cn { overflow: hidden; }
 .s13-nm, .s13-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.s13-sub { font-size: 11px; opacity: .68; margin-top: 1px; color: var(--muted); }
+.s13-sub { font-size: 11px; margin-top: 1px; color: var(--muted); }
+/* 7.17: the share / unit count reads in the theme's own accent, not in the muted grey. --accent is the colour every
+   theme already uses for its active text (the sorted column heading in this same table), so it stays legible on both
+   the light and the dark themes; the weight keeps it ahead of the muted name line beside it. */
+.s13-sub .s13-qty { color: var(--accent, var(--text)); font-weight: 750; letter-spacing: .01em; }
+.s13-row[data-id] { cursor: pointer; }
+.s13-row[data-id]:active .s13-nm, .s13-row[data-id]:focus-visible .s13-nm { text-decoration: underline; }
+
+/* 7.17: who holds how much, under "held by ..." on a holding's sheet */
+.gs-hbrief { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 7px; font-size: 12.5px; color: var(--text); }
+.gs-hbrief .dot, .gs-hrow .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+.gs-hbrief .gs-hq { margin-left: auto; font-weight: 650; font-variant-numeric: tabular-nums; }
+.gs-hbrief .gs-hv { font-weight: 800; font-variant-numeric: tabular-nums; }
+.gs-holders { margin-top: 9px; }
+.gs-hhead, .gs-hrow { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; gap: 12px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); }
+.gs-hhead { border-top: 0; padding-bottom: 3px; font-size: 10.5px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.gs-hhead span:not(:first-child), .gs-hrow .gs-hq, .gs-hrow .gs-hv { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-hwho { min-width: 0; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.gs-hwho b { font-weight: 700; }
+.gs-hwho small { color: var(--muted); font-size: 11.5px; }
+.gs-hrow .gs-hq { font-weight: 650; }
+.gs-hrow .gs-hv { font-weight: 800; }
 .s13-cp, .s13-cv { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .s13-cp b, .s13-cv b { display: block; font-weight: 750; }
 .s13-cp b { font-weight: 650; }

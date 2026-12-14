@@ -101,6 +101,13 @@
     const rk = normRecoveryKey(recoveryKey); if (!rk) return Promise.reject(new Error('That is not a Recovery Key (32 letters / digits)'));
     return unwrapBox(kr.wr, rk, kr.iter).then(raw => { return checkKid(kr, raw); }, () => { throw new Error('Wrong Recovery Key'); });
   }
+  // 7.46: the Recovery Key is shown once and never kept, so it can never be shown again. A new one can be made
+  // for the same data key while he is signed in; the old one stops working.
+  function rewrapRecovery(kr, dek, newRecoveryKey) {
+    const rk = normRecoveryKey(newRecoveryKey);
+    if (!rk) return Promise.reject(new Error('Bad Recovery Key'));
+    return wrap(rk, dek, kr.iter || SC().ITER).then(wr => { const o = JSON.parse(JSON.stringify(kr)); o.wr = wr; o.rkChanged = Date.now(); return o; });
+  }
   function rewrapPassword(kr, dek, newPassword) {
     return wrap(newPassword, dek, kr.iter || SC().ITER).then(wp => { const o = JSON.parse(JSON.stringify(kr)); o.wp = wp; o.pwChanged = Date.now(); return o; });
   }
@@ -201,7 +208,7 @@
   const Account = {
     KEY: ACC_KEY, normUserId: normUserId, userIdError: userIdError, normEmail: normEmail, emailError: emailError, sameGoogleEmail: sameGoogleEmail,
     passwordCheck: passwordCheck, genRecoveryKey: genRecoveryKey, normRecoveryKey: normRecoveryKey,
-    createKeyring: createKeyring, unwrapWithPassword: unwrapWithPassword, unwrapWithRecovery: unwrapWithRecovery, rewrapPassword: rewrapPassword,
+    createKeyring: createKeyring, unwrapWithPassword: unwrapWithPassword, unwrapWithRecovery: unwrapWithRecovery, rewrapPassword: rewrapPassword, rewrapRecovery: rewrapRecovery,
     sealState: sealState, openState: openState, isSyncEnvelope: isSyncEnvelope, decide: decide,
     load: load, save: save, clear: clear, bioWrap: bioWrap, bioUnwrap: bioUnwrap, bioForget: bioForget
   };

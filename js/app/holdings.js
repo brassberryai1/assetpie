@@ -266,12 +266,51 @@ function holdLabel(r) {
 /* 7.47: "Audit data" - every holding checked against what the app can actually see: does the symbol exist,
  * is the company confirmed by an ISIN, is there a price, where did it come from and how old is it. It lists the rows
  * that fail with one reason each. It never changes a price, and it says what it cannot check. */
+// 7.54: paper that no source quotes any more is kept apart. Nothing is hidden and nothing is thrown away: the rows
+// sit in their own card with the price they carry and the fact that it is not a live one, and the headline value says
+// how much of it is that dead paper.
+function nonTradingRows(rows) {
+  return (rows || []).filter(r => { if (r.type !== 'stock') return false; const m = r.m || {}; return m.priceSource === 'cost' || !m.hasPrice; });
+}
+function nonTradingValue(rows) { let v = 0; nonTradingRows(rows).forEach(r => { v += +r.value || 0; }); return v; }
+function nonTradingHtml(rows) {
+  const list = nonTradingRows(rows);
+  if (!list.length) return '';
+  let tot = 0;
+  list.forEach(r => { tot += +r.value || 0; });
+  const body = list.slice().sort((a, b) => { return (+b.value || 0) - (+a.value || 0); }).map(r => {
+    const h = r.h || {};
+    const p = +h.lastPrice > 0 ? C.fmtINR(+h.lastPrice) : 'no price';
+    const d = h.priceDate || h.statementDate || '';
+    return `<div class="list-item"><div class="grow"><div class="li-title">${esc(holdLabel(r))} <span class="badge">NOT TRADING</span></div>`
+      + `<div class="li-sub">${esc(r.member || '')} · ${C.fmtNum(+h.qty || 0, 4)} shares · ${esc(h.source || 'imported')} price ${p}${(d ? ' · ' + esc(d) : '')} · no source quotes this symbol</div></div>`
+      + `<div class="li-right"><b>${C.fmtINR(+r.value || 0, 0)}</b><span class="muted small">at that price</span></div></div>`;
+  }).join('');
+  return `<div class="card" style="padding:6px 14px;margin-top:10px"><h3>Non trading <span class="badge">${list.length}</span> `
+    + `<span class="muted small">no live price · shown at the imported price, never counted as a live quote</span></h3>${body}`
+    + `<p class="hint">Total here ${C.fmtINR(tot, 0)}. These are suspended, delisted or BSE-only scrips; Audit data names the reason for each one.</p></div>`;
+}
+// ISIN -> BSE scrip (code, symbol) from the app's own BSE list, for rows imported with an ISIN as the symbol
+function bseByIsin(isin) {
+  try {
+    const key = String(isin || '').trim().toUpperCase();
+    if (!/^IN[A-Z0-9]{9}\d$/.test(key)) return null;
+    const list = String((window.BSE_LIST || '')).split(';');
+    for (let i = 0; i < list.length; i++) {
+      const q = list[i].split('|');
+      if (q.length >= 3 && q[1] === key) return { code: q[0], symbol: q[2], name: q[3] || '' };
+    }
+  } catch (e) { }
+  return null;
+}
 function auditDataRows() {
   const t = C.summarize(S, ctx(), scopeOpts());
   const N = (window.NseData && NseData.state) ? NseData.state() : null;
   const eod = (N && N.eod) || null;
   const eodDate = (eod && eod.date) || '';
   const out = [];
+  const deadRows = [];
+  const repair = [];
   t.rows.forEach(r => {
     const h = r.h || {};
     const issues = [];
@@ -300,14 +339,23 @@ function auditDataRows() {
       if (!(+h.avgPrice > 0)) issues.push('no average cost, so its P&L cannot be right');
       if (!(+h.lastPrice > 0) && !(m.hasPrice)) issues.push('the imported price is 0, which silently makes its value 0');
     }
+    // 7.54: a row no source quotes is not a row-by-row data error - it is listed as non trading.
+    if (r.type === 'stock' && (m.priceSource === 'cost' || !m.hasPrice)) {
+      deadRows.push({ name: holdLabel(r), member: r.member || '', value: +r.value || 0 });
+      const b = bseByIsin(h.symbol) || bseByIsin(h.isin);
+      if (b) repair.push({ id: r.id, name: holdLabel(r), code: b.code, symbol: b.symbol });
+      return;
+    }
     if (issues.length) out.push({ id: r.id, name: holdLabel(r), member: r.member || '', type: r.type, sym: h.symbol || '', value: +r.value || 0, issues });
   });
-  return { rows: out, total: t.rows.length, eodDate };
+  return { rows: out, dead: deadRows, repair: repair, total: t.rows.length, eodDate };
 }
 function openAuditData() {
   const a = auditDataRows();
   openSheet('Audit data', body => {
-    let x = `<p class="hint">${a.total} holding${a.total === 1 ? '' : 's'} checked. ${a.rows.length ? `<b>${a.rows.length}</b> need a look` : '<b>none</b> need a look'}. NSE bhavcopy date: ${esc(a.eodDate || 'not loaded')}.</p>`;
+    const deadN = (a.dead || []).length, deadV = (a.dead || []).reduce((s2, d) => { return s2 + (+d.value || 0); }, 0);
+    let x = `<p class="hint">${a.total} holding${a.total === 1 ? '' : 's'} checked. ${a.rows.length ? `<b>${a.rows.length}</b> need a look` : '<b>none</b> need a look'}.${(deadN ? ` ${deadN} non trading (${C.fmtINR(deadV, 0)}) - they sit in their own card on the holdings screen.` : '')} NSE bhavcopy date: ${esc(a.eodDate || 'not loaded')}.</p>`;
+    if ((a.repair || []).length) x += `<button class="btn block" id="au_rep" type="button">🔧 Repair ${a.repair.length} row${(a.repair.length === 1 ? '' : 's')} to their BSE symbol</button><p class="hint">Each of these was imported with an ISIN where the symbol belongs. The BSE code comes from the app's own BSE list, so the row can get a real quote.</p>`;
     if (a.rows.length) {
       x += a.rows.map(r => `<div class="list-item"><div class="grow"><div class="li-title">${esc(r.name)}${(r.sym ? ` <span class="muted small">${esc(r.sym)}</span>` : '')}${(r.member ? ` <span class="muted small">· ${esc(r.member)}</span>` : '')}</div>`
         + `<div class="li-sub">${r.issues.map(i => esc(i)).join(' · ')}</div></div>`
@@ -318,6 +366,16 @@ function openAuditData() {
     x += '<p class="hint mt">The same symbol under two different people is two different holdings, never a duplicate - this list only looks at each row on its own.</p>'
       + '<p class="hint">What this cannot check: whether an old imported price was ever right, and whether a suspended share will trade again. It never changes a price by itself - tap a row on the holdings screen to correct it.</p>';
     body.innerHTML = x;
+    const rb = $('#au_rep', body);
+    if (rb) rb.onclick = () => {
+      let n = 0;
+      (a.repair || []).forEach(fix => {
+        const h = (S.holdings || []).filter(x2 => { return x2.id === fix.id; })[0];
+        if (!h) return;
+        h.symbol = fix.symbol; h.exchange = 'BSE'; h.bseCode = fix.code; n++;
+      });
+      if (n) { save(); toast(n + ' row' + (n === 1 ? '' : 's') + ' set to their BSE symbol'); closeTop(); render(true); }
+    };
   }, '', { size: 'form' });
 }
 function renderHoldings(el, opts) {
@@ -365,7 +423,8 @@ function renderHoldings(el, opts) {
   const missIsin = (typeof isinMissing === 'function' ? isinMissing().length : 0);
   if (missIsin && !comb) h += `<div class="row wrap gap" style="margin:8px 0"><button type="button" class="btn sm ghost" data-fillisin="1">🔖 Fill ${missIsin} missing ISIN${(missIsin === 1 ? '' : 's')}</button><span class="small muted">the Screener reads a company by ISIN</span></div>`;
   if (comb) h += renderCombined(t);
-  else h += `<div class="sum-strip"><div><span class="muted">Value</span><b>${C.fmtShort(val)}</b></div><div><span class="muted">Invested</span><b>${C.fmtShort(inv)}</b></div><div><span class="muted">P&amp;L</span><b class="${cls(pnl)}">${sgn(pnl, C.fmtShort)}</b></div><div><span class="muted">${dayWord()}</span><b class="${cls(day)}">${sgn(day, C.fmtShort)}</b></div></div>`;
+  else h += `<div class="sum-strip"><div><span class="muted">Value</span><b>${C.fmtShort(val)}</b>${(nonTradingValue(rows) > 0 ? `<small>of which ${C.fmtShort(nonTradingValue(rows))} non trading</small>` : '')}</div><div><span class="muted">Invested</span><b>${C.fmtShort(inv)}</b></div><div><span class="muted">P&amp;L</span><b class="${cls(pnl)}">${sgn(pnl, C.fmtShort)}</b></div><div><span class="muted">${dayWord()}</span><b class="${cls(day)}">${sgn(day, C.fmtShort)}</b></div></div>`;
+  if (!comb) h += nonTradingHtml(rows);   // 7.54: dead paper, kept apart and named
   if (!comb && rows.length > 1 && holdFilter.cls !== 'dead') h += weightDonutHtml(rows, val);   // 6.98: the weight donut
   if (comb) { }
   else if (!rows.length) h += `<div class="card empty"><div class="em">📭</div>${(S.holdings.length ? 'No holdings match these filters.' : 'No holdings yet. Tap + to add one, or use Import.')}</div>`;
@@ -762,4 +821,4 @@ function debtSettingsHtml() {
 }
 function bindDebtSettings(el) {
   $$('[data-dshow]', el).forEach(c => { c.onchange = () => { const k = c.getAttribute('data-dshow'); S.settings[DEBT[k].set] = c.checked ? 1 : 0; save(); render(true); if (c.checked) toast(DEBT[k].long + ' screen added · Menu › Home tiles'); }; });
-                                 }
+}

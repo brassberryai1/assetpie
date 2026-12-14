@@ -43,12 +43,15 @@ var SheetRows = (function () {
   }
   // 7.17: the quantity is the last part of the sub line ("CESC · NSE · 800 sh"); it gets its own span so it can carry
   // the theme's accent colour while the rest of the line stays muted. Anything that does not end in a count is left whole.
+  // 7.20: the count is the last part of the line and the one thing on it that must never be cut. The rest of the line
+  // ("BCC FUBA INDIA · NSE · INE788D01016") goes in its own span that takes the ellipsis when the column is narrow, and
+  // the count keeps its full width beside it.
   function subHtml(r) {
     var sub = String((r && r.sub) || '');
     var m = sub.match(/^(.*?)(\d[\d,.]*\s*(?:sh|units|g))$/);
-    if (!m) return '<small class="s13-sub">' + h(sub) + '</small>';
+    if (!m) return '<small class="s13-sub"><span class="s13-subx">' + h(sub) + '</span></small>';
     var head = m[1].replace(/\s*\u00B7\s*$/, '');
-    return '<small class="s13-sub">' + (head ? h(head) + ' \u00B7 ' : '') + '<span class="s13-qty">' + h(m[2]) + '</span></small>';
+    return '<small class="s13-sub"><span class="s13-subx">' + (head ? h(head) + ' \u00B7' : '') + '</span><span class="s13-qty">' + h(m[2]) + '</span></small>';
   }
   function headHtml(k, sortKey) {
     var x = head(k);
@@ -60,15 +63,21 @@ var SheetRows = (function () {
   function rowHtml(r, k, w) {
     w = w || {};
     var p = +w.pct;
-    var name = '<span role="cell" class="s13-c s13-cn"><span class="s13-nm">' + h((r && r.name) || '\u2014') + '</span>' + subHtml(r) + '</span>';
+    var nm = (r && r.name) ? String(r.name) : '';
+    if (!nm.trim()) nm = (r && r.h && r.h.symbol) ? String(r.h.symbol) : '\u2014';
+    var name = '<span role="cell" class="s13-c s13-cn"><span class="s13-nm">' + h(nm) + '</span>' + subHtml(r) + '</span>';
     if (!hasPriceCol(k)) {
       return '<div class="s13-row" role="row" data-id="' + h((r && r.id) || '') + '">' + name +
         '<span role="cell" class="s13-c s13-cv"><b data-amt>' + Cx.fmtShort((r && r.value) || 0) + '</b>' + pctHtml(p) + '</span></div>';
     }
     var a = w.amt;
     var aok = a !== null && a !== undefined && a !== '' && isFinite(+a);
+    // 7.20: a price that is not there is never left blank next to a percentage - the column says so and the window
+    // figure under it is a dash too, so the row cannot read as if the price were simply missing from the list.
+    var pt = priceText(r);
+    var noPx = (pt === '\u2014');
     return '<div class="s13-row" role="row" data-id="' + h((r && r.id) || '') + '">' + name +
-      '<span role="cell" class="s13-c s13-cp"><b>' + priceText(r) + '</b>' + pctHtml(p) + '</span>' +
+      '<span role="cell" class="s13-c s13-cp"><b' + (noPx ? ' class="s13-nopx" title="no price for this stock yet"' : '') + '>' + pt + '</b>' + (noPx ? pctHtml(NaN) : pctHtml(p)) + '</span>' +
       '<span role="cell" class="s13-c s13-cv"><b data-amt>' + Cx.fmtShort((r && r.value) || 0) + '</b><small class="' + (aok ? tone(+a) : 'muted') + '" data-amt>' + gainText(a) + '</small></span></div>';
   }
   // the whole table: heading + rows; win(r) -> { pct, amt }

@@ -104,7 +104,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.23';
+var VERSION = 'b2-web-v7.24';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/kits-6-10.css', 'css/kits-6-24.css', 'css/layout-dial.css', 'css/kits-6-37.css', 'css/kits-6-42.css', 'css/fix-6-42.css', 'css/glass-6-42.css', 'css/touch-6-44.css', 'css/kits-6-45.css', 'css/kits-6-47-sculpted.css', 'css/dial-detail-6-48.css', 'css/fix-7-02.css', 'css/fix-7-03.css', 'css/sort-7-12.css', 'css/sheetrows-7-13.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/cover-thumb-p1.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/app/calls.js', 'js/app/splashstill.js',
@@ -137,9 +137,12 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => {
     return Promise.all(keys.filter(k => { return ((k.indexOf('b2-web-') === 0 || k.indexOf('mv-web-') === 0) && k !== VERSION) || k === 'fp-web-v2.13.17' || k === 'fp-web-v2.8.2' || k === 'fp-web-v2.9.0'; /* this app's last fp-web- build; never another app's caches */ }).map(k => { return caches.delete(k); }));
   }).then(() => { return self.clients.claim(); }).then(() => {
-    // 2.14.3: open windows still run the old build; reload them once so the new version shows right away
+    // 2.14.3 reloaded every open window here so a new build showed at once. 7.24: that reload is what threw the page
+    // back to the top whenever an update landed - he reported the page refreshing and jumping while he was reading it.
+    // The window is never navigated from here now: it is told a new build is ready, the app shows its own "Update
+    // available" line, and the reload happens only when he taps Update (or on the next open, which starts clean anyway).
     return self.clients.matchAll({ type: 'window' }).then(cs => {
-      cs.forEach(c => { try { if (c.navigate) c.navigate(c.url); } catch (err) { } });
+      cs.forEach(c => { try { c.postMessage({ type: 'APP_UPDATE_READY', version: VERSION }); } catch (err) { } });
     });
   }));
 });

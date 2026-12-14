@@ -1,5 +1,5 @@
 /* MarketPulse Pro · 4.29: opening-cover picker (Settings > Look & feel > Opening cover). On demand (group 'cover').
- * The choice is kept on this device only: localStorage fp_cover = p1 | s1 | c1 | l1 | orig | r1 | v1 | v2 | m1..m3 | custom. A photo you pick yourself is
+ * The choice is kept on this device only: localStorage fp_cover = p1 | s1 | c1 | l1 | ast1 | g6..g9 | orig | r1 | v1 | v2 | m1..m3 | custom. A photo you pick yourself is
  * resized here (768x1376 portrait + 2400x1080 wide) and stored as fp_cover_p / fp_cover_w. index.html reads them
  * before the opening screen draws. Only the chosen cover's files are ever downloaded; thumbnails are ~4 KB each. */
 'use strict';
@@ -10,6 +10,13 @@ const COVERS = [
   { id: 's1', name: 'Soft Blue', sub: 'White soft 3D tiles, blue dial, rising bars (video)', base: 'img/cover-royal-s1', wide: 'img/cover-royal-s1-wide' },
   { id: 'c1', name: 'Soft Capsule', sub: 'Grey soft 3D, liquid filling dark capsules (video)', base: 'img/cover-royal-c1', wide: 'img/cover-royal-c1-wide' },
   { id: 'l1', name: 'Soft Slate', sub: 'Grey soft 3D, slate-blue capsules rising (video)', base: 'img/cover-royal-l1', wide: 'img/cover-royal-l1-wide' },
+  // 7.50: the silver astrolabe loop (his clip), slowly turning rings
+  { id: 'ast1', name: 'Astrolabe', sub: 'Silver astrolabe, rings turning (video)', base: 'img/cover-royal-ast1', wide: 'img/cover-royal-ast1-wide' },
+  // 7.50: one moving 3D glass cover per glass theme
+  { id: 'g6', name: 'Glass Layered', sub: 'Nested glass sheets breathing on teal night (video)', base: 'img/cover-royal-g6', wide: 'img/cover-royal-g6-wide' },
+  { id: 'g7', name: 'Glass Capsule', sub: 'Glass capsules sliding on charcoal (video)', base: 'img/cover-royal-g7', wide: 'img/cover-royal-g7-wide' },
+  { id: 'g8', name: 'Glass Clay', sub: 'Frosted steel-blue tiles, rising bars (video)', base: 'img/cover-royal-g8', wide: 'img/cover-royal-g8-wide' },
+  { id: 'g9', name: 'Glass Board', sub: 'Navy neon glass, turning mix ring (video)', base: 'img/cover-royal-g9', wide: 'img/cover-royal-g9-wide' },
   { id: 'orig', name: 'Glass sheet', sub: 'Glass bars on a circuit sheet', base: 'img/cover-glass', wide: 'img/cover-glass' },
   { id: 'r1', name: 'Royal original', sub: 'Gold bull and silver bear, face to face', base: 'img/cover-royal-r1', wide: 'img/cover-royal-r1-wide' },
   { id: 'v1', name: 'Gold bull', sub: 'Full bull, charging', base: 'img/cover-royal-v1', wide: 'img/cover-royal-v1-wide' },

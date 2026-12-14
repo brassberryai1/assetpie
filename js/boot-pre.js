@@ -11,7 +11,8 @@
   var b = id === 'orig' ? 'img/cover-bull-bear-2' : 'img/cover-royal-' + id;
   var w = id === 'orig' ? 'img/cover-bull-bear-wide' : b + '-wide';
   // 7.47: three soft 3D covers (s1 Soft Blue, c1 Soft Capsule, l1 Soft Slate); n1 / a1 / g1 (7.05-fix5) are removed
-  var vids = { p1: 'img/cover-pulse.mp4', s1: 'img/cover-s1.mp4', c1: 'img/cover-c1.mp4', l1: 'img/cover-l1.mp4' };
+  // 7.50: four 3D glass covers (g6 Glass Layered, g7 Glass Capsule, g8 Glass Clay, g9 Glass Board) and the Astrolabe (ast1)
+  var vids = { p1: 'img/cover-pulse.mp4', s1: 'img/cover-s1.mp4', c1: 'img/cover-c1.mp4', l1: 'img/cover-l1.mp4', g6: 'img/cover-g6.mp4', g7: 'img/cover-g7.mp4', g8: 'img/cover-g8.mp4', g9: 'img/cover-g9.mp4', ast1: 'img/cover-ast1.mp4' };
   var hasV = Object.prototype.hasOwnProperty.call(vids, id);
   if (!hasV && !/^(orig|r1|v[12]|m[1-3]|custom)$/.test(id)) { id = 'orig'; b = 'img/cover-bull-bear-2'; w = 'img/cover-bull-bear-wide'; }
   var o = { id: id, p: b, w: w };

@@ -1,9 +1,22 @@
 {
-  "version": "7.49",
+  "version": "7.50",
   "notes": [
-    "7.49: After an update, every app file is now fetched fresh. Before, GitHub could hand back a 10-minute-old copy of some files, so a new version could show old screens (old Theme Plus tiles) until the next update."
+    "7.50: four new 3D glass themes in Theme Plus - Glass Layered (teal night, your asset mix as nested glass sheets numbered 01 to 05, letter-spaced type, square glass keys, a dock with coloured dots), Glass Capsule (charcoal, a hand-written greeting, a split ivory and black capsule with net worth and today's move, big capsule buttons with round glossy icons, a bar of round glass icons), Glass Clay (steel blue frosted glass, your initials and name, a dark glass card with net worth, a tinted glass tile for Equity, MF, FD, Gold, Bonds and total P&L, a full ring of your mix, a text bottom bar) and Glass Board (deep navy with a neon edge, pill tabs, a balance card with the Nifty line, a full ring of your mix with the invested amount in the middle, a glowing bar for each class). Every figure on them is your real net worth, today's or the last session's change, invested amount, P&L and class split.",
+    "Each glass theme has its own moving opening cover (Settings > Look & feel > Opening cover): Glass Layered, Glass Capsule, Glass Clay and Glass Board. They loop smoothly and are well under 1 MB each; the picture fades dark at the bottom so the gold app name stays readable.",
+    "New opening cover: Astrolabe - your silver astrolabe clip, its rings turning in a smooth loop, with the same dark fade at the bottom.",
+    "On the light Soft Blue, Soft Capsule and Soft Slate themes the astrolabe now turns faintly behind the net worth card. It is a small muted video that only plays on those three themes, and it is left out when your phone asks for less motion or is saving data."
   ],
   "history": [
+    {
+      "version": "7.50",
+      "date": "2026-12-14",
+      "notes": [
+        "7.50: four new 3D glass themes in Theme Plus - Glass Layered (teal night, your asset mix as nested glass sheets numbered 01 to 05, letter-spaced type, square glass keys, a dock with coloured dots), Glass Capsule (charcoal, a hand-written greeting, a split ivory and black capsule with net worth and today's move, big capsule buttons with round glossy icons, a bar of round glass icons), Glass Clay (steel blue frosted glass, your initials and name, a dark glass card with net worth, a tinted glass tile for Equity, MF, FD, Gold, Bonds and total P&L, a full ring of your mix, a text bottom bar) and Glass Board (deep navy with a neon edge, pill tabs, a balance card with the Nifty line, a full ring of your mix with the invested amount in the middle, a glowing bar for each class). Every figure on them is your real net worth, today's or the last session's change, invested amount, P&L and class split.",
+        "Each glass theme has its own moving opening cover (Settings > Look & feel > Opening cover): Glass Layered, Glass Capsule, Glass Clay and Glass Board. They loop smoothly and are well under 1 MB each; the picture fades dark at the bottom so the gold app name stays readable.",
+        "New opening cover: Astrolabe - your silver astrolabe clip, its rings turning in a smooth loop, with the same dark fade at the bottom.",
+        "On the light Soft Blue, Soft Capsule and Soft Slate themes the astrolabe now turns faintly behind the net worth card. It is a small muted video that only plays on those three themes, and it is left out when your phone asks for less motion or is saving data."
+      ]
+    },
     {
       "version": "7.49",
       "date": "2026-12-14",

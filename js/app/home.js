@@ -115,8 +115,103 @@ function softHeroHtml(t, th) {
     `<div class="ss-tubes">${tubes}</div>` +
     `<div class="ss-keys">${softKey('hold', 'Holdings', 'data-qt="holdings"', 'ss-sq')}${softKey('pie', 'Analysis', 'data-qt="analysis"', 'ss-sq')}${softKey('doc', 'Reports', 'data-act="reports"', 'ss-sq')}</div></div>`;
 }
+// 7.50: Glass Layered, Glass Capsule, Glass Clay and Glass Board - four 3D glass looks from his designs 6-9 and his four
+// reference pictures (frosted see-through panels, bright edges, inner glow, deep shadows, glossy keys). Each draws its own
+// top of Home (css/kits-6-47-sculpted.css, the 7.50 block). Every figure is the same summary the net worth card uses
+// (net worth, today's or the last session's change, invested, total P&L and the Equity / MF / FD / Gold / Bonds split).
+// No half gauge: the Board ring and the Clay mix are full circles.
+var GLASS_THEMES = ['glasslayer', 'glasscapsule', 'glassclay', 'glassboard'];
+function glassTheme() { const th = String((S.settings && S.settings.theme) || ''); return GLASS_THEMES.indexOf(th) >= 0 ? th : ''; }
+// the five classes (softClasses order) with each one's own day change from the holding rows
+function glassClasses(t) {
+  const cl = softClasses(t), day = { eq: 0, mf: 0, fd: 0, gold: 0, bond: 0 };
+  const map = { stock: 'eq', mf: 'mf', fd: 'fd', gold: 'gold', sgb: 'gold', bond: 'bond' };
+  (t.rows || []).forEach(r => { const k = map[r.cls]; if (k && isFinite(r.dayChange)) day[k] += r.dayChange; });
+  return cl.map(c => { const prev = c.v - day[c.k]; return Object.assign({}, c, { day: day[c.k], dayPct: prev > 0 ? day[c.k] / prev * 100 : 0 }); });
+}
+var GLASS_ICON = Object.assign({}, SOFT_ICON, {
+  eq: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5" y="11" width="3.2" height="7" rx="1" fill="currentColor"/><rect x="10.4" y="7" width="3.2" height="11" rx="1" fill="currentColor"/><rect x="15.8" y="4" width="3.2" height="14" rx="1" fill="currentColor"/></svg>',
+  mf: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12.5" rx="2.4" fill="currentColor"/><path d="M8.5 7V5.2A1.7 1.7 0 0 1 10.2 3.5h3.6a1.7 1.7 0 0 1 1.7 1.7V7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  fd: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5h18z" fill="currentColor"/><path d="M5.5 9.5v7.5M9.8 9.5v7.5M14.2 9.5v7.5M18.5 9.5v7.5" stroke="currentColor" stroke-width="2.2"/><rect x="3" y="18" width="18" height="2.6" rx="1" fill="currentColor"/></svg>',
+  gold: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10h10l3 9H4z" fill="currentColor"/><path d="M9 4.5h6l1.6 4.5H7.4z" fill="currentColor" opacity=".7"/></svg>',
+  bond: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="currentColor"/><path class="ln" d="M7 10h10M7 14h6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
+});
+function glassKey(icon, label, attr, cls) { return `<button type="button" class="${cls}" ${attr} aria-label="${esc(label)}"><i class="gl-ico">${GLASS_ICON[icon]}</i><span>${esc(label)}</span></button>`; }
+function glassGreeting() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
+// a full ring of the five classes (conic), never a half gauge
+function glassRingBg(cl, cols) {
+  let a = 0; const st = [];
+  cl.forEach((c, i) => { if (c.pct > 0) { st.push(`${cols[i]} ${a.toFixed(2)}% ${(a + c.pct).toFixed(2)}%`); a += c.pct; } });
+  if (!st.length) return 'rgba(255,255,255,.12)';
+  if (a < 99.9) st.push(`rgba(255,255,255,.10) ${a.toFixed(2)}% 100%`);
+  return `conic-gradient(${st.join(', ')})`;
+}
+// the Nifty session as a small line (shape only), for the Board balance slab; empty until the chart data has loaded
+function glassSparkSvg() {
+  try {
+    const sd = heroData()['^NSEI']; const pts = sd && sd.points; if (!pts || pts.length < 4) return '';
+    const n = Math.min(40, pts.length), v = [];
+    for (let i = 0; i < n; i++) v.push(pts[Math.round(i * (pts.length - 1) / (n - 1))][1]);
+    const lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = (hi - lo) || 1;
+    const xy = v.map((y, i) => `${(i / (n - 1) * 300).toFixed(1)} ${(54 - (y - lo) / sp * 46).toFixed(1)}`);
+    return `<svg class="gb-spark ${(sd.pct || 0) >= 0 ? 'up' : 'dn'}" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M${xy.join(' L')} L300 60 L0 60Z"/><path class="l" d="M${xy.join(' L')}"/></svg><small class="gb-sl">NIFTY 50 · ${esc(dialSessionLabelShort())}</small>`;
+  } catch (e) { return ''; }
+}
+var GLASS_COLS = { glasslayer: ['#7F8C8D', '#F39C12', '#E6DD2E', '#169C8B', '#5B7FD6'], glassclay: ['#2A4562', '#5D8FC0', '#A7C4E0', '#F0C27A', '#9C8AD8'], glassboard: ['#18E0FF', '#3A7BFF', '#7FA8FF', '#C9D6FF', '#9B6BFF'] };
+function glassHeroHtml(t, th) {
+  const up = (t.dayChange || 0) >= 0, dir = up ? 'up' : 'down';
+  const nw = C.fmtINR(t.value, 0), dw = dayWord(), cl = glassClasses(t);
+  const day = sgn(t.dayChange, C.fmtShort), dayPct = C.fmtPct(t.dayChangePct);
+  const pnl = sgn(t.pnl, C.fmtShort), pnlPct = C.fmtPct(t.pnlPct), inv = C.fmtShort(t.invested);
+  const pc = v => (v || 0) >= 0 ? 'g' : 'r';
+  const who = isScoped() ? scopeName() : 'Whole family';
+  if (th === 'glasslayer') {
+    // nested glass sheets, 01 the innermost; each sheet's label is that class's real share
+    const col = GLASS_COLS.glasslayer;
+    const lay = cl.map((c, i) => `<div class="gy-l gy-l${i + 1}" style="--c:${col[i]};animation-delay:${(4 - i) * 90}ms"><b>${String(i + 1).padStart(2, '0')}</b><small>${esc(c.label)} ${c.pct.toFixed(0)}%</small></div>`).reverse().join('');
+    return `<div class="gy-top span2 ${dir}">` +
+      `<div class="gy-hd"><small>My allocation</small><b data-amt>${nw}</b></div>` +
+      `<div class="gy-lay" aria-label="Asset mix">${lay}</div>` +
+      `<div class="gy-tot"><div><small>${esc(dw)}</small><b class="nwv ${pc(t.dayChange)}" data-amt>${day}</b><em>${dayPct}</em></div><div><small>Invested</small><b data-amt>${inv}</b></div><div><small>Total P&amp;L</small><b class="${pc(t.pnl)}" data-amt>${pnl}</b><em>${pnlPct}</em></div></div>` +
+      `<div class="gy-keys">${glassKey('add', 'Add', 'data-act="add"', 'gy-key p')}${glassKey('hold', 'Holdings', 'data-qt="holdings"', 'gy-key')}${glassKey('pie', 'Analysis', 'data-qt="analysis"', 'gy-key')}${glassKey('doc', 'Reports', 'data-act="reports"', 'gy-key')}</div></div>`;
+  }
+  if (th === 'glasscapsule') {
+    const n = (t.rows || []).length, eq = cl[0], mf = cl[1];
+    const safe = cl[2].v + cl[3].v + cl[4].v;
+    const capsule = (icon, title, sub, attr, cls) => `<button type="button" class="gc-cp ${cls}" ${attr}><i class="gc-ic">${GLASS_ICON[icon]}</i><span class="gc-tx"><b>${esc(title)}</b><small data-amt>${esc(sub)}</small></span></button>`;
+    return `<div class="gc-top span2 ${dir}">` +
+      `<div class="gc-hi"><b>${esc(glassGreeting())}</b><small>${esc(who)} · ${esc(new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' }))}</small></div>` +
+      `<div class="gc-split"><div class="a"><small>Net worth</small><b data-amt>${nw}</b><small>Total P&amp;L <span data-amt>${pnl}</span> (${pnlPct})</small></div><div class="b"><small>${esc(dw)}</small><b class="nwv" data-amt>${day}</b><small>${dayPct}</small></div></div>` +
+      capsule('hold', 'Holdings', `${n} investment${n === 1 ? '' : 's'} · invested ${inv}`, 'data-qt="holdings"', 'c1') +
+      capsule('eq', 'Equity & MF', `Equity ${eq.pct.toFixed(0)}% · MF ${mf.pct.toFixed(0)}% · ${C.fmtShort(eq.v + mf.v)}`, 'data-qt="analysis"', 'c2 rv') +
+      capsule('gold', 'FD, Gold & Bonds', `${C.fmtShort(safe)} · FD ${cl[2].pct.toFixed(0)}% · Gold ${cl[3].pct.toFixed(0)}% · Bonds ${cl[4].pct.toFixed(0)}%`, 'data-act="reports"', 'c3') +
+      `<button type="button" class="gc-call" data-act="add">+ Add investment</button></div>`;
+  }
+  if (th === 'glassclay') {
+    const ini = String(who).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'F';
+    const tile = (c, i) => `<div class="gk-t gk-t${i + 1}"><i class="gk-ti">${GLASS_ICON[c.k]}</i><small>${esc(c.label === 'MF' ? 'Mutual funds' : c.label)}</small><b data-amt>${C.fmtShort(c.v)}</b><em class="${c.v > 0 ? pc(c.day) : ''}">${c.v > 0 ? C.fmtPct(c.dayPct) : '—'} · ${c.pct.toFixed(0)}%</em></div>`;
+    const col = GLASS_COLS.glassclay;
+    const lg = cl.map((c, i) => `<li><i style="background:${col[i]}"></i>${esc(c.label)}<b>${c.pct.toFixed(0)}%</b></li>`).join('');
+    return `<div class="gk-top span2 ${dir}">` +
+      `<div class="gk-hd"><span class="gk-av" aria-hidden="true">${esc(ini)}</span><b>Hi, ${esc(who)}!</b>${glassKey('add', 'Add', 'data-act="add"', 'gk-add')}</div>` +
+      `<div class="gk-hero"><small>${esc(glassGreeting())}</small><b data-amt>${nw}</b><small class="nwv" data-amt>${esc(dw)} ${day} (${dayPct})</small><button type="button" class="gk-pb" data-act="reports"><i class="gl-ico">${GLASS_ICON.play}</i>View report</button></div>` +
+      `<div class="gk-tl">${cl.map(tile).join('')}<div class="gk-t gk-t6"><i class="gk-ti">${GLASS_ICON.pie}</i><small>Total P&amp;L</small><b class="${pc(t.pnl)}" data-amt>${pnl}</b><em>${pnlPct} · on ${inv}</em></div></div>` +
+      `<div class="gk-cb"><div class="gk-ring" style="background:${glassRingBg(cl, col)}" aria-hidden="true"><span>${cl[0].pct.toFixed(0)}%<small>Equity</small></span></div><ul class="gk-lg">${lg}</ul></div></div>`;
+  }
+  // glassboard
+  const col = GLASS_COLS.glassboard;
+  const lg = cl.map((c, i) => `<div><i style="--c:${col[i]}"></i><span>${esc(c.label)}</span><b>${c.pct.toFixed(0)}%</b><span class="gb-bar"><em style="width:${c.pct.toFixed(1)}%;--c:${col[i]}"></em></span><small data-amt>${C.fmtShort(c.v)}</small></div>`).join('');
+  return `<div class="gb-top span2 ${dir}">` +
+    `<div class="gb-tabs">${glassKey('add', 'Add', 'data-act="add"', 'gb-tab on')}${glassKey('hold', 'Holdings', 'data-qt="holdings"', 'gb-tab')}${glassKey('pie', 'Analysis', 'data-qt="analysis"', 'gb-tab')}${glassKey('doc', 'Reports', 'data-act="reports"', 'gb-tab')}</div>` +
+    `<div class="gb-bal"><small>Balance · ${esc(who)}</small><b data-amt>${nw}</b><small>Actual change <span class="nwv" data-amt>${day} (${dayPct})</span> · ${esc(dw.toLowerCase())}</small>${glassSparkSvg()}</div>` +
+    `<div class="gb-main"><div class="gb-ring" style="background:${glassRingBg(cl, col)}" aria-hidden="true"><span><small>Invested</small><b data-amt>${inv}</b><small class="${pc(t.pnl)}">${pnlPct}</small></span></div>` +
+    `<div class="gb-side"><div class="gb-chip"><small>Total P&amp;L</small><b class="${pc(t.pnl)}" data-amt>${pnl}</b></div><div class="gb-chip"><small>${esc(dw)}</small><b class="${pc(t.dayChange)}" data-amt>${day}</b></div></div></div>` +
+    `<div class="gb-lgd">${lg}</div></div>`;
+}
 function dialHeroHtml(t) {
   const soft = softTheme(); if (soft) return softHeroHtml(t, soft);
+  const glass = glassTheme(); if (glass) return glassHeroHtml(t, glass);
   if (pulseTheme()) return pulseHeroHtml(t);
   const up = (t.dayChange || 0) >= 0;
   // 6.55: the Mixed hardware themes drop the corner button and make the face itself the door
@@ -170,12 +265,20 @@ function mvnExtrasHtml(t) {
   if (!gauge && !ring) return '';
   return `<div class="card mvn span2">${gauge}${ring}</div>`;
 }
+// 7.50: on the three light soft themes the silver astrolabe turns faintly behind the net worth card (css/kits-6-47-sculpted.css,
+// .ast-bg). A small muted loop (img/cover-ast1-bg.mp4, ~0.3 MB) that is never precached; left out when the phone asks for less
+// motion or saves data.
+function astBgHtml() {
+  if (!softTheme()) return '';
+  try { if (heroReduced() || (navigator.connection && navigator.connection.saveData)) return ''; } catch (e) { }
+  return '<video class="ast-bg" src="img/cover-ast1-bg.mp4" muted autoplay loop playsinline disablepictureinpicture preload="auto" aria-hidden="true" tabindex="-1"></video>';
+}
 function renderDashboard(el) {
   const t = summarizeForRender(scopeOpts());
   const sc = scopeColor();
   const ledLayout = (layoutName() === 'led'); // 6.56: the Hardware LED panel layout draws its own top block
   let h = `<div class="dgrid">${(ledLayout ? ledPanelHtml(t) : '')}${dialHeroHtml(t)}${heroBannerHtml()}`;
-  h += `<div class="card hero span2" style="${(sc ? `background:linear-gradient(135deg,${esc(sc)},var(--accent2))` : '')}"><div class="lbl">${esc(isScoped() ? scopeName() + ' · net worth' : 'Family net worth')}${(clsApplies() ? ` · ${esc(viewClsLabel(clsFilter))} only <button type="button" class="cls-clear" data-clsclear="1" aria-label="Show every asset again">✕ Show all</button>` : '')}${(personFilter ? ` · ${personFolders(personFilter).length} folders` : '')}</div>`;
+  h += `<div class="card hero span2" style="${(sc ? `background:linear-gradient(135deg,${esc(sc)},var(--accent2))` : '')}">${astBgHtml()}<div class="lbl">${esc(isScoped() ? scopeName() + ' · net worth' : 'Family net worth')}${(clsApplies() ? ` · ${esc(viewClsLabel(clsFilter))} only <button type="button" class="cls-clear" data-clsclear="1" aria-label="Show every asset again">✕ Show all</button>` : '')}${(personFilter ? ` · ${personFolders(personFilter).length} folders` : '')}</div>`;
   if (!personFilter) h += `<div class="big">${C.fmtINR(t.value, 0)}</div>`;
   // 6.01: gauge for today's move (shown only by the Ice Dial, Sand Ring, Mint Arc, Lavender Pill and Graphite Knob themes); --g is 0..100, 50 = flat, +-3% = the ends
   if (!personFilter) h += `<span class="hero-gauge" aria-hidden="true" style="--g:${Math.max(4, Math.min(100, Math.round(50 + (t.dayChangePct || 0) * 50 / 3)))}">${C.fmtPct(t.dayChangePct)}</span>`;
@@ -337,6 +440,7 @@ function renderDashboard(el) {
   $$('[data-topid]', el).forEach(n => { n.onclick = () => { openHolding(n.getAttribute('data-topid')); }; });
   $$('[data-act="unpriced"]', el).forEach(n => { n.onclick = showUnpriced; });
   $$('[data-act="reports"]', el).forEach(n => { n.onclick = () => { setTab('reports'); }; });
+  $$('video.ast-bg', el).forEach(v => { try { v.muted = true; const pr = v.play(); if (pr && pr.catch) pr.catch(() => { }); } catch (e) { } });
   // 7.47: the Add buttons on the 3D home tops open the same add sheet as Holdings (they were drawn but not wired here)
   $$('[data-act="add"]', el).forEach(n => { n.onclick = () => { if (S.members && S.members.length) chooseAddType(); else if (typeof startEmptySetup === 'function') startEmptySetup(chooseAddType); else chooseAddType(); }; });
   $$('[data-qt]', el).forEach(n => { n.onclick = () => { setTab(n.getAttribute('data-qt')); }; });

@@ -11,7 +11,11 @@
 name: NSE live quotes
 on:
   schedule:
-    - cron: '*/10 3-10 * * 1-5'   # every 10 minutes, 08:30 to 16:20 IST
+    # 7.23: GitHub's scheduler has not delivered a single scheduled run to this repository (two workflows, none fired),
+    # so this is a bonus rather than the mechanism the figures depend on: every 30 minutes instead of every 10, which
+    # costs nothing when it does fire and stops filling the Actions list when it does not. The app re-reads the snapshot
+    # itself on every open and every few minutes after (js/nse-7-14.js), so a run that lands late is still seen at once.
+    - cron: '*/30 3-10 * * 1-5'   # every 30 minutes, 08:30 to 16:20 IST
   workflow_dispatch:
     inputs:
       force:

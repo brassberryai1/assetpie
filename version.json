@@ -1,9 +1,15 @@
 {
-  "version": "7.61",
+  "version": "7.62",
   "notes": [
-    "7.61: an import that would change nothing now says so. When the rows that differ are all set to keep the app's value, the preview says it in plain words and the Apply button reads 'Apply (keeps N as they are)' instead of a bare Apply, so a skipped import cannot look like an applied one."
+    "7.62: a holding whose price is more than 5x its average cost, or whose value is more than 20x what it cost, is now flagged at the top of Holdings and in Audit data as a suspect row - that is the shape a wrong-company symbol match takes, and it can no longer read as a huge profit without a warning. No price is changed by the flag."
   ],
   "history": [
+    {
+      "version": "7.62",
+      "notes": [
+        "7.62: a holding whose price is more than 5x its average cost, or whose value is more than 20x what it cost, is now flagged at the top of Holdings and in Audit data as a suspect row - that is the shape a wrong-company symbol match takes, and it can no longer read as a huge profit without a warning. No price is changed by the flag."
+      ]
+    },
     {
       "version": "7.61",
       "notes": [

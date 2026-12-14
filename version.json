@@ -1,9 +1,15 @@
 {
-  "version": "7.62",
+  "version": "7.63",
   "notes": [
-    "7.62: a holding whose price is more than 5x its average cost, or whose value is more than 20x what it cost, is now flagged at the top of Holdings and in Audit data as a suspect row - that is the shape a wrong-company symbol match takes, and it can no longer read as a huge profit without a warning. No price is changed by the flag."
+    "7.63: a row whose ISIN belongs to a different company than the row's name is flagged by name - the BSE list carries the company name next to each ISIN, so a Sanco row carrying Sancode Technologies' ISIN now says exactly that. This is how the wrong-company match that read as a 1.7 crore profit gets named, without guessing a replacement ISIN."
   ],
   "history": [
+    {
+      "version": "7.63",
+      "notes": [
+        "7.63: a row whose ISIN belongs to a different company than the row's name is flagged by name - the BSE list carries the company name next to each ISIN, so a Sanco row carrying Sancode Technologies' ISIN now says exactly that. This is how the wrong-company match that read as a 1.7 crore profit gets named, without guessing a replacement ISIN."
+      ]
+    },
     {
       "version": "7.62",
       "notes": [

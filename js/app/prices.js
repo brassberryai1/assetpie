@@ -54,6 +54,16 @@ function sparkBatch(b) {
     return yahoo(`/v8/finance/spark?${qs}`).then(t => { return C.parseYahooSpark(t); });
   });
 }
+// 7.68: how much of the book sits behind each symbol, so the post-close catch-up asks about the biggest rows first
+function valueRank(syms) {
+  const m = {};
+  (S.holdings || []).forEach(h => {
+    if (h.type !== 'stock' || !h.symbol) return;
+    const ys = C.yahooSymbol(h.symbol, h.exchange);
+    m[ys] = (m[ys] || 0) + (+h.qty || 0) * (+h.lastPrice || +h.avgPrice || 0);
+  });
+  return m;
+}
 function fetchQuotesWeb(syms, onProgress) {
   const batches = [];for (let i = 0; i < syms.length; i += 20) batches.push(syms.slice(i, i + 20));
   const got = {};
@@ -86,7 +96,16 @@ function fetchQuotesWeb(syms, onProgress) {
     // 2.14.6: Yahoo has no SGB / bond quotes ("No data found"), so they get no one-by-one retry; NSE / BSE price them
     const missing = syms.filter(s => { return !got[s] && dsy.indexOf(s) < 0; });
     // 6.52: only run one-by-one chart fallback when Yahoo is actually responding (or small list), capped to 8 so refresh stays fast
-    const singles = (Object.keys(got).length > 0 || syms.length <= 8) ? missing.slice(0, 8) : [];
+    // 7.68: after the close a holding that never got a quote keeps the previous session's bhavcopy close and shows no
+    // today's move at all (his MVGJL row on 15 Dec: Rs 143.83 of 14 Dec, today's close Rs 154.87 never fetched). One pass
+    // per session, biggest holdings first, asks for today's close of up to 40 of them.
+    const closedDay = (window.Core && Core.isMarketOpen) ? (Core.isMarketOpen() ? '' : istDayKey()) : '';
+    const closedPass = !!(closedDay && CACHE.closedFill !== closedDay);
+    const cap = closedPass ? 40 : 8;
+    let pick = missing;
+    if (closedPass) { const rank = valueRank(syms); pick = missing.slice().sort((a, b) => { return (rank[b] || 0) - (rank[a] || 0); }); }
+    const singles = (Object.keys(got).length > 0 || syms.length <= 8) ? pick.slice(0, cap) : [];
+    if (closedPass && singles.length) CACHE.closedFill = closedDay;
     let errs = 0;
     return pool(singles, 3, s => {
       return fetchQuote(s).then(() => { got[s] = 1; seen[s] = 1; delete CACHE.quotes[s].stale; tick(); }, () => { seen[s] = 1; errs++; tick(); });

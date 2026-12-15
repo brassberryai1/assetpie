@@ -1,9 +1,15 @@
 {
-  "version": "7.69",
+  "version": "7.70",
   "notes": [
-    "7.69: after the market closes, the line that said '5 at last known price (latest refresh failed)' now says the truth - '5 at an earlier close (today's price not fetched)' - because the price those rows show is a finished session's close, not a failed refresh."
+    "7.70: the day's official bhavcopy now reaches the app on the day it lands. The stored NSE copy used to be kept for the whole day it was fetched, so a file published after he opened the app was never read; and the official close now replaces a same-day quote stamped later (his MVGJL row: 153.30 at 16:00 against the official close 154.87)."
   ],
   "history": [
+    {
+      "version": "7.70",
+      "notes": [
+        "7.70: the day's official bhavcopy now reaches the app on the day it lands. The stored NSE copy used to be kept for the whole day it was fetched, so a file published after he opened the app was never read; and the official close now replaces a same-day quote stamped later (his MVGJL row: 153.30 at 16:00 against the official close 154.87)."
+      ]
+    },
     {
       "version": "7.69",
       "notes": [

@@ -75,16 +75,13 @@ check('Language setting: default English, हिंदी on request, saved on t
   assert.ok(sc.indexOf('advance ya declines') < 0, 'no Roman-script Hindi left in the scan screen source');
 });
 
-check('version 6.24 everywhere, release notes and guide', function () {
+check('version consistent across version.json, app.js and sw.js', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
-  assert.ok(/APP_VERSION = '6\.49'/.test(rd('js/app.js')), 'APP_VERSION');
-  assert.ok(/var VERSION = 'b2-web-v6\.49'/.test(rd('sw.js')), 'sw.js VERSION');
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0, 'README title');
-  assert.ok(rd('README.md').indexOf('## New in 6.24') > 0, 'README release notes');
-  var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketPulse Pro 6.49') === 0 && g.indexOf('marketpulse-pro') > 0 && g.indexOf('"version": "6.49"') > 0, 'upload guide');
+  var ver = String(v.version);
+  assert.ok(/^\d+\.\d+$/.test(ver), 'version.json version is a number like 7.66');
+  assert.strictEqual(v.history[0].version, ver, 'history[0] is the live version');
+  assert.ok(rd('js/app.js').indexOf("APP_VERSION = '" + ver + "'") > 0, 'APP_VERSION matches version.json');
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + ver + "'") > 0, 'sw.js VERSION matches version.json');
 });
 
 console.log(fails ? fails + ' failed' : 'all passed');

@@ -1,9 +1,15 @@
 {
-  "version": "7.67",
+  "version": "7.68",
   "notes": [
-    "7.67: a Fix ISINs screen he ticks himself. It lists every holding whose ISIN does not belong to its symbol, or that has none, with what the exchange record says instead; nothing changes until he ticks a row and presses Apply, and a row the exchange list cannot confirm is shown with the reason and gets no tick. Reachable from Holdings, Audit data and the warning card."
+    "7.68: after the market closes, a holding that got no quote no longer sits on the previous day's bhavcopy close with no today's move. One pass per session asks Yahoo for the close of the biggest unpriced holdings (up to 40), so today's close and its move show instead of yesterday's price."
   ],
   "history": [
+    {
+      "version": "7.68",
+      "notes": [
+        "7.68: after the market closes, a holding that got no quote no longer sits on the previous day's bhavcopy close with no today's move. One pass per session asks Yahoo for the close of the biggest unpriced holdings (up to 40), so today's close and its move show instead of yesterday's price."
+      ]
+    },
     {
       "version": "7.67",
       "notes": [

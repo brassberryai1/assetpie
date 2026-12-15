@@ -54,6 +54,24 @@
     [CS, 'Media & entertainment', 'ZEEL SUNTV PVRINOX NETWORK18 TV18BRDCST NAZARA SAREGAMA TIPSMUSIC NDTV HATHWAY DBCORP JAGRAN'],
     [IN, 'Railways', 'IRFC RVNL IRCON RITES RAILTEL TITAGARH TEXRAIL JUPITERWAG RKFORGE IRCTC'],
     [IN, 'Industrial services', 'TEAMLEASE QUESS SIS FIRSTSOURCE REDINGTON'],
+    // 7.66: industries from NSE Indices' own constituent files (ind_nifty500list.csv and
+    // ind_niftytotalmarket_list.csv, fetched 15 Dec 2026). The industry is NSE's word for it; the sector is the
+    // app's own group for that industry. A symbol that is not in those files is not listed here - no guessing.
+    [CC, 'Automobile and Auto Components', 'JBMA PRICOLLTD'],
+    [IN, 'Capital Goods', 'AEQUS ELECTCAST INOXINDIA LLOYDSENGG TARIL TRANSRAILL VIKRAMSOLR'],
+    [BM, 'Chemicals', 'PARADEEP'],
+    [IN, 'Construction', 'HCC'],
+    [CC, 'Consumer Durables', 'VAIBHAVGBL'],
+    [CC, 'Consumer Services', 'ABLBL LENSKART MEESHO URBANCO VMM'],
+    [CD, 'Fast Moving Consumer Goods', 'ABDL'],
+    [FS, 'Financial Services', 'GROWW ICICILIFE IFCI NORTHARC SHAREINDIA'],
+    [HC, 'Healthcare', 'ADVENZYMES ANTHEM CONCORDBIO VIYASH'],
+    [TE, 'Information Technology', 'DATAMATICS SAGILITY'],
+    [BM, 'Metals & Mining', 'GMDCLTD NSLNISP'],
+    [RE, 'Realty', 'EMBDL'],
+    [IN, 'Services', 'FSL IGIL'],
+    [CS, 'Telecommunication', 'ITI'],
+    [UT, 'Utilities', 'EIEL WABAG'],
   ];
   const MAP = {};
   RAW.forEach(r => { r[2].split(/\s+/).forEach(s => { if (s && !MAP[s]) MAP[s] = { sector: r[0], industry: r[1] }; }); });

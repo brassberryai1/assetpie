@@ -331,7 +331,9 @@ function suspectCardHtml() {
       + '<div class="li-right"><b>' + C.fmtINR((+h.qty || 0) * (+h.lastPrice || 0), 0) + '</b><span class="muted small">at that price</span></div></div>';
   }).join('');
   return '<div class="card" style="padding:6px 14px;margin-top:10px;border-color:#b4541a"><h3>⚠️ ' + list.length + ' holding' + (list.length === 1 ? ' looks wrong' : 's look wrong') + ' '
-    + '<span class="muted small">value is far out of line with cost - a wrong symbol match reads like this</span></h3>' + body + '</div>';
+    + '<span class="muted small">value is far out of line with cost - a wrong symbol match reads like this</span></h3>' + body
+    // 7.67: the warning card also opens the tick list, so a wrong company is fixed by him, row by row
+    + '<div class="row" style="margin:8px 0 4px"><button type="button" class="btn sm ghost" data-isinfix="1">🆔 Check these rows\' ISINs</button></div></div>';
 }
 function nonTradingRows(rows) {
   // The test is the NSE bhavcopy, not the row: a scrip NSE did not trade today and that no quote reaches is not trading.
@@ -437,6 +439,8 @@ function openAuditData() {
   openSheet('Audit data', body => {
     const deadN = (a.dead || []).length, deadV = (a.dead || []).reduce((s2, d) => { return s2 + (+d.value || 0); }, 0);
     let x = `<p class="hint">${a.total} holding${a.total === 1 ? '' : 's'} checked. ${a.rows.length ? `<b>${a.rows.length}</b> need a look` : '<b>none</b> need a look'}.${(deadN ? ` ${deadN} non trading (${C.fmtINR(deadV, 0)}) - they sit in their own card on the holdings screen.` : '')} NSE bhavcopy date: ${esc(a.eodDate || 'not loaded')}.</p>`;
+    x += `<button class="btn block" id="au_isin" type="button">🆔 Check every ISIN against the exchange list</button>`
+      + `<p class="hint">Lists every row whose ISIN does not belong to its symbol, with what the exchange record says instead. Nothing changes until you tick a row and press Apply.</p>`;
     if ((a.repair || []).length) x += `<button class="btn block" id="au_rep" type="button">🔧 Repair ${a.repair.length} row${(a.repair.length === 1 ? '' : 's')} to their BSE symbol</button><p class="hint">Each of these was imported with an ISIN where the symbol belongs. The BSE code comes from the app's own BSE list, and only when the row's ISIN is exactly that BSE record's ISIN - a similar name is never enough. A row with no ISIN match is not offered here.</p>`;
     if (a.rows.length) {
       x += a.rows.map(r => `<div class="list-item"><div class="grow"><div class="li-title">${esc(r.name)}${(r.sym ? ` <span class="muted small">${esc(r.sym)}</span>` : '')}${(r.member ? ` <span class="muted small">· ${esc(r.member)}</span>` : '')}</div>`
@@ -448,6 +452,7 @@ function openAuditData() {
     x += '<p class="hint mt">The same symbol under two different people is two different holdings, never a duplicate - this list only looks at each row on its own.</p>'
       + '<p class="hint">What this cannot check: whether an old imported price was ever right, and whether a suspended share will trade again. It never changes a price by itself - tap a row on the holdings screen to correct it.</p>';
     body.innerHTML = x;
+    const ib = $('#au_isin', body); if (ib) ib.onclick = () => { if (typeof openIsinFix === 'function') openIsinFix(); };
     const rb = $('#au_rep', body);
     if (rb) rb.onclick = () => {
       let n = 0;
@@ -503,8 +508,10 @@ function renderHoldings(el, opts) {
   h += `<button class="chip${(holdFilter.pnl === 'loss' ? ' on' : '')}" data-pnl="loss">Losers</button></div>`;
   h += shortCardHtml();   // 6.75: the count of holdings the app thinks are short, right at the top
   h += suspectCardHtml();   // 7.62: a value 20x its cost is a suspect row, not a profit
+  // 7.67: he asked to tick each ISIN change himself, so this opens the tick list; nothing is written here
   const missIsin = (typeof isinMissing === 'function' ? isinMissing().length : 0);
-  if (missIsin && !comb) h += `<div class="row wrap gap" style="margin:8px 0"><button type="button" class="btn sm ghost" data-fillisin="1">🔖 Fill ${missIsin} missing ISIN${(missIsin === 1 ? '' : 's')}</button><span class="small muted">the Screener reads a company by ISIN</span></div>`;
+  const isinCheck = missIsin + (typeof suspectHoldings === 'function' ? suspectHoldings().length : 0);
+  if (isinCheck && !comb) h += `<div class="row wrap gap" style="margin:8px 0"><button type="button" class="btn sm ghost" data-fillisin="1">🆔 Fix ISINs${(missIsin ? ` (${missIsin} missing)` : '')}</button><span class="small muted">the Screener reads a company by ISIN · you tick each row</span></div>`;
   if (comb) h += renderCombined(t);
   else h += `<div class="sum-strip"><div><span class="muted">Value</span><b>${C.fmtShort(val)}</b>${((holdFilter.cls !== 'dead' && deadTotal(deadRows) > 0) ? `<small>trading only · ${C.fmtShort(deadTotal(deadRows))} non trading kept apart below</small>` : '')}</div><div><span class="muted">Invested</span><b>${C.fmtShort(inv)}</b></div><div><span class="muted">P&amp;L</span><b class="${cls(pnl)}">${sgn(pnl, C.fmtShort)}</b></div><div><span class="muted">${dayWord()}</span><b class="${cls(day)}">${sgn(day, C.fmtShort)}</b></div></div>`;
   if (!comb && rows.length > 1 && holdFilter.cls !== 'dead') h += weightDonutHtml(rows, val);   // 6.98: the weight donut
@@ -534,7 +541,8 @@ function renderHoldings(el, opts) {
   if (!comb) h += soldSectionHtml(lock);
   el.innerHTML = h;
   bindShortCard(el);
-  $$('[data-fillisin]', el).forEach(b => { b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (typeof fillIsinsFlow === 'function') fillIsinsFlow({}); }; });
+  $$('[data-fillisin]', el).forEach(b => { b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (typeof openIsinFix === 'function') openIsinFix(); else if (typeof fillIsinsFlow === 'function') fillIsinsFlow({}); }; });
+  $$('[data-isinfix]', el).forEach(b => { b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (typeof openIsinFix === 'function') openIsinFix(); }; });
   bindTables(el, () => { again(); });
   bindCommon(el);
   if (typeof bindDialEntries === 'function') bindDialEntries(el);

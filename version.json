@@ -1,9 +1,15 @@
 {
-  "version": "7.68",
+  "version": "7.69",
   "notes": [
-    "7.68: after the market closes, a holding that got no quote no longer sits on the previous day's bhavcopy close with no today's move. One pass per session asks Yahoo for the close of the biggest unpriced holdings (up to 40), so today's close and its move show instead of yesterday's price."
+    "7.69: after the market closes, the line that said '5 at last known price (latest refresh failed)' now says the truth - '5 at an earlier close (today's price not fetched)' - because the price those rows show is a finished session's close, not a failed refresh."
   ],
   "history": [
+    {
+      "version": "7.69",
+      "notes": [
+        "7.69: after the market closes, the line that said '5 at last known price (latest refresh failed)' now says the truth - '5 at an earlier close (today's price not fetched)' - because the price those rows show is a finished session's close, not a failed refresh."
+      ]
+    },
     {
       "version": "7.68",
       "notes": [

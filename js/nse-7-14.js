@@ -62,10 +62,22 @@ var NseData = (function () {
       }).then(function (j) { clearTimeout(to); res(j); }, function (e) { clearTimeout(to); rej(e); });
     });
   }
+  // 7.70: the stored copy used to be keyed only by the day the app fetched it, so a bhavcopy that landed after he
+  // opened the app was never read that day - his 15 Dec close stayed invisible behind the 14 Dec file. The stored copy
+  // is now adopted only while its own date is at least the last session that has already closed.
+  function closedSessionKey() {
+    var m = new Date(Date.now() + 5.5 * 3600000);
+    var iso = m.toISOString().slice(0, 10);
+    var wd = m.getUTCDay();                       // 0 Sun .. 6 Sat, in IST
+    var mins = m.getUTCHours() * 60 + m.getUTCMinutes();
+    function back(d) { var x = new Date(d + 'T00:00:00Z'); do { x.setUTCDate(x.getUTCDate() - 1); } while (x.getUTCDay() === 0 || x.getUTCDay() === 6); return x.toISOString().slice(0, 10); }
+    if (wd === 0 || wd === 6) return back(iso);
+    return mins >= 930 ? iso : back(iso);         // 15:30 IST, the close
+  }
   function load(force) {
     if (N.job) return N.job;
     var c = cache();
-    if (!force && c && c.nse && c.nse.day === today()) { adopt(c.nse); return Promise.resolve(N); }
+    if (!force && c && c.nse && c.nse.day === today() && String(c.nse.eodDate || '') >= closedSessionKey()) { adopt(c.nse); return Promise.resolve(N); }
     var p = Promise.all([
       getJson(FILES.eod).catch(function (e) { N.err = 'eod ' + e.message; return null; }),
       getJson(FILES.hist).catch(function (e) { N.err += ' hist ' + e.message; return null; }),
@@ -74,7 +86,7 @@ var NseData = (function () {
       N.eod = r[0] || N.eod; N.hist = r[1] || N.hist; N.live = r[2] || null;
       N.eodAt = Date.now(); N.histAt = Date.now(); if (N.live) N.liveAt = Date.now();
       if (cache()) {
-        cache().nse = { day: today(), eod: N.eod, hist: N.hist, live: N.live, eodAt: N.eodAt, histAt: N.histAt, liveAt: N.liveAt };
+        cache().nse = { day: today(), eodDate: (N.eod && N.eod.date) || '', eod: N.eod, hist: N.hist, live: N.live, eodAt: N.eodAt, histAt: N.histAt, liveAt: N.liveAt };
         try { if (typeof saveCache === 'function') saveCache(); } catch (e) { }
       }
       N.job = null;
@@ -148,7 +160,10 @@ var NseData = (function () {
     var cur = C.quotes[ys] || (C.quotes[ys] = {});
     var wrote = 0;
     var curT = num(cur.time);
-    if (q.price > 0 && !(curT >= q.time)) {
+    // 7.70: the bhavcopy close is the exchange's official figure for that day, so it replaces any quote of the same
+    // day even one stamped later (his MVGJL row held a 16:00 quote of 153.30 while the official close was 154.87).
+    var sameDay = curT > 0 && dayKey(curT) === dayKey(q.time);
+    if (q.price > 0 && (!(curT >= q.time) || (q.via === 'bhavcopy' && sameDay && Math.abs(num(cur.price) - q.price) > 0.001))) {
       // a fresher quote already on screen (Upstox, BSE, Yahoo) keeps the price; NSE only fills what is older
       cur.price = q.price; cur.time = q.time; cur.src = 'nse'; cur.via = q.via;
       // ts is "when this figure was fetched", and the footer prints it as the newest price. For the day's bhavcopy the

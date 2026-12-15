@@ -1,9 +1,15 @@
 {
-  "version": "7.66",
+  "version": "7.67",
   "notes": [
-    "7.66: 37 holdings that had no sector now get one from NSE Indices' own constituent files (the exchange's industry field), with the industry named as NSE names it; a symbol those files do not list stays Unclassified rather than guessed. A sector read from the company name is now labelled (from name) in the sector view and the dashboard allocation instead of looking like a fact."
+    "7.67: a Fix ISINs screen he ticks himself. It lists every holding whose ISIN does not belong to its symbol, or that has none, with what the exchange record says instead; nothing changes until he ticks a row and presses Apply, and a row the exchange list cannot confirm is shown with the reason and gets no tick. Reachable from Holdings, Audit data and the warning card."
   ],
   "history": [
+    {
+      "version": "7.67",
+      "notes": [
+        "7.67: a Fix ISINs screen he ticks himself. It lists every holding whose ISIN does not belong to its symbol, or that has none, with what the exchange record says instead; nothing changes until he ticks a row and presses Apply, and a row the exchange list cannot confirm is shown with the reason and gets no tick. Reachable from Holdings, Audit data and the warning card."
+      ]
+    },
     {
       "version": "7.66",
       "notes": [

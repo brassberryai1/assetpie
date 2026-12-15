@@ -996,7 +996,9 @@ function priceStatusHtml(t, compact) {
   let x = '';
   if (quoteProgress && Date.now() - (quoteProgress.t || 0) < 120000) x += `<div class="pstat">⏳ Loading prices ${quoteProgress.done} / ${quoteProgress.total}<div class="prog"><i style="width:${(quoteProgress.total ? quoteProgress.done / quoteProgress.total * 100 : 0).toFixed(0)}%"></i></div></div>`;
   if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without live price · counted at cost (${C.fmtShort(t.unpricedValue)})</button>`;
-  if (t.stale) x += `<button class="pstat" data-act="unpriced" type="button">🕘 ${t.stale} at last known price (latest refresh failed)</button>`;
+  // 7.69: after the close a failed refresh is not a failure worth that warning - the price these rows show is a finished
+  // session's close, so the line names that instead of blaming a refresh he cannot do anything about.
+  if (t.stale) x += `<button class="pstat" data-act="unpriced" type="button">${C.isMarketOpen() ? `🕘 ${t.stale} at last known price (latest refresh failed)` : `🕘 ${t.stale} at an earlier close (today's price not fetched)`}</button>`;
   if (EX.running || LIVE.running) x += `<div class="pstat">⚡ Fetching live NSE / BSE prices${(LIVE.running ? ' with your API keys' : '')}…</div>`;
   else if (window.Secure && Secure.vault.exists() && !Secure.vault.isUnlocked() && S.settings.liveKeysHint !== false) x += '<button class="pstat" data-act="unlockkeys" type="button">🔑 API keys locked: tap to unlock for live prices</button>';
   // 6.20: a saved Upstox token that is locked, or that came back with no prices, is said out loud here

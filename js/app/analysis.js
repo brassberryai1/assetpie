@@ -7,7 +7,8 @@ function groupStocks(agg, key) {
   const list = [];
   agg.forEach(a => {
     const s = sectorOf(a.ys, a.symbol);
-    const k = s ? (key === 'industry' ? (s.industry || s.sector) : s.sector) : 'Unclassified';
+    // 7.66: a sector read from the company name is a guess and is labelled as one, never shown as a fact
+    const k = s ? ((key === 'industry' ? (s.industry || s.sector) : s.sector) + (s.guess ? ' (from name)' : '')) : 'Unclassified';
     let x = g[k];if (!x) { x = g[k] = { name: k, value: 0, invested: 0, pnl: 0, day: 0, items: [] }; list.push(x); }
     x.value += a.value;x.invested += a.invested;x.pnl += a.pnl;x.day += a.dayChange || 0;x.items.push(a);
   });

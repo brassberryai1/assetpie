@@ -853,7 +853,7 @@ function dashAllocItems(t, agg) {
   if (dashAlloc === 'sector' || dashAlloc === 'industry') {
     ensureSectors();
     const ind = dashAlloc === 'industry';
-    agg.forEach(a => { const s = sectorOf(a.ys, a.symbol); add(s ? (ind ? (s.industry || s.sector) : s.sector) : 'Unclassified', a.value); });
+    agg.forEach(a => { const s = sectorOf(a.ys, a.symbol); const lab = s ? (ind ? (s.industry || s.sector) : s.sector) : 'Unclassified'; add((s && s.guess) ? lab + ' (from name)' : lab, a.value); }); // 7.66: a guess is labelled
     // 2.6: funds by category (equity / debt / hybrid…), FDs and other assets get their own slices instead of "Unclassified"
     t.rows.forEach(r => {
       if (r.type === 'stock') return;

@@ -1,9 +1,15 @@
 {
-  "version": "7.65",
+  "version": "7.66",
   "notes": [
-    "7.65: Find symbols online can no longer attach a symbol from a near name. It writes only when the listed name is exactly the statement's name, or when the row's ISIN is already known and matches; anything else is shown as a near name match and left unapplied. Also fixed the warning's grammar: 1 holding looks wrong, 2 holdings look wrong."
+    "7.66: 37 holdings that had no sector now get one from NSE Indices' own constituent files (the exchange's industry field), with the industry named as NSE names it; a symbol those files do not list stays Unclassified rather than guessed. A sector read from the company name is now labelled (from name) in the sector view and the dashboard allocation instead of looking like a fact."
   ],
   "history": [
+    {
+      "version": "7.66",
+      "notes": [
+        "7.66: 37 holdings that had no sector now get one from NSE Indices' own constituent files (the exchange's industry field), with the industry named as NSE names it; a symbol those files do not list stays Unclassified rather than guessed. A sector read from the company name is now labelled (from name) in the sector view and the dashboard allocation instead of looking like a fact."
+      ]
+    },
     {
       "version": "7.65",
       "notes": [

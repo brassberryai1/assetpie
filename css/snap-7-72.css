@@ -1,0 +1,13 @@
+/* MarketPulse Pro · 7.72: the snapshot strip under the top bar.
+ * One thin line on every screen: the build, this device's holding count, the session whose close
+ * the figures come from, when prices were last fetched here, and - in amber - that this device's
+ * book is not shared with his other device. Sticky, so it never scrolls away. */
+.snap-strip { position: sticky; top: calc(var(--top-h) + env(safe-area-inset-top, 0px)); z-index: 29; display: flex; align-items: center; gap: 6px; width: 100%; max-width: 100%; padding: 5px 12px; border: 0; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px); font: inherit; font-size: 11.5px; line-height: 1.35; color: var(--muted); text-align: left; cursor: pointer; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.snap-strip::-webkit-scrollbar { display: none; }
+.snap-strip[hidden] { display: none; }
+.snap-strip b { color: var(--text); font-weight: 600; }
+.snap-strip .snap-sep { opacity: .45; }
+.snap-strip .snap-local { color: #b26a00; font-weight: 600; }
+.snap-strip:active { opacity: .7; }
+@supports not (background: color-mix(in srgb, red 50%, blue)) { .snap-strip { background: var(--bg); } }
+@media (prefers-color-scheme: dark) { .snap-strip .snap-local { color: #ffb84d; } }

@@ -2,7 +2,10 @@
  * Browser only for the network parts (window.GDrive); the request builders are pure and tested in node.
  * Talks only to accounts.google.com (GIS script + consent popup), openidconnect.googleapis.com (userinfo),
  * www.googleapis.com (Drive v3) and gmail.googleapis.com (send). Never through the CORS relays of js/net.js.
- * Access tokens live in memory only (about 1 hour); nothing Google-related is cached by sw.js.
+ * 7.73: the access token is kept for its hour (localStorage fp_gtok_v1) and renewed silently with prompt ''.
+ * Before this it lived in memory only, so every reload asked Google for a new one and he was sent through the
+ * sign-in screen again and again. There is no refresh token in this model (Google's token client does not issue
+ * one); a silent renewal needs the Google session, and only a real failure now reaches him, with its reason.
  */
 ((root => {
   'use strict';
@@ -48,6 +51,21 @@
 
   let gisP = null;
   let tok = null;
+  // 7.73: the token survives a reload for its own hour, so opening the app again is not a new sign-in
+  const TOK_KEY = 'fp_gtok_v1';
+  function loadTok() {
+    try {
+      const o = JSON.parse((root.localStorage && root.localStorage.getItem(TOK_KEY)) || 'null');
+      if (o && o.access_token && +o.exp > Date.now() + 60000) { tok = o; return tok; }
+    } catch (e) { }
+    return null;
+  }
+  function saveTok() {
+    try {
+      if (tok && root.localStorage) root.localStorage.setItem(TOK_KEY, JSON.stringify({ access_token: tok.access_token, exp: tok.exp, scope: tok.scope, email: tok.email || '' }));
+    } catch (e) { }
+  }
+  function clearTok() { try { if (root.localStorage) root.localStorage.removeItem(TOK_KEY); } catch (e) { } }
   function loadGis() {
     if (root.google && root.google.accounts && root.google.accounts.oauth2) return Promise.resolve(root.google);
     if (gisP) return gisP;
@@ -74,6 +92,7 @@
             const want = String(opts.scope || SCOPES).split(' ').filter(x => { return /^https:/.test(x); });
             if (!want.every(x => { return granted.indexOf(x) >= 0; })) return rej(new Error(`Please allow access to ${(want.some(x => { return /gmail/.test(x); }) ? 'send email' : 'the app’s Google Drive folder')} (tick the box on Google’s screen)`));
             tok = { access_token: r.access_token, exp: Date.now() + ((+r.expires_in || 3600) - 60) * 1000, scope: granted, email: tok && tok.email };
+            saveTok();  // 7.73: keep it for the hour so the next visit does not ask again
             res(tok);
           },
           error_callback: e => { rej(new Error(e && e.type === 'popup_closed' ? 'Google sign-in window was closed' : (e && e.type === 'popup_failed_to_open' ? 'The browser blocked the Google sign-in window: allow pop-ups for this site' : 'Google sign-in failed'))); }
@@ -82,9 +101,19 @@
       });
     });
   }
+  // 7.73: reuse the stored token; if it has run out, ask Google for a new one with prompt '' - no screen while the
+  // Google session is alive, and no user gesture needed. A failure comes back with its reason so the app can say it.
+  function ensureToken(opts) {
+    opts = opts || {};
+    if (hasToken(opts.scope)) return Promise.resolve(tok);
+    if (!tok) loadTok();
+    if (hasToken(opts.scope)) return Promise.resolve(tok);
+    const hint = opts.hint || (tok && tok.email) || '';
+    return signIn({ scope: opts.scope, hint: hint, prompt: '' }).then(function (t) { saveTok(); return t; });
+  }
   function hasToken(scope) { return !!(tok && tok.exp > Date.now() && (!scope || tok.scope.indexOf(scope) >= 0)); }
   function signOut() {
-    const t = tok; tok = null;
+    const t = tok; tok = null; clearTok();
     if (t && root.google && root.google.accounts && root.google.accounts.oauth2) try { root.google.accounts.oauth2.revoke(t.access_token, () => { }); } catch (e) { }
   }
   function api(url, init) {
@@ -96,7 +125,7 @@
       return r;
     });
   }
-  function userInfo() { return api(USERINFO).then(r => { return r.json(); }).then(u => { if (tok) tok.email = u.email; return u; }); }
+  function userInfo() { return api(USERINFO).then(r => { return r.json(); }).then(u => { if (tok) { tok.email = u.email; saveTok(); } return u; }); }
 
   // ---------- Drive appDataFolder ----------
   function findFile(name) { return api(listUrl(name)).then(r => { return r.json(); }).then(j => { return (j.files || [])[0] || null; }); }
@@ -112,10 +141,11 @@
 
   const GDrive = {
     SCOPES: SCOPES, GMAIL_SEND: GMAIL_SEND, HOSTS: /(^|\.)(accounts\.google\.com|googleapis\.com|gstatic\.com|googleusercontent\.com)$/i,
-    configured: configured, signIn: signIn, signOut: signOut, hasToken: hasToken, accessToken: () => { return tok && tok.exp > Date.now() ? tok.access_token : ''; }, token: () => { return tok ? { email: tok.email, exp: tok.exp, scope: tok.scope } : null; },
+    configured: configured, signIn: signIn, ensureToken: ensureToken, signOut: signOut, hasToken: hasToken, restoreToken: loadTok, accessToken: () => { return tok && tok.exp > Date.now() ? tok.access_token : ''; }, token: () => { return tok ? { email: tok.email, exp: tok.exp, scope: tok.scope } : null; },
     userInfo: userInfo, findFile: findFile, download: download, upload: upload, sendMail: sendMail,
     buildMail: buildMail, multipart: multipart, listUrl: listUrl
   };
+  try { loadTok(); } catch (e) { }   // 7.73: a stored token from the last visit, if it is still good
   if (typeof module !== 'undefined' && module.exports) module.exports = GDrive;
   else root.GDrive = GDrive;
 }))(typeof window !== 'undefined' ? window : globalThis);

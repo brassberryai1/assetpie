@@ -142,6 +142,21 @@ function askFindSymbol(q, list) {
   return null;
 }
 
+// one share's dividends: Yahoo's own dividend events on the daily chart the app already calls (free, no key).
+// It is history, not an announcement: every row is an ex-date that has already been set, with its amount.
+function askDivs(sym) {
+  var ys = (typeof C !== 'undefined' && C.yahooSymbol) ? C.yahooSymbol(sym, 'NSE') : (String(sym).toUpperCase() + '.NS');
+  if (typeof yahoo !== 'function') return Promise.resolve(null);
+  return yahoo('/v8/finance/chart/' + encodeURIComponent(ys) + '?range=2y&interval=1d&events=div').then(function (t) {
+    var j = typeof t === 'string' ? JSON.parse(t) : t;
+    var r = j && j.chart && j.chart.result && j.chart.result[0];
+    var ev = (r && r.events && r.events.dividends) || {};
+    var out = Object.keys(ev).map(function (k) { return { ts: (+k) * 1000, amount: askNum(ev[k].amount) }; }).filter(function (x) { return x.amount > 0; });
+    out.sort(function (a, b) { return b.ts - a.ts; });
+    return out;
+  }).catch(function () { return null; });
+}
+
 // ---------- what it will not answer ----------
 var ASK_OUT = /weather|mausam|cricket|movie|news about|politics|election|recipe|khana|restaurant|flight|hotel|doctor|email|whatsapp|python|code|joke|kahani|story|song|gaana|poem|shayari|translate|anuvad/i;
 function askOutside(q) { return ASK_OUT.test(String(q || '')); }
@@ -171,13 +186,21 @@ function askAnswer(q) {
     var row = function (r, cls) { return '<div class="row between" style="padding:4px 0"><span><b>' + esc(r.symbol) + '</b> <small class="muted">' + esc(askMoney(r.value)) + '</small></span><b class="' + cls + '">' + esc(askPct(r.pct)) + '</b></div>'; };
     return Promise.resolve({ title: 'Aapke portfolio me aaj', html: '<b>Top</b>' + b.up.map(function (r) { return row(r, 'up'); }).join('') + '<div class="hint mt">Bottom</div>' + b.down.map(function (r) { return row(r, 'down'); }).join('') + '<div class="hint mt">Only holdings that have a price today.</div>' });
   }
-  if (/dividend|bonus|split|rights|action|ex-date|ex date/.test(low)) return askActions().then(function (a) {
-    if (!a || !a.rows || !a.rows.length) return { title: 'Dividend / bonus', html: '<p>No corporate-actions record yet. The list comes from a daily pull that has not run.</p>' };
-    return askList().then(function (list) {
-      var want = askFindSymbol(t.replace(/dividend|bonus|split|rights|action|ex-date|ex date|ka|ki|kab|hai|is|mahine|month/gi, ' '), list);
-      var rows = a.rows.filter(function (r) { return !want || String(r[0]).toUpperCase() === String(want.symbol).toUpperCase(); });
-      if (!rows.length) return { title: 'Dividend / bonus', html: '<p>' + esc(want ? want.symbol : 'Is') + ' has no corporate action on record (' + esc(a.from) + ' se ' + esc(a.to) + ' tak).</p>' };
-      return { title: 'Corporate actions · ' + esc(a.src || 'BSE'), html: rows.slice(0, 25).map(function (r) { return '<div class="row between" style="padding:4px 0"><span><b>' + esc(r[0]) + '</b> <small class="muted">' + esc(r[3]) + '</small><br><small>' + esc(r[4]) + '</small></span><b>' + esc(askDay(r[2])) + '</b></div>'; }).join('') + '<div class="hint mt">' + esc(a.n) + ' actions, ' + esc(a.from) + ' se ' + esc(a.to) + ' . File pulled ' + esc(String(a.asOf || '').slice(0, 10)) + '.</div>' };
+  if (/dividend|bonus|split|rights|action|ex-date|ex date/.test(low)) return askList().then(function (list) {
+    var want = askFindSymbol(t.replace(/dividend|bonus|split|rights|action|ex-date|ex date|ka|ki|kab|hai|is|mahine|month|of|the|show|me/gi, ' '), list);
+    if (!want) return { title: 'Dividends', html: '<p>Which share? Ask like “ITC dividend”. A market-wide dividend list needs a daily pull that is not running yet.</p>' };
+    var sym = String(want.symbol || '').toUpperCase();
+    return Promise.all([askDivs(sym), askActions()]).then(function (r) {
+      var divs = r[0], acts = r[1];
+      var act = acts && acts.rows ? acts.rows.filter(function (x) { return String(x[0]).toUpperCase() === sym; }) : [];
+      if (!divs || !divs.length) {
+        return { title: esc(sym) + ' · dividends', html: '<p>No dividend on record for ' + esc(want.name || sym) + ' in the last two years.</p>' + (act.length ? act.map(function (x) { return '<div class="row between" style="padding:4px 0"><span>' + esc(x[3]) + '<br><small>' + esc(x[4]) + '</small></span><b>' + esc(askDay(x[2])) + '</b></div>'; }).join('') : '') };
+      }
+      var yr = Date.now() - 365 * 86400000;
+      var last12 = divs.filter(function (d) { return d.ts >= yr; });
+      var sum12 = last12.reduce(function (a, d) { return a + d.amount; }, 0);
+      var rows = divs.slice(0, 8).map(function (d) { return '<div class="row between" style="padding:4px 0"><span>' + esc(askDay(new Date(d.ts + 5.5 * 3600000).toISOString().slice(0, 10))) + ' ' + esc(String(new Date(d.ts).getUTCFullYear())) + '</span><b>Rs ' + esc(d.amount.toFixed(2)) + '</b></div>'; }).join('');
+      return { title: esc(sym) + ' · dividends', html: (sum12 ? '<div class="row between" style="padding:4px 0"><span>Last 12 months</span><b>Rs ' + esc(sum12.toFixed(2)) + ' per share</b></div>' : '') + rows + (act.length ? '<div class="hint mt">BSE corporate action</div>' + act.map(function (x) { return '<div style="padding:3px 0"><small>' + esc(x[4]) + ' · ' + esc(askDay(x[2])) + '</small></div>'; }).join('') : '') + '<div class="hint mt">Ex-dates and amounts from Yahoo Finance; they are already-announced dates, not today\u2019s news.</div>' };
     });
   });
   // otherwise: a share's name or symbol
@@ -203,7 +226,7 @@ function openAsk() {
     function go() {
       var t = String(q.value || '').trim();
       out.innerHTML = '<p class="hint">Looking…</p>';
-      askAnswer(t).then(function (a) { out.innerHTML = '<b>' + esc(a.title) + '</b>' + a.html; },
+      askAnswer(t).then(function (a) { out.innerHTML = '<div><b>' + esc(a.title) + '</b></div>' + a.html; },
         function (e) { out.innerHTML = '<p>No answer: ' + esc((e && e.message) || 'error') + '</p>'; });
     }
     document.getElementById('askGo').onclick = go;

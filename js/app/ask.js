@@ -237,4 +237,6 @@ function openAsk() {
 document.addEventListener('DOMContentLoaded', function () {
   var b = document.getElementById('askOpen');
   if (b) b.onclick = openAsk;
+  var t = document.getElementById('askTop');   // 7.76: the top bar, right beside search, on every screen
+  if (t) t.onclick = openAsk;
 });

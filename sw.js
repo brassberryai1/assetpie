@@ -41,6 +41,7 @@
  * 7.16: an NSE bhavcopy quote is stamped with the close's own time, so the footer cannot call it "just now".
  * 7.15: css/layout-dial.css gives the dial ring a default on every theme (it showed as a black disc off the theme kits).
  * 7.14: js/nse-7-14.js (official NSE bhavcopy and live quotes) added to the shell; data/nse/*.json stays network-only.
+ * 7.73: js/app/close-7-73.js - from the 15:30 close no screen may call an intraday price today's price.
  * 7.72: js/app/snapshot.js + css/snap-7-72.css - the strip under the top bar that says which build,
  *       which book, which close and when prices were fetched on this device, and whether this device
  *       shares its copy with his other one (it does not unless he is signed in).
@@ -107,13 +108,13 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.72';
+var VERSION = 'b2-web-v7.73';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/soft-full.css', 'css/snap-7-72.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/kits-6-10.css', 'css/kits-6-24.css', 'css/layout-dial.css', 'css/kits-6-37.css', 'css/kits-6-42.css', 'css/fix-6-42.css', 'css/glass-6-42.css', 'css/touch-6-44.css', 'css/kits-6-45.css', 'css/kits-6-47-sculpted.css', 'css/dial-detail-6-48.css', 'css/fix-7-02.css', 'css/fix-7-03.css', 'css/sort-7-12.css', 'css/sheetrows-7-13.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/cover-thumb-p1.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/app/calls.js', 'js/app/splashstill.js',
   'js/boot-pre.js', 'js/boot-cover.js', 'js/config.js', 'js/holidays.js', 'js/mfcodes.js', 'js/isinmap.js', 'js/recordcheck.js', 'js/bsemap.js', 'js/stocklist.js', 'data/stock-list.json', 'js/core.js', 'js/vault.js', 'js/secure.js', 'js/account.js', 'js/gdrive.js', 'js/fstore.js', 'js/pushalerts.js', 'lib/firebase/firebase-app-compat-10.14.1.js', 'lib/firebase/firebase-messaging-compat-10.14.1.js', 'js/sectors.js', 'js/analytics.js', 'js/pdfdocs.js', 'js/net.js', 'js/livedata.js', 'js/charts.js', 'js/fdparse.js', 'js/fdocr.js', 'js/fdgroup.js', 'js/gsearch.js', 'js/stockanalysis.js', 'js/signals.js', 'js/themeopts.js', 'js/herochart.js', 'js/datacheck.js', 'js/foldtree.js', 'js/appname.js', 'js/app.js',
   // 3.13: start-up part of the app (index.html), then the parts js/app/lazy.js loads on first use
-  'js/app/lazy.js', 'js/app/symalias.js', 'js/app/prices.js', 'js/app/upstox.js', 'js/app/shell.js', 'js/app/common.js', 'js/app/sheets.js', 'js/app/holdings.js', 'js/app/home.js', 'js/app/dial.js', 'js/app/folders.js', 'js/app/recordfix.js', 'js/app/lock.js', 'js/app/reminders.js', 'js/app/nav.js', 'js/app/account.js', 'js/app/famsync.js', 'js/app/snapshot.js', 'js/app/mfcodes.js', 'js/sort-7-12.js', 'js/sheetrows-7-13.js', 'js/sheetclick-7-17.js', 'js/app/boot.js', 'js/nse-7-14.js',
+  'js/app/lazy.js', 'js/app/symalias.js', 'js/app/prices.js', 'js/app/upstox.js', 'js/app/shell.js', 'js/app/common.js', 'js/app/sheets.js', 'js/app/holdings.js', 'js/app/home.js', 'js/app/dial.js', 'js/app/folders.js', 'js/app/recordfix.js', 'js/app/lock.js', 'js/app/reminders.js', 'js/app/nav.js', 'js/app/account.js', 'js/app/famsync.js', 'js/app/snapshot.js', 'js/app/close-7-73.js', 'js/app/mfcodes.js', 'js/sort-7-12.js', 'js/sheetrows-7-13.js', 'js/sheetclick-7-17.js', 'js/app/boot.js', 'js/nse-7-14.js',
   'js/app/reports.js', 'js/app/news.js', 'js/app/signals.js', 'js/app/mfstars.js', 'js/app/detail.js', 'js/app/fds.js', 'js/app/fdscan.js', 'js/app/forms.js', 'js/app/debt.js', 'js/app/stocks.js', 'js/app/import.js', 'js/app/themes.js', 'js/app/settings.js', 'js/app/push.js', 'js/app/organise.js', 'js/app/family.js', 'js/app/profiles.js', 'js/app/analysis.js', 'js/app/fundamentals.js', 'js/app/acctui.js', 'js/app/downloads.js',
   'css/fonts/poppins-latin-400.woff2', 'css/fonts/poppins-latin-600.woff2', 'css/fonts/poppins-latin-700.woff2',
   'css/fonts/montserrat-latin-500.woff2', 'css/fonts/montserrat-latin-700.woff2', 'css/fonts/montserrat-latin-800.woff2',

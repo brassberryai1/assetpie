@@ -312,9 +312,18 @@
     if (!q) return false;
     const t = realNum(+q.time) || realNum(+q.ts);
     if (!(t > 0)) return false;
+    const ms = now ? +now : Date.now();
     const k = istDayKey(t);
-    const last = lastSessionKey(now);
+    const last = lastSessionKey(ms);
     if (k < last) return false;
+    // 7.73: after the 15:30 close a quote stamped during the session is not the day's price. Only the session's own
+    // close - a quote stamped at or after 15:30 IST, the bhavcopy among them - counts, so two devices that fetched at
+    // different minutes cannot show two different "today" figures (his 3.65 against 3.58).
+    const i = istNow(ms);
+    if (i.date.toISOString().slice(0, 10) === last && i.minutes >= 930) {
+      const qm = new Date(t + 5.5 * 3600000);
+      if (qm.getUTCHours() * 60 + qm.getUTCMinutes() < 930) return false;
+    }
     if (!q.stale) return true;
     // 2.19.8: a quote the latest refresh could not update still counts once it carries the session's closing price
     // (quoted at or after 15:25 IST on the latest session): after the close that price is final, so today's change is real.

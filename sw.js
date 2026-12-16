@@ -41,6 +41,7 @@
  * 7.16: an NSE bhavcopy quote is stamped with the close's own time, so the footer cannot call it "just now".
  * 7.15: css/layout-dial.css gives the dial ring a default on every theme (it showed as a black disc off the theme kits).
  * 7.14: js/nse-7-14.js (official NSE bhavcopy and live quotes) added to the shell; data/nse/*.json stays network-only.
+ * 7.76: the Ask box gets a button in the top bar, right beside search, so it is one tap from every screen.
  * 7.75: a share's dividends in the Ask box, from Yahoo's own dividend events; the title sits on its own line.
  * 7.74: js/app/ask.js - the ask box (sector, volume, his movers, a share's price and return, dividends).
  * 7.73: js/app/close-7-73.js - from the 15:30 close no screen may call an intraday price today's price.
@@ -110,7 +111,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.75';
+var VERSION = 'b2-web-v7.76';
 var SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/soft-full.css', 'css/snap-7-72.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/kits-6-10.css', 'css/kits-6-24.css', 'css/layout-dial.css', 'css/kits-6-37.css', 'css/kits-6-42.css', 'css/fix-6-42.css', 'css/glass-6-42.css', 'css/touch-6-44.css', 'css/kits-6-45.css', 'css/kits-6-47-sculpted.css', 'css/dial-detail-6-48.css', 'css/fix-7-02.css', 'css/fix-7-03.css', 'css/sort-7-12.css', 'css/sheetrows-7-13.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/cover-thumb-p1.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/app/calls.js', 'js/app/splashstill.js',

@@ -1,6 +1,7 @@
 {
-  "version": "7.75",
+  "version": "7.76",
   "notes": [
+    "7.76: the Ask box is now a button in the top bar right beside search, on every screen, so it is one tap away instead of hidden in the menu. The menu entry stays. Nothing else changes.",
     "7.75: the Ask box answers a share's dividends - 'ITC dividend' gives the last two years of ex-dates and amounts per share and the total for the last twelve months, from Yahoo's own dividend events on the daily chart the app already calls, so no key and no new source. It is history: already-announced ex-dates, not today's news. The answer title also sits on its own line now instead of running into the first row.",
     "7.74: a Poochho box in the menu answers share-market questions from the app's own data - today's sector moves (whole market, grouped by the app's own sector map), the most traded shares by value, the biggest gainer and loser among his holdings, and any listed share's price, one-day move, 52-week range and return over a window. A share is found by symbol or name across all 6,054 NSE/BSE listings from data/stock-list.json, new listings included. Dividends, bonus and splits read data/nse/actions.json when the daily pull has produced it. A question outside the share market gets one short line saying so; a fact the app does not have says it has nothing on record.",
     "7.73: after the 15:30 close no screen may call an intraday price today's price. A quote stamped during the session loses its stamp at the close, so it can no longer enter today's change, and the app pulls the bhavcopy close for the session that has just ended; the number stays only as a last known value, labelled as an earlier one. His phone showed 3.65% and his PC 3.58% for the same book because each priced it at the minute it last fetched; from now on both end on the same close. Before 15:30 intraday prices are unchanged. Also: the Google token is kept for its hour and renewed silently, so opening the app again is not a new sign-in.",
@@ -9,6 +10,12 @@
     "Each new theme has its own moving opening cover (Settings > Look & feel > Opening cover): Planner, Vision, Earth and Fire Glass. They loop smoothly and fade dark at the bottom so the app name stays readable."
   ],
   "history": [
+    {
+      "version": "7.76",
+      "notes": [
+        "7.76: the Ask box is now a button in the top bar right beside search, on every screen, so it is one tap away instead of hidden in the menu. The menu entry stays. Nothing else changes."
+      ]
+    },
     {
       "version": "7.75",
       "notes": [

@@ -1,10 +1,17 @@
 {
-  "version": "7.71",
+  "version": "7.72",
   "notes": [
+    "7.72: a strip under the top bar now says what the screen is showing - the build, how many holdings this device's book has, which session's close the figures come from, when prices were last fetched here, and, in amber, that this device is not signed in and keeps its own copy. His phone and his PC showed different figures because each browser keeps its own book (fp_state_v1) and its own price cache (fp_cache_v1), and nothing on the screen said so. Tapping the strip explains each part and which one to compare when two devices disagree.",
     "7.71: four new themes in Theme Plus, from his designs 10 to 13. Planner (light): a white sheet on a navy-to-teal page, a navy panel with your net worth and each asset class, an orange \"Today's best\" card with your best stock today, a notes column (invested, total P&L, holdings, today), a teal Top movers card, a navy Holdings button and an orange \"+ Add investment\" button. Vision (light): cream soft 3D, a top bar, a big white net worth card with Report and Add, orange Equity and Mutual funds cards, a green NIFTY 50 card, an FD, Gold and Bonds card, and a podium with your top three gainers today. Earth (dark): forest green and brown with serif numbers, a wealth card with a \"View growth\" button, round emblems showing each class's share, and leaf tiles for your biggest stocks with today's %. Fire Glass (dark): a moving flame background, a glass menu card (\"Hey\" and your name, net worth, Holdings, Stocks, Funds, Analysis, Reports and Add), a top gainer card, how many of your stocks are up and down, and a floating glass bar at the bottom. Every figure is your real data; a stock without today's price is left out.",
     "Each new theme has its own moving opening cover (Settings > Look & feel > Opening cover): Planner, Vision, Earth and Fire Glass. They loop smoothly and fade dark at the bottom so the app name stays readable."
   ],
   "history": [
+    {
+      "version": "7.72",
+      "notes": [
+        "7.72: a strip under the top bar now says what the screen is showing - the build, how many holdings this device's book has, which session's close the figures come from, when prices were last fetched here, and, in amber, that this device is not signed in and keeps its own copy. His phone and his PC showed different figures because each browser keeps its own book (fp_state_v1) and its own price cache (fp_cache_v1), and nothing on the screen said so. Tapping the strip explains each part and which one to compare when two devices disagree."
+      ]
+    },
     {
       "version": "7.71",
       "date": "2026-12-16",

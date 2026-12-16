@@ -56,7 +56,7 @@ function famSync(o) {
   o = o || {};
   if (!famOn() || famBusy) return Promise.resolve();
   if (o.auto && (document.hidden || typeof renderMayRun === 'function' && !renderMayRun())) { clearTimeout(famT); famT = setTimeout(() => { famSync(o); }, 4000); return Promise.resolve(); }
-  const tok = GDrive.hasToken() ? Promise.resolve() : (o.auto ? Promise.reject(Object.assign(new Error('wait'), { code: 'auth' })) : GDrive.signIn({}));
+  const tok = GDrive.hasToken() ? Promise.resolve() : (o.auto ? Promise.reject(Object.assign(new Error('wait'), { code: 'auth' })) : (GDrive.ensureToken ? GDrive.ensureToken({}) : GDrive.signIn({})));
   famBusy = true;
   return tok.then(() => { const t = GDrive.token(); return t && t.email ? t : GDrive.userInfo(); })
     .then(() => FStore.getDoc('access/' + encodeURIComponent(famCfg().fam)).then(f => {

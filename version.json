@@ -1,9 +1,18 @@
 {
-  "version": "7.70",
+  "version": "7.71",
   "notes": [
-    "7.70: the day's official bhavcopy now reaches the app on the day it lands. The stored NSE copy used to be kept for the whole day it was fetched, so a file published after he opened the app was never read; and the official close now replaces a same-day quote stamped later (his MVGJL row: 153.30 at 16:00 against the official close 154.87)."
+    "7.71: four new themes in Theme Plus, from his designs 10 to 13. Planner (light): a white sheet on a navy-to-teal page, a navy panel with your net worth and each asset class, an orange \"Today's best\" card with your best stock today, a notes column (invested, total P&L, holdings, today), a teal Top movers card, a navy Holdings button and an orange \"+ Add investment\" button. Vision (light): cream soft 3D, a top bar, a big white net worth card with Report and Add, orange Equity and Mutual funds cards, a green NIFTY 50 card, an FD, Gold and Bonds card, and a podium with your top three gainers today. Earth (dark): forest green and brown with serif numbers, a wealth card with a \"View growth\" button, round emblems showing each class's share, and leaf tiles for your biggest stocks with today's %. Fire Glass (dark): a moving flame background, a glass menu card (\"Hey\" and your name, net worth, Holdings, Stocks, Funds, Analysis, Reports and Add), a top gainer card, how many of your stocks are up and down, and a floating glass bar at the bottom. Every figure is your real data; a stock without today's price is left out.",
+    "Each new theme has its own moving opening cover (Settings > Look & feel > Opening cover): Planner, Vision, Earth and Fire Glass. They loop smoothly and fade dark at the bottom so the app name stays readable."
   ],
   "history": [
+    {
+      "version": "7.71",
+      "date": "2026-12-16",
+      "notes": [
+        "7.71: four new themes in Theme Plus, from his designs 10 to 13. Planner (light): a white sheet on a navy-to-teal page, a navy panel with your net worth and each asset class, an orange \"Today's best\" card with your best stock today, a notes column (invested, total P&L, holdings, today), a teal Top movers card, a navy Holdings button and an orange \"+ Add investment\" button. Vision (light): cream soft 3D, a top bar, a big white net worth card with Report and Add, orange Equity and Mutual funds cards, a green NIFTY 50 card, an FD, Gold and Bonds card, and a podium with your top three gainers today. Earth (dark): forest green and brown with serif numbers, a wealth card with a \"View growth\" button, round emblems showing each class's share, and leaf tiles for your biggest stocks with today's %. Fire Glass (dark): a moving flame background, a glass menu card (\"Hey\" and your name, net worth, Holdings, Stocks, Funds, Analysis, Reports and Add), a top gainer card, how many of your stocks are up and down, and a floating glass bar at the bottom. Every figure is your real data; a stock without today's price is left out.",
+        "Each new theme has its own moving opening cover (Settings > Look & feel > Opening cover): Planner, Vision, Earth and Fire Glass. They loop smoothly and fade dark at the bottom so the app name stays readable."
+      ]
+    },
     {
       "version": "7.70",
       "notes": [

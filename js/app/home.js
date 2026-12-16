@@ -209,9 +209,108 @@ function glassHeroHtml(t, th) {
     `<div class="gb-side"><div class="gb-chip"><small>Total P&amp;L</small><b class="${pc(t.pnl)}" data-amt>${pnl}</b></div><div class="gb-chip"><small>${esc(dw)}</small><b class="${pc(t.dayChange)}" data-amt>${day}</b></div></div></div>` +
     `<div class="gb-lgd">${lg}</div></div>`;
 }
+// 7.71: Planner, Vision, Earth and Fire Glass - four looks from his designs 10-13 (and his five reference photos). Each
+// draws its own top of Home (css/kits-6-47-sculpted.css, the 7.71 block). Every figure is real: the same summary the net
+// worth card uses, the Equity / MF / FD / Gold / Bonds split, today's stock moves from the heatmap rows
+// (heatItemsFor(rows, 'day', 'stocks')) and the NIFTY 50 quote. A stock without today's price is left out, never guessed.
+// No half gauge anywhere: Earth's class emblems are full rings.
+var DESIGN_THEMES = ['planner10', 'vision11', 'earth12', 'fireglass13'];
+function designTheme() { const th = String((S.settings && S.settings.theme) || ''); return DESIGN_THEMES.indexOf(th) >= 0 ? th : ''; }
+// today's stock moves, only stocks with a real day % (aggregated over the family's rows)
+function designMoves(t) {
+  let it = []; try { it = heatItemsFor(t.rows || [], 'day', 'stocks', 400); } catch (e) { }
+  return it.filter(x => isFinite(x.pct));
+}
+function designName() {
+  let n = isScoped() ? scopeName() : (((S.persons || [])[0] || {}).name || '');
+  n = String(n || '').trim().split(/\s+/)[0] || '';
+  return n && !/^(primary|me|self)$/i.test(n) ? n : 'there';
+}
+function designPctTxt(p) { return isFinite(p) ? C.fmtPct(p) : '—'; }
+function designNiftyHtml() {
+  const n = dialNifty();
+  return `<small>NIFTY 50 · <span class="dz-nd">${esc(dialSessionLabelShort() || dayWord())}</span></small><b class="dz-np">${n.has ? esc(n.f.price) : '--'}</b><small class="dz-nc">${n.has ? esc(n.f.chg || n.f.short || '') : 'Waiting for index data'}</small>`;
+}
+// keep the Vision NIFTY card fresh when hero data arrives (called from dialPaint)
+function designPaint() {
+  const c = document.querySelector('.dz-nifty'); if (!c) return;
+  const n = dialNifty(); if (!n.has) return;
+  const p = c.querySelector('.dz-np'), g = c.querySelector('.dz-nc'), d = c.querySelector('.dz-nd');
+  if (p) p.textContent = n.f.price; if (g) g.textContent = n.f.chg || n.f.short || '';
+  if (d) d.textContent = dialSessionLabelShort() || dayWord();
+  c.classList.toggle('dn', n.dir === 'dn');
+}
+var DESIGN_ICON = Object.assign({}, GLASS_ICON, {
+  user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20.5c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5z" fill="currentColor"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C9 4 4 9.5 4 16c0 1.4.3 2.7.8 4 1-4.8 4.6-8.6 9.2-10.2-3.6 2.2-6.2 5.6-7.2 9.7C15.5 20.5 20 14 20 4z" fill="currentColor"/></svg>'
+});
+function designHeroHtml(t, th) {
+  const up = (t.dayChange || 0) >= 0, dir = up ? 'up' : 'down';
+  const nw = C.fmtINR(t.value, 0), dw = dayWord(), cl = glassClasses(t);
+  const day = sgn(t.dayChange, C.fmtShort), dayPct = C.fmtPct(t.dayChangePct);
+  const pnl = sgn(t.pnl, C.fmtShort), pnlPct = C.fmtPct(t.pnlPct), inv = C.fmtShort(t.invested);
+  const pc = v => (v || 0) >= 0 ? 'g' : 'r';
+  const mv = designMoves(t);
+  const best = mv.slice().sort((a, b) => b.pct - a.pct)[0];
+  const held = cl.filter(c => c.v > 0), shown = held.length ? held : cl;
+  const nHold = (t.rows || []).length;
+  const ltp = x => isFinite(x.ltp) ? C.fmtINR(x.ltp, 2) : '';
+  if (th === 'planner10') {
+    const list = shown.map(c => `<li><span>${esc(c.label === 'MF' ? 'Mutual funds' : c.label === 'FD' ? 'Fixed deposits' : c.label)}</span><em>${c.pct.toFixed(0)}%</em><b data-amt>${C.fmtShort(c.v)}</b></li>`).join('');
+    const movers = mv.slice().sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 4)
+      .map(x => `<li><span>${esc(x.label)}</span><b class="${pc(x.pct)}">${C.fmtPct(x.pct)}</b></li>`).join('');
+    const bestH = best ? `<small>Today's best</small><b>${esc(best.label)}</b><small>${best.pct >= 0 ? '\u25B2' : '\u25BC'} ${C.fmtPct(best.pct)}${ltp(best) ? ' · ' + ltp(best) : ''}</small>`
+      : `<small>Today's best</small><b>—</b><small>No stock price for ${esc(dw.toLowerCase())} yet</small>`;
+    return `<div class="pl-top span2 ${dir}"><div class="pl-sheet">` +
+      `<div class="pl-nav"><i class="pl-clip" aria-hidden="true"></i><small>Net worth</small><b data-amt>${nw}</b><small class="nwv" data-amt>${esc(dw)} ${day} (${dayPct})</small><ol>${list}</ol></div>` +
+      `<button type="button" class="pl-best" data-qt="stocks">${bestH}</button>` +
+      `<div class="pl-two"><div class="pl-notes"><h5>Notes</h5><p><span>Invested</span><b data-amt>${inv}</b></p><p><span>Total P&amp;L</span><b class="${pc(t.pnl)}" data-amt>${pnl} (${pnlPct})</b></p><p><span>Holdings</span><b>${nHold}</b></p><p><span>${esc(dw)}</span><b class="${pc(t.dayChange)}" data-amt>${day}</b></p></div>` +
+      `<button type="button" class="pl-movers" data-qt="analysis"><b>Top movers</b>${movers ? `<ul>${movers}</ul>` : '<small>No stock prices yet</small>'}</button></div>` +
+      `<button type="button" class="pl-pill" data-qt="holdings">Holdings</button><button type="button" class="pl-pill o" data-act="add">+ Add investment</button>` +
+      `</div></div>`;
+  }
+  if (th === 'vision11') {
+    const eq = cl[0], mf = cl[1], safe = cl[2].v + cl[3].v + cl[4].v, safePct = cl[2].pct + cl[3].pct + cl[4].pct;
+    const pod = mv.filter(x => x.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 3);
+    const order = [1, 0, 2].filter(i => pod[i]);
+    const podH = pod.length ? `<div class="vi-pod" aria-label="Top gainers ${esc(dw.toLowerCase())}">${order.map(i => `<div class="vi-st s${i + 1}"><small>${esc(pod[i].label)}</small><b>${C.fmtPct(pod[i].pct)}</b><i>${i + 1}</i></div>`).join('')}</div>` : '';
+    return `<div class="vi-top span2 ${dir}">` +
+      `<div class="vi-bar"><b>MarketPulse Pro</b><small>${esc(new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${C.isMarketOpen() ? 'Market open' : 'Market closed'}</small><button type="button" class="vi-chip" data-qt="stocks">Stocks</button></div>` +
+      `<div class="vi-grid">` +
+      `<div class="vi-c vi-big"><small>Net worth</small><b data-amt>${nw}</b><small class="nwv" data-amt>${day} (${dayPct})</small><small class="vi-sub" data-amt>Invested ${inv} · P&amp;L <span class="${pc(t.pnl)}">${pnl}</span></small><span class="vi-btns"><button type="button" class="vi-btn w" data-act="reports">Report</button><button type="button" class="vi-btn" data-act="add">Add</button></span></div>` +
+      `<button type="button" class="vi-c vi-org" data-qt="stocks"><small>Equity</small><b data-amt>${C.fmtShort(eq.v)}</b><small>${eq.pct.toFixed(0)}% · ${eq.v > 0 ? designPctTxt(eq.dayPct) : '—'}</small></button>` +
+      `<button type="button" class="vi-c vi-org l" data-qt="mfs"><small>Mutual funds</small><b data-amt>${C.fmtShort(mf.v)}</b><small>${mf.pct.toFixed(0)}% · ${mf.v > 0 ? designPctTxt(mf.dayPct) : '—'}</small></button>` +
+      `<div class="vi-c vi-grn dz-nifty">${designNiftyHtml()}</div>` +
+      `<div class="vi-c vi-safe"><small>FD · Gold · Bonds</small><b data-amt>${C.fmtShort(safe)}</b><small>${safePct.toFixed(0)}% of net worth</small><button type="button" class="vi-btn" data-qt="analysis">View</button></div>` +
+      `</div>${podH}<div class="vi-base" aria-hidden="true"></div></div>`;
+  }
+  if (th === 'earth12') {
+    const R = 2 * Math.PI * 25;
+    const em = shown.map((c, i) => `<div class="ea-em${i % 2 ? ' b' : ''}"><span class="ea-ring"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="25" class="t"/><circle cx="30" cy="30" r="25" class="f" stroke-dasharray="${(R * c.pct / 100).toFixed(1)} ${R.toFixed(1)}" transform="rotate(-90 30 30)"/></svg><i class="gl-ico">${DESIGN_ICON[c.k]}</i></span><small>${esc(c.label)}</small><b>${c.pct.toFixed(0)}%</b></div>`).join('');
+    const tops = mv.slice().sort((a, b) => b.value - a.value).slice(0, 6);
+    const tiles = tops.map((x, i) => `<button type="button" class="ea-leaf l${i % 3 + 1}" data-qt="stocks" style="animation-delay:${i * 60}ms"><i class="gl-ico">${DESIGN_ICON.leaf}</i><b>${esc(x.label)}</b><em class="${pc(x.pct)}">${C.fmtPct(x.pct)}</em><small data-amt>${C.fmtShort(x.value)}</small></button>`).join('');
+    return `<div class="ea-top span2 ${dir}">` +
+      `<div class="ea-hero"><small>YOUR WEALTH</small><b data-amt>${nw}</b><small class="nwv" data-amt>${up ? '\u25B2' : '\u25BC'} ${day} · ${dayPct} <span>${esc(dw.toLowerCase())}</span></small><small class="ea-sub" data-amt>Invested ${inv} · P&amp;L ${pnl} (${pnlPct})</small><button type="button" class="ea-pill" data-qt="analysis">View growth</button></div>` +
+      `<div class="ea-ems">${em}</div>` +
+      (tiles ? `<div class="ea-hd"><b>Top holdings</b><small>${esc(dw)}</small></div><div class="ea-leaves">${tiles}</div>` : '') +
+      `<div class="ea-keys"><button type="button" class="ea-key" data-qt="holdings">Holdings</button><button type="button" class="ea-key" data-act="reports">Reports</button><button type="button" class="ea-key a" data-act="add">+ Add</button></div></div>`;
+  }
+  // fireglass13
+  const gain = mv.filter(x => x.pct > 0).length, lose = mv.filter(x => x.pct < 0).length;
+  const row = (icon, label, val, attr) => `<button type="button" class="fg-row" ${attr}><i class="gl-ico">${DESIGN_ICON[icon]}</i><span>${esc(label)}</span><small data-amt>${val}</small><i class="gl-ico fg-ch">${DESIGN_ICON.chev}</i></button>`;
+  const bestH = best ? `<small>Top gainer · ${esc(dw.toLowerCase())}</small><b>${esc(best.label)}</b><small>${ltp(best) ? ltp(best) + ' · ' : ''}${C.fmtPct(best.pct)}</small>`
+    : `<small>Top gainer</small><b>—</b><small>No stock price for ${esc(dw.toLowerCase())} yet</small>`;
+  return `<div class="fg-top span2 ${dir}">` +
+    `<div class="fg-gl fg-menu"><div class="fg-hd"><span class="fg-lo" aria-hidden="true">MP</span><span class="fg-hey">Hey ${esc(designName())}!</span></div><b class="fg-nw" data-amt>${nw}</b><small class="nwv" data-amt>${day} (${dayPct}) ${esc(dw.toLowerCase())}</small>` +
+    `<div class="fg-mn">${row('hold', 'Holdings', `${nHold} · ${inv}`, 'data-qt="holdings"')}${row('eq', 'Stocks', C.fmtShort(cl[0].v), 'data-qt="stocks"')}${row('mf', 'Funds', C.fmtShort(cl[1].v), 'data-qt="mfs"')}${row('pie', 'Analysis', `P&amp;L ${pnl}`, 'data-qt="analysis"')}${row('doc', 'Reports', '', 'data-act="reports"')}${row('add', 'Add', 'investment', 'data-act="add"')}</div></div>` +
+    `<div class="fg-gl fg-side"><button type="button" class="fg-best" data-qt="stocks">${bestH}</button>` +
+    `<div class="fg-chs"><div class="g"><b>${gain}</b><small>Gainers</small></div><div class="r"><b>${lose}</b><small>Losers</small></div><div><b>${mv.length}</b><small>Priced</small></div></div></div></div>`;
+}
 function dialHeroHtml(t) {
   const soft = softTheme(); if (soft) return softHeroHtml(t, soft);
   const glass = glassTheme(); if (glass) return glassHeroHtml(t, glass);
+  const design = designTheme(); if (design) return designHeroHtml(t, design);
   if (pulseTheme()) return pulseHeroHtml(t);
   const up = (t.dayChange || 0) >= 0;
   // 6.55: the Mixed hardware themes drop the corner button and make the face itself the door
@@ -225,6 +324,7 @@ function dialHeroHtml(t) {
 }
 // keep the dial's Nifty and chart fresh when hero data arrives (called from heroPaint)
 function dialPaint() {
+  try { designPaint(); } catch (e) { }
   const d = document.querySelector('.dial-hero'); if (!d) return;
   const n = dialNifty();
   const c = d.querySelector('.dd-chart'); if (c && n.chart && c.innerHTML !== n.chart) c.innerHTML = n.chart;

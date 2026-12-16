@@ -1,5 +1,5 @@
 /* MarketPulse Pro · 4.29: opening-cover picker (Settings > Look & feel > Opening cover). On demand (group 'cover').
- * The choice is kept on this device only: localStorage fp_cover = p1 | s1 | c1 | l1 | ast1 | g6..g9 | orig | r1 | v1 | v2 | m1..m3 | custom. A photo you pick yourself is
+ * The choice is kept on this device only: localStorage fp_cover = p1 | s1 | c1 | l1 | ast1 | g6..g13 | orig | r1 | v1 | v2 | m1..m3 | custom. A photo you pick yourself is
  * resized here (768x1376 portrait + 2400x1080 wide) and stored as fp_cover_p / fp_cover_w. index.html reads them
  * before the opening screen draws. Only the chosen cover's files are ever downloaded; thumbnails are ~4 KB each. */
 'use strict';
@@ -17,6 +17,11 @@ const COVERS = [
   { id: 'g7', name: 'Glass Capsule', sub: 'Glass capsules sliding on charcoal (video)', base: 'img/cover-royal-g7', wide: 'img/cover-royal-g7-wide' },
   { id: 'g8', name: 'Glass Clay', sub: 'Frosted steel-blue tiles, rising bars (video)', base: 'img/cover-royal-g8', wide: 'img/cover-royal-g8-wide' },
   { id: 'g9', name: 'Glass Board', sub: 'Navy neon glass, turning mix ring (video)', base: 'img/cover-royal-g9', wide: 'img/cover-royal-g9-wide' },
+  // 7.71: one moving cover per new theme (designs 10-13)
+  { id: 'g10', name: 'Planner', sub: 'White planner sheet on navy-teal, orange best card (video)', base: 'img/cover-royal-g10', wide: 'img/cover-royal-g10-wide' },
+  { id: 'g11', name: 'Vision', sub: 'Cream soft 3D cards and podium (video)', base: 'img/cover-royal-g11', wide: 'img/cover-royal-g11-wide' },
+  { id: 'g12', name: 'Earth', sub: 'Forest green and brown, leaf tiles (video)', base: 'img/cover-royal-g12', wide: 'img/cover-royal-g12-wide' },
+  { id: 'g13', name: 'Fire Glass', sub: 'Glass panels over moving flames (video)', base: 'img/cover-royal-g13', wide: 'img/cover-royal-g13-wide' },
   { id: 'orig', name: 'Glass sheet', sub: 'Glass bars on a circuit sheet', base: 'img/cover-glass', wide: 'img/cover-glass' },
   { id: 'r1', name: 'Royal original', sub: 'Gold bull and silver bear, face to face', base: 'img/cover-royal-r1', wide: 'img/cover-royal-r1-wide' },
   { id: 'v1', name: 'Gold bull', sub: 'Full bull, charging', base: 'img/cover-royal-v1', wide: 'img/cover-royal-v1-wide' },

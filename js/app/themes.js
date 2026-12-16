@@ -70,7 +70,12 @@ var THEME_KITS = [['auto', 'Default', 'Classic look, light or dark with your pho
   ['glasslayer', 'Glass Layered', 'Teal night glass, nested glass sheets for your mix, letter-spaced type, dot dock'],
   ['glasscapsule', 'Glass Capsule', 'Charcoal glass, split ivory and black capsule, big capsule buttons, round icon bar'],
   ['glassclay', 'Glass Clay', 'Steel-blue frosted clay, avatar row, tinted glass tiles per class, mix ring, text bar'],
-  ['glassboard', 'Glass Board', 'Navy neon glass, balance slab with Nifty line, full mix ring, outline pill tabs']];
+  ['glassboard', 'Glass Board', 'Navy neon glass, balance slab with Nifty line, full mix ring, outline pill tabs'],
+  // 7.71: his designs 10-13, each its own home top, font, buttons and bottom bar
+  ['planner10', 'Planner', 'White sheet on navy-teal, navy net worth panel, orange best-stock card, notes column, pill buttons'],
+  ['vision11', 'Vision', 'Cream soft 3D, big white net worth card, orange Equity and MF cards, green Nifty card, podium'],
+  ['earth12', 'Earth', 'Forest green and brown, serif numbers, round class emblems, leaf tiles for top holdings'],
+  ['fireglass13', 'Fire Glass', 'Glass menu card over a flame background, top gainer card, gainers and losers, floating glass dock']];
 function themesPickerHtml() {
   const cur = S.settings.theme || 'auto';
   const grid = list => {
@@ -87,7 +92,7 @@ function themesPickerHtml() {
   // 6.60: the ten hardware tiles fold into two Theme Plus entries; each one opens the five colours from his source
   // 6.64: the seven sculpted 3D dials fold into a third entry the same way, with a chooser of seven
   const rest = nw.filter(k => { return !/^hw/.test(k[0]) && !isScTheme(k[0]) && !isPuTheme(k[0]) && !isTrioTheme(k[0]); });
-  return blockHtml('themplus', '✦ Theme Plus', hwPlusGroupHtml(cur), 'Two hardware layouts, the seven sculpted 3D dials, Pulse 3D in four colours, the soft 3D Soft Blue, Soft Capsule and Soft Slate, and the 3D glass Glass Layered, Glass Capsule, Glass Clay and Glass Board. Tap one to choose.') +
+  return blockHtml('themplus', '✦ Theme Plus', hwPlusGroupHtml(cur), 'Two hardware layouts, the seven sculpted 3D dials, Pulse 3D in four colours, the soft 3D Soft Blue, Soft Capsule and Soft Slate, the 3D glass Glass Layered, Glass Capsule, Glass Clay and Glass Board, and Planner, Vision, Earth and Fire Glass. Tap one to choose.') +
     (rest.length ? blockHtml('newthemes', '✨ New themes', grid(rest), rest.length + ' themes from the last rounds') : '') +
     blockHtml('oldthemes', 'Older themes', grid(old), old.length + ' themes, Default first');
 }
@@ -171,7 +176,9 @@ function openPuPaletteSheet(root) {
 // 7.47: Royal Navy, Aurora Orb and Liquid Gold removed; the soft-3D trio uses the same one-tap tiles
 var TRIO_TILES = [['softblue', 'Soft Blue', 'White soft 3D, blue dial', '#1F3BB3'], ['softcapsule', 'Soft Capsule', 'Grey soft 3D, liquid capsules', '#F5A623'], ['softslate', 'Soft Slate', 'Grey soft 3D, slate capsules', '#51698F'],
   // 7.50: the four 3D glass looks join the same one-tap tiles
-  ['glasslayer', 'Glass Layered', 'Teal glass, nested sheets', '#169C8B'], ['glasscapsule', 'Glass Capsule', 'Charcoal glass capsules', '#E9DFCC'], ['glassclay', 'Glass Clay', 'Steel-blue frosted tiles', '#9FD3D0'], ['glassboard', 'Glass Board', 'Navy neon glass, mix ring', '#18E0FF']];
+  ['glasslayer', 'Glass Layered', 'Teal glass, nested sheets', '#169C8B'], ['glasscapsule', 'Glass Capsule', 'Charcoal glass capsules', '#E9DFCC'], ['glassclay', 'Glass Clay', 'Steel-blue frosted tiles', '#9FD3D0'], ['glassboard', 'Glass Board', 'Navy neon glass, mix ring', '#18E0FF'],
+  // 7.71: designs 10-13 join the same one-tap tiles
+  ['planner10', 'Planner', 'White sheet, navy and orange', '#F26B1D'], ['vision11', 'Vision', 'Cream soft 3D, podium', '#F2994A'], ['earth12', 'Earth', 'Green and brown, leaf tiles', '#C9A36A'], ['fireglass13', 'Fire Glass', 'Glass menu over flames', '#FF7A1A']];
 function isTrioTheme(id) { return TRIO_TILES.some(p => { return p[0] === id; }); }
 function trioPlusHtml(cur) {
   return TRIO_TILES.map(p => {

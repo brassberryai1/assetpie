@@ -94,7 +94,7 @@ function syncNow(o) {
   if (!ACC || !DEK) return Promise.resolve();
   if (!googleReady()) { setSyncMsg('Google sign-in not set up'); return Promise.resolve(); }
   if (syncBusy) return Promise.resolve();
-  const getTok = GDrive.hasToken() ? Promise.resolve() : (o.auto ? Promise.reject(Object.assign(new Error('wait'), { code: 'auth' })) : GDrive.signIn({ hint: ACC.email }));
+  const getTok = GDrive.hasToken() ? Promise.resolve() : (o.auto ? Promise.reject(Object.assign(new Error('wait'), { code: 'auth' })) : (GDrive.ensureToken ? GDrive.ensureToken({ hint: ACC.email }) : GDrive.signIn({ hint: ACC.email })));
   syncBusy = true; setSyncMsg('syncing…');
   return getTok.then(() => { const tk = GDrive.token(); return tk && tk.email ? tk : GDrive.userInfo(); }).then(u => {
     if (!Account.sameGoogleEmail(u.email, ACC.email)) { GDrive.signOut(); throw new Error(`Google account ${u.email} is not ${ACC.email} (this account’s Gmail)`); }
@@ -240,7 +240,7 @@ function afterLogin() { renderSideUser();
   setSyncMsg('');
   if (!googleReady()) return;
   if (GDrive.hasToken()) { syncNow({ open: true }); return; }
-  GDrive.signIn({ hint: ACC.email }).then(() => { syncNow({ open: true }); }, e => { setSyncMsg('not synced · tap Sync now'); toast(`Drive sync paused: ${e.message}`); });
+  (GDrive.ensureToken ? GDrive.ensureToken({ hint: ACC.email }) : GDrive.signIn({ hint: ACC.email })).then(() => { syncNow({ open: true }); }, e => { setSyncMsg('not synced · tap Sync now'); toast(`Drive sync paused: ${e.message}`); });
 }
 function signOutAcct() {
   clearTimeout(syncT);

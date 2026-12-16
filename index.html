@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="css/sort-7-12.css">
   <link rel="stylesheet" href="css/sheetrows-7-13.css">
   <link rel="stylesheet" href="css/soft-full.css">
+  <link rel="stylesheet" href="css/snap-7-72.css">
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -93,6 +94,8 @@
       </div>
     </div>
   </header>
+  <!-- 7.72: which build, which book, which close, when fetched, and whether this device shares its copy -->
+  <button type="button" class="snap-strip" id="snapStrip" aria-label="What data this screen is showing" hidden></button>
   <div class="scrim" id="scrim"></div>
   <aside class="drawer" id="drawer" aria-label="Main menu">
     <div class="side-brand"><img src="icons/icon-192.png" alt=""><div><b>MarketPulse Pro</b><small class="sb-sub">Portfolio tracker</small><small>🔒 Encrypted on this device</small></div><button class="icon-btn drawer-close" id="drawerClose" type="button" aria-label="Close menu">✕</button><button class="side-toggle" id="sideToggle" type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm4 5h12v2H8zm-4 5h16v2H4z"/></svg></button></div>
@@ -214,6 +217,7 @@
 <script src="js/app/movers.js"></script>
 <script src="js/app/account.js"></script>
 <script src="js/app/famsync.js"></script>
+<script src="js/app/snapshot.js"></script>
 <script src="js/app/mfcodes.js"></script>
 <script src="js/app/splashstill.js"></script>
 <script src="js/sort-7-12.js"></script>

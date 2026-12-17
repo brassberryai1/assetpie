@@ -137,17 +137,20 @@
       });
     }).catch(() => { TOK = null; throw new Error(wrongMsg()); });   // never touches the stored ciphertext
   }
-  // the same tab, reloaded: the key from IndexedDB decrypts without asking again
+  // 7.81: the app's own lock is the only boundary. The key derived from his passcode is kept on the device, so a cold
+  // start opens the saved token by itself and he is not asked for a passcode on a normal day. The passcode is asked
+  // only when there is no key on the device (first run, cleared data, a new phone) or when the app lock is not set -
+  // in that case the token must not sit open, so it stays shut until he unlocks it himself.
+  function deviceLockOn() {
+    try { return !!(window.S && S.settings && S.settings.pin && S.settings.pin.hash); } catch (e) { return false; }
+  }
   function resume() {
     const b = blob();
     if (!b) { TOK = null; return Promise.resolve(false); }
-    const S = ss();
-    const sameSession = !!(S && S.getItem(SESS_KEY) === '1');
-    if (!sameSession && !keyPersist()) { keyDrop(); return Promise.resolve(false); }   // a new app open asks for the passcode
-    if (!sameSession && keyPersist()) return Promise.resolve(false);                  // the biometric door asks first
+    if (!deviceLockOn()) { TOK = null; return Promise.resolve(false); }   // no PIN / face on this device: ask as before
     return keyLoad().then(k => {
-      if (!k) return false;
-      return decryptWith(k, b).then(() => true, () => false);
+      if (!k) return false;                                              // no key on this device: ask for the passcode
+      return decryptWith(k, b).then(() => { markSession(); return true; }, () => false);
     }).catch(() => false);
   }
   function clearToken() {

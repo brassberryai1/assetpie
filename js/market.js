@@ -166,7 +166,7 @@
   function schedule() {
     clearTimeout(timer); timer = null;
     const d = delay(); if (!d) return;
-    timer = setTimeout(() => { tick(); }, d);
+    timer = setTimeout(() => { if (C.isPollWindow()) tick(); else schedule(); }, d);
   }
 
 

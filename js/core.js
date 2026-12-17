@@ -102,6 +102,21 @@
     const d = new Date(t);
     return { day: d.getUTCDay(), minutes: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d };
   }
+  // auto refresh runs until 15:45 IST so the closing price is picked up, then stops
+  function isPollWindow(now) {
+    const i = istNow(now);
+    if (i.day === 0 || i.day === 6 || isHoliday(i.date.toISOString().slice(0, 10))) return false;
+    return i.minutes >= 9 * 60 + 15 && i.minutes < 15 * 60 + 45;
+  }
+  // the latest 15:45 IST of a trading day that has passed, in ms
+  function lastPollEnd(now) {
+    const t = now ? +now : Date.now();
+    for (let n = 0; n < 15; n++) {
+      const day = new Date(t + 19800000 - n * 864e5).toISOString().slice(0, 10), end = Date.parse(day + 'T15:45:00+05:30'), wd = new Date(day + 'T00:00:00Z').getUTCDay();
+      if (end <= t && wd !== 0 && wd !== 6 && !isHoliday(day)) return end;
+    }
+    return 0;
+  }
   function isMarketOpen(now) {
     const i = istNow(now);
     if (i.day === 0 || i.day === 6) return false;
@@ -2849,7 +2864,7 @@
 
   const Core = {
     num: num, fmtINR: fmtINR, fmtShort: fmtShort, fmtNum: fmtNum, fmtPct: fmtPct,
-    parseDate: parseDate, isoDate: isoDate, addMonths: addMonths, fmtDate: fmtDate, isMarketOpen: isMarketOpen, istNow: istNow,
+    parseDate: parseDate, isoDate: isoDate, addMonths: addMonths, fmtDate: fmtDate, isMarketOpen: isMarketOpen, isPollWindow: isPollWindow, lastPollEnd: lastPollEnd, istNow: istNow,
     yahooSymbol: yahooSymbol, fdValue: fdValue, fdSolveRate: fdSolveRate, fdMaturityDate: fdMaturityDate, fdAmountAt: fdAmountAt,
     stockMetrics: stockMetrics, mfMetrics: mfMetrics, dayMove: dayMove, quoteIsCurrent: quoteIsCurrent, navIsCurrent: navIsCurrent, prevWeekdayKey: prevWeekdayKey, isHoliday: isHoliday, setExtraHolidays: setExtraHolidays, lastSessionKey: lastSessionKey, navDayKey: navDayKey, otherMetrics: otherMetrics, holdingRow: holdingRow, summarize: summarize, fdInactive: fdInactive, fdRedeemed: fdRedeemed, DAY_PCT_MAX: DAY_PCT_MAX, MF_DAY_PCT_MAX: MF_DAY_PCT_MAX,
     sortRows: sortRows, filterRows: filterRows, CLASS_LABEL: CLASS_LABEL, assetClass: assetClass,

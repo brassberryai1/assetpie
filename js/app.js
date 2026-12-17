@@ -6,7 +6,7 @@ var $ = (s, r) => { return (r || document).querySelector(s); };
 var $$ = (s, r) => { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 var STATE_KEY = 'fp_state_v1', CACHE_KEY = 'fp_cache_v1', AUTO_BACKUP_KEY = 'fp_state_v1_auto_backup';
-var APP_VERSION = '7.76';
+var APP_VERSION = '7.80';
 // 3.14: Home top holdings show the invested value (FD: principal); % change list, heatmap tiles and Stocks / Mutual funds rows show today's ₹ move per share / unit (LTP or NAV minus previous close)
 // 3.13: faster start: js/app.js is split into js/app/*.js; Home loads first, other screens, xlsx, pdf.js, signals and PDFs load on first use (js/app/lazy.js). 3.12: Home 'sorted by % change' rows show LTP (NAV for funds) and today's ₹ gain (overall ₹ P&L in Overall mode)
 // 3.11: the name and the line under it come from Settings › App name (js/appname.js); before the state loads (sign-in,
@@ -184,7 +184,7 @@ var RF_CHOICES = ['1', '3', '5', '30'];
 function refreshMinutes() { const v = String((typeof S !== 'undefined' && S && S.settings && S.settings.refreshSpeed) || '1'); return RF_CHOICES.indexOf(v) >= 0 ? +v : 1; }
 // the installed app keeps its own 60 s cache, which is now the web default too, so phone and laptop behave the same.
 // A closed market never polls: the automatic refresh only runs while the exchange is open, so this only sets market hours.
-function quoteTtl() { const mins = refreshMinutes(); return C.isMarketOpen() ? (WEB ? mins * 60000 : 60000) : 15 * 60000; } // 4.20: Settings > Behaviour > Refresh speed
+function quoteTtl() { const mins = refreshMinutes(); return C.isPollWindow() ? (WEB ? mins * 60000 : 60000) : 15 * 60000; } // 4.20: Settings > Behaviour > Refresh speed
 function webTtl(url) {
   if (/news\.google\.com/.test(url)) return 3 * 3600000;
   if (/\/v8\/finance\/chart\/[^?]*\?range=5d&interval=5m/.test(url)) return C.isMarketOpen() ? 60000 : 10 * 60000; // 2.19.3: Home hero chart

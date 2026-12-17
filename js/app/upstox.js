@@ -137,21 +137,51 @@
       });
     }).catch(() => { TOK = null; throw new Error(wrongMsg()); });   // never touches the stored ciphertext
   }
-  // 7.81: the app's own lock is the only boundary. The key derived from his passcode is kept on the device, so a cold
-  // start opens the saved token by itself and he is not asked for a passcode on a normal day. The passcode is asked
-  // only when there is no key on the device (first run, cleared data, a new phone) or when the app lock is not set -
-  // in that case the token must not sit open, so it stays shut until he unlocks it himself.
+  // 7.86: there is no passcode prompt on a normal open, with an app lock or without one. The key derived from his
+  // passcode is kept on this device (IndexedDB, non-extractable), so the saved token opens by itself at app start.
+  // The passcode is asked only when there is no key on the device at all - a first run, cleared site data, a new
+  // phone - because the ciphertext cannot be opened without it. With no app lock set, anyone who picks up the phone
+  // can open the app and see the holdings: the app says that once, in one line, and offers the lock (lockNudge).
   function deviceLockOn() {
     try { return !!(window.S && S.settings && S.settings.pin && S.settings.pin.hash); } catch (e) { return false; }
   }
   function resume() {
     const b = blob();
     if (!b) { TOK = null; return Promise.resolve(false); }
-    if (!deviceLockOn()) { TOK = null; return Promise.resolve(false); }   // no PIN / face on this device: ask as before
     return keyLoad().then(k => {
-      if (!k) return false;                                              // no key on this device: ask for the passcode
+      if (!k) return false;                                              // no key on this device: the passcode is the only way in
       return decryptWith(k, b).then(() => { markSession(); return true; }, () => false);
     }).catch(() => false);
+  }
+  // 7.86: the one line he gets when the app has no lock of its own. Shown once - it waits for the opening screen to
+  // go - and it is never shown again once it has appeared or been dismissed. "Set app lock" opens the PIN setup.
+  const NUDGE_KEY = 'fp_lock_nudge_v1';
+  function nudgeSeen() { try { return !!ls().getItem(NUDGE_KEY); } catch (e) { return true; } }
+  function nudgeDone() { try { ls().setItem(NUDGE_KEY, '1'); } catch (e) { } }
+  function lockNudge(tries) {
+    if (typeof S === 'undefined' || !S || !S.settings) return false;   // the book is not loaded yet: the lock state is unknown
+    if (deviceLockOn() || nudgeSeen()) return false;
+    tries = tries || 0;
+    if (document.getElementById('uxLockNudge')) return false;
+    if (document.getElementById('splash') && tries < 25) { setTimeout(() => { try { lockNudge(tries + 1); } catch (e) { } }, 400); return false; }
+    if (typeof sheetStack !== 'undefined' && sheetStack && sheetStack.length && tries < 25) { setTimeout(() => { try { lockNudge(tries + 1); } catch (e) { } }, 600); return false; }
+    const el = document.createElement('div');
+    el.id = 'uxLockNudge';
+    el.setAttribute('role', 'status');
+    el.setAttribute('style', 'position:fixed;left:10px;right:10px;bottom:72px;z-index:70;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:14px;background:var(--card,#fff);color:inherit;border:1px solid rgba(127,127,127,.35);box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:12.5px;line-height:1.35');
+    el.innerHTML = '<span style="flex:1">' + bi('No app lock on this phone: anyone who picks it up can open the app and see your holdings.', 'इस फ़ोन पर ऐप लॉक नहीं है: फ़ोन उठाने वाला कोई भी ऐप खोलकर आपकी होल्डिंग्स देख सकता है।') + '</span>'
+      + '<button type="button" class="chip" id="uxNudgeSet">' + bi('Set app lock', 'ऐप लॉक लगाएँ') + '</button>'
+      + '<button type="button" class="chip" id="uxNudgeNo" aria-label="' + bi('Dismiss', 'बंद करें') + '">✕</button>';
+    document.body.appendChild(el);
+    nudgeDone();
+    const kill = () => { if (el.parentNode) el.parentNode.removeChild(el); };
+    document.getElementById('uxNudgeNo').onclick = kill;
+    document.getElementById('uxNudgeSet').onclick = () => {
+      kill();
+      if (typeof resetPinFlow === 'function') { try { resetPinFlow(() => { try { render(true); } catch (e) { } }); return; } catch (e) { } }
+      toast(bi('Settings has the app lock', 'ऐप लॉक सेटिंग्स में है'));
+    };
+    return true;
   }
   function clearToken() {
     const L = ls(); if (L) { try { L.removeItem(LOCK_KEY); } catch (e) { } }
@@ -640,7 +670,7 @@
   function boot(opts) {
     if (!hasLock()) { TOK = null; return Promise.resolve(false); }
     return resume().then(ok => {
-      if (ok) { render(true); return true; }
+      if (ok) { try { lockNudge(); } catch (e) { } render(true); return true; }
       // 7.42: no second password on app open. A reload in the same tab still resumes silently just above; a new
       // open leaves the token locked and the app runs on NSE / BSE / Yahoo prices until he taps Unlock himself.
       if (opts && opts.ask) {
@@ -653,6 +683,7 @@
         };
         setTimeout(ask, 1200);
       }
+      try { lockNudge(); } catch (e) { }
       render(true);
       return false;
     });
@@ -723,6 +754,8 @@
     bioUnlock: bioUnlock,
     promptSetup: promptSetup,
     promptUnlock: promptUnlock,
+    lockNudge: lockNudge,
+    nudgeSeen: nudgeSeen,
     unlock: unlock,
     hasLock: hasLock,
     promptChange: promptChange,

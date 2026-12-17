@@ -29,4 +29,10 @@ jobs:
           git add data/nse/candles.json data/nse/candle-flags.json
           git diff --staged --quiet && exit 0
           git commit -m "nse: candle scan"
-          git pull --rebase origin main && git push
+          git fetch origin main
+          git rebase -X theirs origin/main
+          git push origin HEAD:main || {
+            git fetch origin main
+            git rebase -X theirs origin/main
+            git push origin HEAD:main
+          }

@@ -21,7 +21,7 @@ const FR = []; for (let n = 1; n <= 10; n++) for (let d = 1; d <= 10; d++) if (n
 const S = new Map();
 function add(key, meta, t, o, h, l, c, v, dp, val) {
   if (![o, h, l, c].every(x => x > 0)) return;
-  let b = S.get(key); if (!b) S.set(key, b = { ...meta, t: [], o: [], h: [], l: [], c: [], v: [], val: [], real: [] });
+  let b = S.get(key); if (!b) S.set(key, b = { ...meta, t: [], o: [], h: [], l: [], c: [], v: [], val: [], real: [], dpv: [] });
   const last = b.c.at(-1), k = last ? o / last : 1;
   // A split or a bonus is a clean ratio (1/2, 1/5, 2/3 ...) AND a day that then trades normally; a crash is neither,
   // so a 33% fall no longer rewrites the whole history.
@@ -29,7 +29,7 @@ function add(key, meta, t, o, h, l, c, v, dp, val) {
     for (const x of ['o', 'h', 'l', 'c']) b[x] = b[x].map(y => y * k);
     b.v = b.v.map(y => y / k);
   }
-  b.t.push(t); b.o.push(o); b.h.push(h); b.l.push(l); b.c.push(c); b.v.push(v); b.val.push(val); b.real.push(true); b.dp = dp; b.day = t;
+  b.t.push(t); b.o.push(o); b.h.push(h); b.l.push(l); b.c.push(c); b.v.push(v); b.val.push(val); b.real.push(true); b.dpv.push(dp); b.dp = dp; b.day = t;
 }
 // The benchmark for the weekly relative-strength combo: Nifty Smallcap 250 daily closes from Yahoo, turned into
 // Monday-start weeks so a share and the index are always compared on the same finished week.
@@ -84,18 +84,39 @@ if (bench && bench.weeks) {
   bench.aligned = bench.weeks.includes(lastDone);
   bench.shareWeek = new Date(lastDone * 864e5).toISOString().slice(0, 10);
 }
-const live = [...S.values()].filter(b => b.day === latest && b.c.length > 70);
+const liveE = [...S.entries()].filter(([, b]) => b.day === latest && b.c.length > 70);
+const live = liveE.map(([, b]) => b);
 if (live.length < 500) { console.log(`Only ${live.length} shares with enough history; nothing written.`); process.exit(1); }
+const day = ms => new Date(ms + 19800000).toISOString().slice(0, 10);
 let above = 0; const rows = [];
-for (const b of live) {
+const flags = {}, hist = {};   // every scanned share, not only the ones that fired: the share report reads these
+for (const [key, b] of liveE) {
   const x = CS.scan(b, bench); if (!x) continue;
   if (x.above50) above++;
   const turn = b.val.slice(-20).reduce((a, v) => a + v, 0) / 20; // ₹ crore a day
   if (x.hit.length || x.warn.length) rows.push({ s: b.sym, x: b.ex, n: b.name, c: b.c.at(-1), ch: +((b.c.at(-1) / b.c.at(-2) - 1) * 100).toFixed(2), vr: +x.vr.toFixed(1), dp: b.dp || null, to: +turn.toFixed(2), hit: x.hit, warn: x.warn, k: x.candles, sc: x.score, st: +x.stop.toFixed(2) });
+  const rec = { c: +b.c.at(-1).toFixed(2), ch: +((b.c.at(-1) / b.c.at(-2) - 1) * 100).toFixed(2), v: +x.vr.toFixed(1), t: +turn.toFixed(1) };
+  if (b.dp === b.dp) rec.d = +b.dp.toFixed(2);
+  if (x.candles.length) rec.k = x.candles;
+  if (x.hit.length) { rec.h = x.hit; rec.s = x.score; rec.st = +x.stop.toFixed(2); }
+  if (x.warn.length) rec.w = x.warn;
+  if (Object.keys(x.why).length) rec.y = x.why;
+  flags[key] = rec;
+  const h0 = {};   // the last ten sessions of hits for this share, today included
+  for (let k = b.c.length - 1; k >= Math.max(70, b.c.length - 10); k--) {
+    const y = k === b.c.length - 1 ? x : CS.scanAt(b, bench, k);
+    if (y && (y.hit.length || y.warn.length)) h0[day(b.t[k])] = y.hit.concat(y.warn);
+  }
+  if (Object.keys(h0).length) hist[key] = h0;
 }
 rows.sort((a, b) => b.sc - a.sc || b.to - a.to);
 writeFileSync('data/nse/candles.json', JSON.stringify({
   asOf: new Date(latest).toISOString().slice(0, 10), scanned: live.length, above50: Math.round(above / live.length * 100), bse: bseOk,
   bench: bench || { name: 'Nifty Smallcap 250', missing: 'the index feed did not answer this run' }, rows
 }));
-console.log(`Scanned ${live.length}, found ${rows.length}`);
+writeFileSync('data/nse/candle-flags.json', JSON.stringify({
+  v: 1, asOf: new Date(latest).toISOString().slice(0, 10), scanned: live.length,
+  legend: { c: 'close', ch: 'change %', v: 'volume / 20-day average', d: 'delivery % (NSE only)', t: 'turnover, ₹ crore a day (20-day)', k: 'candles on the day', h: 'combos that fired', w: 'warnings that fired', s: 'score', st: 'stop reference', y: 'why it fired' },
+  shares: flags, hist
+}));
+console.log(`Scanned ${live.length}, found ${rows.length}, flagged ${Object.keys(flags).length} shares, ${Object.keys(hist).length} with a hit in the last 10 sessions`);

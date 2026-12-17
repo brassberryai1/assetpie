@@ -1,6 +1,7 @@
 {
-  "version": "7.80",
+  "version": "7.81",
   "notes": [
+    "7.81: neither login is a daily step any more. The Firebase sign-in happens once: the refresh token it returns is kept on the device and every later session is minted from it at securetoken.googleapis.com, so a cold start after days idle shows no Google screen - only a revoked token asks again, with its reason. The Upstox token, which is the year-long Analytics Token and never expired daily, now opens by itself on app start behind the app's own PIN / face lock instead of asking for its passcode at every open; if no app lock is set the token stays shut and the passcode is asked as before. With Upstox off or expired the app runs on NSE and Yahoo and every price keeps its source label.",
     "7.80: style files combined into one, images stay saved between updates, theme highlights skip shares flagged CHECK, clearer small text.",
     "7.79: a red CHECK line marks shares with a missing or mismatched ISIN; automatic price refresh stops at 3:45 pm.",
     "7.78: the wrong-company warning no longer treats words like Limited or Industries as a name match.",
@@ -14,6 +15,12 @@
     "Each new theme has its own moving opening cover (Settings > Look & feel > Opening cover): Planner, Vision, Earth and Fire Glass. They loop smoothly and fade dark at the bottom so the app name stays readable."
   ],
   "history": [
+    {
+      "version": "7.81",
+      "notes": [
+        "7.81: neither login is a daily step any more. The Firebase sign-in happens once: the refresh token it returns is kept on the device and every later session is minted from it at securetoken.googleapis.com, so a cold start after days idle shows no Google screen - only a revoked token asks again, with its reason. The Upstox token, which is the year-long Analytics Token and never expired daily, now opens by itself on app start behind the app's own PIN / face lock instead of asking for its passcode at every open; if no app lock is set the token stays shut and the passcode is asked as before. With Upstox off or expired the app runs on NSE and Yahoo and every price keeps its source label."
+      ]
+    },
     {
       "version": "7.80",
       "notes": [
@@ -2086,4 +2093,4 @@
       ]
     }
   ]
-}
+        }

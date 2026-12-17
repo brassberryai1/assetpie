@@ -1,0 +1,29 @@
+name: Candle scan
+on:
+  schedule:
+    - cron: '45 14 * * 1-5'   # 20:15 IST
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/cache@v4
+        with:
+          path: .cache/bhav
+          key: bhav-${{ github.run_id }}
+          restore-keys: bhav-
+      - run: node tools/candle-scan.mjs
+      - run: |
+          git config user.name "MarketPulse NSE data"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/nse/candles.json
+          git diff --staged --quiet && exit 0
+          git commit -m "nse: candle scan"
+          git pull --rebase origin main && git push

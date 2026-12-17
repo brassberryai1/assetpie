@@ -14,10 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Cache month
+        id: cm
+        run: echo "m=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: .cache/bhav
-          key: bhav-${{ github.run_id }}
+          key: bhav-${{ steps.cm.outputs.m }}   # one cache a month: the old key saved ~500 MB under a new name every night
           restore-keys: bhav-
       - run: node tools/candle-scan.mjs
       - run: |

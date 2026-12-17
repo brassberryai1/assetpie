@@ -107,6 +107,12 @@ function cndLabel(k) {
 function cndReport(key) {
   const F = CND.fl, D = CND.d, CS = window.CandleScan;
   if (!F) return `<div class="card"><div class="muted">${CND.busy ? 'Loading share reports…' : (CND.flErr || 'Loading share reports…')}</div></div>`;
+  // 7.85: the chips above are counted from candles.json and this report comes from candle-flags.json. If the two
+  // files are from different sessions the same share would show a count and a report that disagree, so say it in one
+  // line and do not show a report from the older file.
+  if (F.asOf && D.asOf && String(F.asOf) !== String(D.asOf)) {
+    return `<div class="card"><button type="button" class="chip" data-back="1">‹ All shares</button><p class="hint">This share's report is from ${esc(F.asOf)} and the counts above are from ${esc(D.asOf)}. They must be the same close - run Actions › Candle scan once and both will match.</p></div>`;
+  }
   const r = F.shares[key];
   if (!r) return `<div class="card"><button type="button" class="chip" data-back="1">‹ All shares</button><p class="hint">${esc(cndLabel(key))} was not in this scan, so there is nothing to report. It may not have traded today.</p></div>`;
   const ix = cndIndex()[key] || {}, nm = ix.n || '', sym = ix.s || key.slice(2), ex = key.charAt(0) === 'N' ? 'NSE' : 'BSE';

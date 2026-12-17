@@ -51,5 +51,10 @@ jobs:
           git add data/nse/live.json
           if git diff --staged --quiet; then echo "No change in the NSE snapshot."; exit 0; fi
           git commit -m "nse: live snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase origin main || true
-          git push || (git pull --rebase origin main && git push)
+          git fetch origin main
+          git rebase -X theirs origin/main
+          git push origin HEAD:main || {
+            git fetch origin main
+            git rebase -X theirs origin/main
+            git push origin HEAD:main
+          }

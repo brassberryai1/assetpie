@@ -41,6 +41,8 @@
  * 7.16: an NSE bhavcopy quote is stamped with the close's own time, so the footer cannot call it "just now".
  * 7.15: css/layout-dial.css gives the dial ring a default on every theme (it showed as a black disc off the theme kits).
  * 7.14: js/nse-7-14.js (official NSE bhavcopy and live quotes) added to the shell; data/nse/*.json stays network-only.
+ * 7.86: no passcode prompt on a normal open - the saved Upstox token opens by itself whether or not the app lock is
+ *       set (the key on the device is enough), and with no lock the app says so once in one line (js/app/upstox.js).
  * 7.76: the Ask box gets a button in the top bar, right beside search, so it is one tap from every screen.
  * 7.75: a share's dividends in the Ask box, from Yahoo's own dividend events; the title sits on its own line.
  * 7.74: js/app/ask.js - the ask box (sector, volume, his movers, a share's price and return, dividends).
@@ -111,7 +113,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.85';
+var VERSION = 'b2-web-v7.86';
 var STATIC = 'mp-static-1'; // images and libraries: kept across updates. Change this name when one of them changes.
 var isStatic = u => /^(\.\/)?(lib|img|icons)\//.test(u);
 var SHELL = ['css/all.css', 

@@ -2,24 +2,68 @@
  * The same end-to-end encrypted sync envelope that goes to Drive is also kept in Firestore under
  * users/{firebase uid}/sync/{name} (meta) + .../parts/{i} (the text in <=700k pieces). Firebase never sees the data
  * itself, only the sealed envelope. Sign-in reuses the Google token the app already has (accounts:signInWithIdp).
- * Rules on the project allow a signed-in user to read and write only users/{own uid}. Drive stays as the backup. */
+ * Rules on the project allow a signed-in user to read and write only users/{own uid}. Drive stays as the backup.
+ * 7.81: the refresh token Firebase returns is kept on the device (fp_fb_sess_v1) and every later session is minted
+ * from it at securetoken.googleapis.com, so the Google screen appears once in the app's life and never again - not
+ * after a cold start, not after days idle. Only a revoked or cleared token asks again. */
 ((root => {
   'use strict';
   const PART = 700000;
   let sess = null; // { idToken, uid, exp, at }
   function cfg() { return (root.MARKETPULSE_CONFIG || {}).FIREBASE || null; }
-  function configured() { const c = cfg(); return !!(c && c.apiKey && c.projectId && root.GDrive && root.GDrive.accessToken); }
+  // 7.81: a stored session is enough - Firestore no longer depends on a live Google token from this page
+  function configured() { const c = cfg(); return !!(c && c.apiKey && c.projectId && (root.GDrive || store())); }
   function base() { return 'https://firestore.googleapis.com/v1/projects/' + cfg().projectId + '/databases/(default)/documents'; }
   function docName(p) { return 'projects/' + cfg().projectId + '/databases/(default)/documents/' + p; }
+  // ---------- 7.81: the session that survives a cold start ----------
+  const SESS_STORE = 'fp_fb_sess_v1';   // { refreshToken, uid, email } - no password, revocable from his Google account
+  function store() {
+    try { const o = JSON.parse((root.localStorage && root.localStorage.getItem(SESS_STORE)) || 'null'); return (o && o.refreshToken) ? o : null; } catch (e) { return null; }
+  }
+  function storeSave(o) { try { if (root.localStorage) root.localStorage.setItem(SESS_STORE, JSON.stringify(o)); } catch (e) { } }
+  function storeClear() { try { if (root.localStorage) root.localStorage.removeItem(SESS_STORE); } catch (e) { } }
+  function keep(j, email) {
+    const prev = store() || {};
+    const o = { refreshToken: j.refresh_token || j.refreshToken || prev.refreshToken || '', uid: j.localId || j.user_id || prev.uid || '', email: email || prev.email || '' };
+    if (o.refreshToken) storeSave(o);
+    return o;
+  }
+  // a new id token from the stored refresh token: no Google screen, no user gesture, works after days idle
+  function renew(o) {
+    const c = cfg();
+    return fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(c.apiKey), {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(o.refreshToken)
+    }).then(r => r.json().then(j => {
+      if (!r.ok || !j.id_token) {
+        // a revoked or expired refresh token is the one case that needs him again - say so plainly and drop it
+        const m = (j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status);
+        storeClear(); sess = null;
+        throw Object.assign(new Error('Firebase session ended (' + m + ')'), { code: 'auth' });
+      }
+      return j;
+    })).then(j => {
+      keep({ refresh_token: j.refresh_token, user_id: j.user_id, localId: j.user_id });
+      sess = { idToken: j.id_token, uid: j.user_id || (store() || {}).uid, exp: Date.now() + ((+j.expires_in || 3600) - 120) * 1000, at: 'fb' };
+      return sess;
+    });
+  }
   function signIn() {
-    const at = root.GDrive.accessToken();
+    if (sess && sess.exp > Date.now()) return Promise.resolve(sess);
+    const st = store();
+    if (st) return renew(st);                        // 7.81: the normal path - no Google screen
+    const at = root.GDrive && root.GDrive.accessToken ? root.GDrive.accessToken() : '';
     if (!at) return Promise.reject(Object.assign(new Error('Google sign-in needed'), { code: 'auth' }));
-    if (sess && sess.at === at && sess.exp > Date.now()) return Promise.resolve(sess);
     return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=' + encodeURIComponent(cfg().apiKey), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ postBody: 'access_token=' + encodeURIComponent(at) + '&providerId=google.com', requestUri: location.origin, returnSecureToken: true, returnIdpCredential: false })
     }).then(r => r.json().then(j => { if (!r.ok || !j.idToken) throw new Error('Firebase sign-in: ' + ((j.error && j.error.message) || r.status)); return j; }))
-      .then(j => { sess = { idToken: j.idToken, uid: j.localId, exp: Date.now() + ((+j.expiresIn || 3600) - 120) * 1000, at: at }; return sess; });
+      .then(j => {
+        const email = (root.GDrive && root.GDrive.token && (root.GDrive.token() || {}).email) || '';
+        keep(j, email);                              // the one and only time the Google screen is used
+        sess = { idToken: j.idToken, uid: j.localId, exp: Date.now() + ((+j.expiresIn || 3600) - 120) * 1000, at: at };
+        return sess;
+      });
   }
   function api(path, init) {
     return signIn().then(s => {
@@ -59,9 +103,9 @@
     const q = (keys || Object.keys(fields)).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
     return api(path + '?' + q, { method: 'PATCH', body: JSON.stringify({ fields: fields }) });
   }
-  function signOut() { sess = null; }
-  function email() { return root.GDrive && root.GDrive.token && (root.GDrive.token() || {}).email || ''; }
-  const FStore = { configured: configured, findFile: findFile, download: download, upload: upload, getDoc: getDoc, patchDoc: patchDoc, signOut: signOut, email: email, PART: PART };
+  function signOut() { sess = null; storeClear(); }
+  function email() { return (root.GDrive && root.GDrive.token && (root.GDrive.token() || {}).email) || (store() || {}).email || ''; }
+  const FStore = { configured: configured, hasSession: () => !!store(), signIn: signIn, findFile: findFile, download: download, upload: upload, getDoc: getDoc, patchDoc: patchDoc, signOut: signOut, email: email, PART: PART };
   if (typeof module !== 'undefined' && module.exports) module.exports = FStore;
   else root.FStore = FStore;
 }))(typeof window !== 'undefined' ? window : globalThis);

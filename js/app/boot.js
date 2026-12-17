@@ -150,6 +150,21 @@ function boot() {
   if (qt && /^(dashboard|holdings|stocks|fundamentals|screener|stockanalysis|mfs|fds|sgbs|bonds|reports|signals|news|import|settings|family|analysis|profiles|docs|apikeys|downloads|themes|candles|reminders)$/.test(qt)) tab = qt;
   else { let lt = ''; try { lt = sessionStorage.getItem('b2_tab') || ''; } catch (e) { } if (lt && /^(dashboard|holdings|stocks|fundamentals|screener|stockanalysis|mfs|fds|sgbs|bonds|reports|signals|news|import|settings|family|analysis|profiles|docs|apikeys|downloads|themes|candles|reminders)$/.test(lt)) tab = lt; } // 2.19.7: stay on the same screen after a reload
   scrollRestoreFromStorage(); // 6.25: a reload comes back to the screen and to the place on it
+  // 7.83: the content area must never sit empty. The first paint is local storage only - no network, no session, no
+  // token - and if that paint leaves #main empty (a screen that threw, a tab that has nothing to draw yet) the app
+  // paints again and then says what it is doing instead of showing a blank page under the header.
+  try { setTab(tab); } catch (e) { try { setTab('dashboard'); } catch (e2) { } }
+  setTimeout(function () {
+    try {
+      var m = document.getElementById('main');
+      if (!m) return;
+      if (!m.children.length) { try { render(true); } catch (e) { } }
+      if (!m.children.length) {
+        m.innerHTML = '<div class="card soft"><b>Still loading</b><div class="hint">The screen is on its way. Tap here to reload the app.</div></div>';
+        m.firstChild.onclick = function () { location.reload(); };
+      }
+    } catch (e) { }
+  }, 1200);
   setTab(tab);const stale = !CACHE.lastRefresh || Date.now() - CACHE.lastRefresh > 60000;exposeBridge();if (stale) refreshAll();/* 3.13: prices start right after the first render */ renderDrawerScope();renderInstallTop();
   acctBoot(); // 2.9.0: account sign-in screen when this device has an account
   hideSplash(false, showAppLock); // show the app PIN / fingerprint prompt only after the opening screen

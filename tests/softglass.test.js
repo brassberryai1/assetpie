@@ -1,3 +1,4 @@
+require('./cssbundle');
 /* node tests/softglass.test.js - 4.18: the six Soft Glass themes (css/softglass.css) are registered, show under "New themes"
  * with a new dot and a picker preview, and keep readable colours on the translucent glass cards.
  * Cards are alpha-blended over the page colour (--bg) to get the real surface; the other gradient stops (--sg-b1..4)

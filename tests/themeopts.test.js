@@ -1,3 +1,4 @@
+require('./cssbundle');
 /* node tests/themeopts.test.js — Settings > Theme appearance options (2.13.0). */
 'use strict';
 var assert = require('assert');

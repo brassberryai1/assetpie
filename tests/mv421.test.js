@@ -1,3 +1,4 @@
+require('./cssbundle');
 /* node tests/mv421.test.js - 4.21: simple menu, price alerts, evening summary, news key events, per-person tax,
  * Editorial themes. Source-level checks in the style of the other tests (no DOM). */
 'use strict';

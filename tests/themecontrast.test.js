@@ -1,3 +1,4 @@
+require('./cssbundle');
 /* node tests/themecontrast.test.js - 2.18.0: every colour theme keeps readable text (WCAG 2.x contrast).
  * muted text >= 4.5:1 on cards and on the page background, main text >= 7:1, accent >= 3:1 (UI colour),
  * and the High Contrast theme meets AAA (7:1) for muted text and 4.5:1 for gain / loss. */

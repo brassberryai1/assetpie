@@ -1,3 +1,4 @@
+require('./cssbundle');
 /* node tests/mv637.test.js - 6.37: strict CSP without 'unsafe-inline' in script-src,
  * external precached boot scripts, 600k PBKDF2 with 310k backward compatibility,
  * easier menu & theme polish (css/kits-6-37.css), stale REVIEW-2.18.0.md removed, and version 6.37 sync.

@@ -61,7 +61,8 @@ function day3Html(r) {
   const known = r.m.dayKnown !== false;
   return `<span class="day3"><span class="d3u ${(isFinite(u) ? cls(unitMoveRound(u, r.type === 'mf').v) : 'muted')}">${fmtUnitMove(u, r.type === 'mf')}</span><span class="d3p ${(known ? cls(r.dayChangePct) : 'muted')}">${(known ? C.fmtPct(r.dayChangePct) : '—')}</span><b class="${(known ? cls(r.dayChange) : 'muted')}">${(known ? sgn(r.dayChange, v => { return C.fmtINR(v, 0); }) : '—')}</b></span>`;
 }
-function rowHtml(r, mode) {
+function rowHtml(r, mode) { return isinFlag(rowHtmlBase(r, mode), r && r.h); }
+function rowHtmlBase(r, mode) {
   const icon = CLASS_ICON[r.cls] || '💼';
   const mkt = r.type === 'stock' || r.type === 'mf';
   const money0 = v => { return C.fmtINR(v, 0); };
@@ -299,7 +300,16 @@ function isinOwnerName(isin) {
   } catch (e) { }
   return '';
 }
-function nameTokensOf(s) { return String(s || '').toUpperCase().replace(/[^A-Z ]+/g, ' ').split(/\s+/).filter(function(w) { return w.length > 3; }); }
+function isinForSymbol(sym) {
+  if (!sym) return '';
+  const m = String((typeof window !== 'undefined' && window.BSE_LIST) || '').match(new RegExp('\\|(IN[A-Z0-9]{10})\\|' + sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\|'));
+  return m ? m[1] : '';
+}
+function isinFlag(html, h) {
+  const why = h && suspectReason(h);
+  return why ? html.replace('<div class="li-sub">', '<div class="li-sub loss" style="font-weight:700">🚩 CHECK: ' + esc(why) + '</div><div class="li-sub">') : html;
+}
+function nameTokensOf(s) { return String(s || '').toUpperCase().replace(/[^A-Z ]+/g, ' ').split(/\s+/).filter(function(w) { return w.length > 3 && !/^(LIMITED|INDIA|INDIAN|INDUSTRIES|INDUSTRY|COMPANY|CORPORATION|ENTERPRISES)$/.test(w); }); }
 function isinNameMismatch(h) {
   if (!h || h.type !== 'stock') return '';
   const owner = isinOwnerName(h.isin);
@@ -314,6 +324,11 @@ function suspectReason(h) {
   if (!h || h.type !== 'stock') return '';
   const owner = isinNameMismatch(h);
   if (owner) return 'its ISIN belongs to ' + owner + ', not ' + (h.name || 'this company');
+  const isin = String(h.isin || '').trim().toUpperCase(), sym = String(h.symbol || '').trim().toUpperCase();
+  if (!isin) return 'ISIN is missing';
+  if (!/^IN[A-Z0-9]{9}\d$/.test(isin)) return 'ISIN ' + isin + ' is not in a valid format';
+  const listed = isinForSymbol(sym);
+  if (listed && listed !== isin) return 'ISIN does not match ' + sym + ' (exchange list has ' + listed + ')';
   const q = +h.qty || 0, avg = +h.avgPrice || 0, lp = +h.lastPrice || 0;
   if (!(q > 0)) return '';
   const inv = q * avg, val = q * lp;
@@ -331,7 +346,7 @@ function suspectCardHtml() {
       + '<div class="li-right"><b>' + C.fmtINR((+h.qty || 0) * (+h.lastPrice || 0), 0) + '</b><span class="muted small">at that price</span></div></div>';
   }).join('');
   return '<div class="card" style="padding:6px 14px;margin-top:10px;border-color:#b4541a"><h3>⚠️ ' + list.length + ' holding' + (list.length === 1 ? ' looks wrong' : 's look wrong') + ' '
-    + '<span class="muted small">value is far out of line with cost - a wrong symbol match reads like this</span></h3>' + body
+    + '<span class="muted small">check ISIN, symbol and price</span></h3>' + body
     // 7.67: the warning card also opens the tick list, so a wrong company is fixed by him, row by row
     + '<div class="row" style="margin:8px 0 4px"><button type="button" class="btn sm ghost" data-isinfix="1">🆔 Check these rows\' ISINs</button></div></div>';
 }
@@ -809,8 +824,9 @@ function renderCombined(t) {
   } else {
     h += `<div class="card" style="padding:4px 14px">${groups.map(g => {
   const sub2 = (g.longQty || !g.shortQty ? C.fmtNum(g.longQty, g.type === 'mf' ? 3 : 4) + ' ' + qtyUnit(g) : '') + (g.shortQty ? ` <span class="badge short">SHORT ${C.fmtNum(g.shortQty, 4)}</span>` : '') + (isFinite(g.avg) ? ` · avg ${C.fmtINR(g.avg, g.type === 'mf' ? 2 : 2)}` : '') + (g.hasPrice ? ` · ${(g.type === 'mf' ? `NAV ${C.fmtNum(g.price, 2)}` : C.fmtINR(g.price) + ' ' + srcTag(g.quote))}` : '');
-  return `<div class="list-item cg" data-hid="${esc(g.repId)}"><div class="avatar" style="background:${(CLASS_COLOR[g.type] || '#999')}22;font-size:18px">${(CLASS_ICON[g.type] || '💼')}</div><div class="grow"><div class="li-title">${esc(g.type === 'stock' ? (g.label || g.symbol) : g.name)}${(g.type === 'stock' ? priceTag(g.priceSource) : '')}</div>${(g.type === 'stock' ? `<div class="li-sub">${esc(g.name)}</div>` : '')}<div class="li-sub">${sub2}</div><div class="li-sub cg-holders"><span class="pdots">${personDots(g)}</span>${holdersText(g)}${(isFinite(g.dayPct) ? ` · ${(isFinite(g.chg) ? unitMoveHtml(g.chg, g.type === 'mf') + ' · ' : '')}<span class="${cls(g.dayPct)}">${C.fmtPct(g.dayPct)} today</span>` : '')}</div></div><div class="li-right"><b>${C.fmtINR(g.value, 0)}</b><span class="${cls(g.pnl)}">${sgn(g.pnl, v => { return C.fmtINR(v, 0); })} (${C.fmtPct(g.pnlPct)})</span></div></div>`;
-}).join('')}</div>`;
+  const bad = (S.holdings || []).find(x => x.type === 'stock' && g.type === 'stock' && x.symbol === g.symbol && suspectReason(x));
+      return isinFlag(`<div class="list-item cg" data-hid="${esc(g.repId)}"><div class="avatar" style="background:${(CLASS_COLOR[g.type] || '#999')}22;font-size:18px">${(CLASS_ICON[g.type] || '💼')}</div><div class="grow"><div class="li-title">${esc(g.type === 'stock' ? (g.label || g.symbol) : g.name)}${(g.type === 'stock' ? priceTag(g.priceSource) : '')}</div>${(g.type === 'stock' ? `<div class="li-sub">${esc(g.name)}</div>` : '')}<div class="li-sub">${sub2}</div><div class="li-sub cg-holders"><span class="pdots">${personDots(g)}</span>${holdersText(g)}${(isFinite(g.dayPct) ? ` · ${(isFinite(g.chg) ? unitMoveHtml(g.chg, g.type === 'mf') + ' · ' : '')}<span class="${cls(g.dayPct)}">${C.fmtPct(g.dayPct)} today</span>` : '')}</div></div><div class="li-right"><b>${C.fmtINR(g.value, 0)}</b><span class="${cls(g.pnl)}">${sgn(g.pnl, v => { return C.fmtINR(v, 0); })} (${C.fmtPct(g.pnlPct)})</span></div></div>`, bad);
+    }).join('')}</div>`;
   }
   h += '<p class="hint">The same company is merged across NSE and BSE (by ISIN, BSE scrip code or name) and across every folder; funds by scheme code. Average cost is quantity-weighted.</p>';
   return h;

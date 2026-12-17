@@ -191,10 +191,10 @@ function boot() {
   setInterval(() => {
     updateHeader();
     if (Date.now() - sipLastCheckAt >= 3600000) processMfSips(false);
-    if (S.settings.autoRefresh && C.isMarketOpen() && !document.hidden) refreshAll();
+    if (S.settings.autoRefresh && C.isPollWindow() && !document.hidden) refreshAll();
   }, 15000); // 6.26: 15 s tick, so Fast (30 s) and Fastest (15 s) can actually be honoured; refreshAll only fetches quotes older than the chosen Refresh speed
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && CACHE.lastRefresh && Date.now() - CACHE.lastRefresh > 60000 && (C.isMarketOpen() || Date.now() - CACHE.lastRefresh > 3600000)) refreshAll();
+    if (!document.hidden && CACHE.lastRefresh && Date.now() - CACHE.lastRefresh > 60000 && (C.isPollWindow() || CACHE.lastRefresh < C.lastPollEnd())) refreshAll();
   });
 }
 window.__app = { secure: () => { return window.Secure; }, live: () => { return LIVE; }, setCls: c => { setClsFilter(c); }, sectorOf: (ys, sym) => { return sectorOf(ys, sym); }, appLocked: () => { return appLocked; }, unlockKeys: cb => { unlockKeys(cb); }, state: () => { return S; }, openForm: (t, h) => { openForm(t, h); }, refreshAll: refreshAll, httpGet: httpGet, exchangeQuote: exchangeQuote, EX: EX, setScope: setScope, setTab: t => { setTab(t); }, openProfile: id => { openProfile(id); }, openSyncPreview: openSyncPreview, openPreview: r => { openPreview(r); }, openStockSheet: (id, o) => { openStockSheet(id, o); }, setHoldView: v => { S.settings.holdView = v; render(); }, cache: () => { return CACHE; } };

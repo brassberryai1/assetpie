@@ -218,7 +218,7 @@ var DESIGN_THEMES = ['planner10', 'vision11', 'earth12', 'fireglass13'];
 function designTheme() { const th = String((S.settings && S.settings.theme) || ''); return DESIGN_THEMES.indexOf(th) >= 0 ? th : ''; }
 // today's stock moves, only stocks with a real day % (aggregated over the family's rows)
 function designMoves(t) {
-  let it = []; try { it = heatItemsFor(t.rows || [], 'day', 'stocks', 400); } catch (e) { }
+  let it = []; try { it = heatItemsFor((t.rows || []).filter(r => { const why = r.h ? suspectReason(r.h) : ''; return !deadKind(r) && (!why || why === 'ISIN is missing'); }), 'day', 'stocks', 400); } catch (e) { }
   return it.filter(x => isFinite(x.pct));
 }
 function designName() {

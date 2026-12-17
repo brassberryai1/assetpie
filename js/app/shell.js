@@ -463,7 +463,7 @@ var CLASS_COLOR = { stock: '#3d6bff', mf: '#00b894', fd: '#fdcb6e', ppf: '#e1705
 var CLASS_ICON = { stock: '📈', mf: '🧺', fd: '🏦', ppf: '🛡️', epf: '🏢', nps: '👴', gold: '🪙', sgb: '🪙', bond: '📜', realestate: '🏠', crypto: '₿', other: '💼' };
 
 function updateHeader() {
-  const titles = { dashboard: APP_NAME, stocks: 'Stocks', fundamentals: 'Fundamental & stock analysis', mfs: 'Mutual funds', fds: 'Fixed deposits', sgbs: 'Sovereign Gold Bonds', bonds: 'Bonds', holdings: 'Holdings', reports: 'Reports', signals: 'Signals', news: 'News', import: 'Import', settings: 'Settings', family: 'Family', analysis: 'Analysis', profiles: 'Profiles', docs: 'Documents', apikeys: 'API keys & live data', themes: 'Theme', market: 'Live market', downloads: 'Downloads', reminders: 'Reminders', breadth: 'Market breadth', scans: 'Scans', screener: 'Screener', datacheck: 'Data check', calls: 'Live calls' }; // 6.14: breadth and scans were missing, so the top bar fell back to the app name on those screens
+  const titles = { dashboard: APP_NAME, stocks: 'Stocks', fundamentals: 'Fundamental & stock analysis', mfs: 'Mutual funds', fds: 'Fixed deposits', sgbs: 'Sovereign Gold Bonds', bonds: 'Bonds', holdings: 'Holdings', reports: 'Reports', signals: 'Signals', news: 'News', import: 'Import', settings: 'Settings', family: 'Family', analysis: 'Analysis', profiles: 'Profiles', docs: 'Documents', apikeys: 'API keys & live data', themes: 'Theme', market: 'Live market', downloads: 'Downloads', reminders: 'Reminders', breadth: 'Market breadth', scans: 'Scans', candle: 'Candle', screener: 'Screener', datacheck: 'Data check', calls: 'Live calls' }; // 6.14: breadth and scans were missing, so the top bar fell back to the app name on those screens
   $('#tbTitle').textContent = titles[tab] || APP_NAME;
   const tbs = $('#tbSub'); if (tbs) tbs.hidden = tab !== 'dashboard';
   document.body.classList.toggle('on-home', tab === 'dashboard');
@@ -706,6 +706,7 @@ function renderContent(keepScroll) {
   else if (tab === 'signals') renderSignals(main);
   else if (tab === 'scans') renderScans(main);
   else if (tab === 'breadth') renderBreadth(main);
+  else if (tab === 'candle') renderCandle(main);
   else if (tab === 'news') renderNews(main);
   else if (tab === 'import') renderImport(main);
   else if (tab === 'family') renderFamily(main);

@@ -111,10 +111,12 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.76';
-var SHELL = [
+var VERSION = 'b2-web-v7.80';
+var STATIC = 'mp-static-1'; // images and libraries: kept across updates. Change this name when one of them changes.
+var isStatic = u => /^(\.\/)?(lib|img|icons)\//.test(u);
+var SHELL = ['css/all.css', 
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'css/soft-full.css', 'css/snap-7-72.css', 'css/themes2.css', 'css/kits-2-18.css', 'css/kits-3-15.css', 'css/kits-3-16.css', 'css/kits-4-02.css', 'css/ui3d.css', 'css/softglass.css', 'css/kits-4-21.css', 'css/kits-6-01.css', 'css/kits-6-10.css', 'css/kits-6-24.css', 'css/layout-dial.css', 'css/kits-6-37.css', 'css/kits-6-42.css', 'css/fix-6-42.css', 'css/glass-6-42.css', 'css/touch-6-44.css', 'css/kits-6-45.css', 'css/kits-6-47-sculpted.css', 'css/dial-detail-6-48.css', 'css/fix-7-02.css', 'css/fix-7-03.css', 'css/sort-7-12.css', 'css/sheetrows-7-13.css', 'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/cover-thumb-p1.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/app/calls.js', 'js/app/splashstill.js',
+  'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'js/app/cover.js', 'img/cover-thumb-orig.webp', 'img/cover-thumb-v1.webp', 'img/cover-thumb-v2.webp', 'img/cover-thumb-r1.webp', 'img/cover-thumb-m1.webp', 'img/cover-thumb-m2.webp', 'img/cover-thumb-m3.webp', 'img/cover-thumb-p1.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/candlescan.js', 'js/app/candle.js', 'js/app/calls.js', 'js/app/splashstill.js',
   'js/boot-pre.js', 'js/boot-cover.js', 'js/config.js', 'js/holidays.js', 'js/mfcodes.js', 'js/isinmap.js', 'js/recordcheck.js', 'js/bsemap.js', 'js/stocklist.js', 'data/stock-list.json', 'js/core.js', 'js/vault.js', 'js/secure.js', 'js/account.js', 'js/gdrive.js', 'js/fstore.js', 'js/pushalerts.js', 'lib/firebase/firebase-app-compat-10.14.1.js', 'lib/firebase/firebase-messaging-compat-10.14.1.js', 'js/sectors.js', 'js/analytics.js', 'js/pdfdocs.js', 'js/net.js', 'js/livedata.js', 'js/charts.js', 'js/fdparse.js', 'js/fdocr.js', 'js/fdgroup.js', 'js/gsearch.js', 'js/stockanalysis.js', 'js/signals.js', 'js/themeopts.js', 'js/herochart.js', 'js/datacheck.js', 'js/foldtree.js', 'js/appname.js', 'js/app.js',
   // 3.13: start-up part of the app (index.html), then the parts js/app/lazy.js loads on first use
   'js/app/lazy.js', 'js/app/symalias.js', 'js/app/prices.js', 'js/app/upstox.js', 'js/app/shell.js', 'js/app/common.js', 'js/app/sheets.js', 'js/app/holdings.js', 'js/app/home.js', 'js/app/dial.js', 'js/app/folders.js', 'js/app/recordfix.js', 'js/app/lock.js', 'js/app/reminders.js', 'js/app/nav.js', 'js/app/account.js', 'js/app/famsync.js', 'js/app/snapshot.js', 'js/app/close-7-73.js', 'js/app/ask.js', 'js/app/mfcodes.js', 'js/sort-7-12.js', 'js/sheetrows-7-13.js', 'js/sheetclick-7-17.js', 'js/app/boot.js', 'js/nse-7-14.js',
@@ -137,10 +139,11 @@ var SHELL = [
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => {
     // 7.49: ?v= skips GitHub's 10-minute CDN copy, so a new version never keeps an old file (matching ignores the ?v=).
-    return c.addAll(SHELL.map(u => { return new Request(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION, { cache: 'reload' }); })).then(() => {
-      return Promise.all(SHELL.map(u => { return c.match(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION).then(r => { return r ? c.put(u, r) : null; }); }));
+    return c.addAll(SHELL.filter(u => !isStatic(u)).map(u => { return new Request(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION, { cache: 'reload' }); })).then(() => {
+      return Promise.all(SHELL.filter(u => !isStatic(u)).map(u => { return c.match(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION).then(r => { return r ? c.put(u, r) : null; }); }));
     });
-  }).then(() => { return self.skipWaiting(); }));
+  }).then(() => caches.open(STATIC)).then(c => Promise.all(SHELL.filter(isStatic).map(u => c.match(u).then(hit => hit || c.add(new Request(u, { cache: 'reload' }))))))
+  .then(() => { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', e => {
@@ -208,7 +211,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match('index.html', { cacheName: VERSION, ignoreSearch: true }).then(r => { return r || fetch(req); }));
     return;
   }
-  e.respondWith(caches.match(req, { cacheName: VERSION, ignoreSearch: true }).then(hit => {
+  e.respondWith(caches.match(req, { cacheName: VERSION, ignoreSearch: true }).then(h1 => h1 || caches.match(req, { cacheName: STATIC, ignoreSearch: true })).then(hit => {
     if (hit) return hit;
     const u2 = new URL(req.url); if (u2.origin === self.location.origin && !u2.search) u2.searchParams.set('v', VERSION);
     return fetch(u2.origin === self.location.origin ? new Request(u2.href, { cache: 'no-cache', credentials: req.credentials }) : req, { cache: 'no-cache' }).then(res => {

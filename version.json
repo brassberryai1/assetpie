@@ -1,6 +1,10 @@
 {
-  "version": "7.76",
+  "version": "7.80",
   "notes": [
+    "7.80: style files combined into one, images stay saved between updates, theme highlights skip shares flagged CHECK, clearer small text.",
+    "7.79: a red CHECK line marks shares with a missing or mismatched ISIN; automatic price refresh stops at 3:45 pm.",
+    "7.78: the wrong-company warning no longer treats words like Limited or Industries as a name match.",
+    "7.77: Market has a new Candle screen: nine candle combinations and three warning signals, scanned after each close across NSE and BSE shares.",
     "7.76: the Ask box is now a button in the top bar right beside search, on every screen, so it is one tap away instead of hidden in the menu. The menu entry stays. Nothing else changes.",
     "7.75: the Ask box answers a share's dividends - 'ITC dividend' gives the last two years of ex-dates and amounts per share and the total for the last twelve months, from Yahoo's own dividend events on the daily chart the app already calls, so no key and no new source. It is history: already-announced ex-dates, not today's news. The answer title also sits on its own line now instead of running into the first row.",
     "7.74: a Poochho box in the menu answers share-market questions from the app's own data - today's sector moves (whole market, grouped by the app's own sector map), the most traded shares by value, the biggest gainer and loser among his holdings, and any listed share's price, one-day move, 52-week range and return over a window. A share is found by symbol or name across all 6,054 NSE/BSE listings from data/stock-list.json, new listings included. Dividends, bonus and splits read data/nse/actions.json when the daily pull has produced it. A question outside the share market gets one short line saying so; a fact the app does not have says it has nothing on record.",
@@ -10,6 +14,30 @@
     "Each new theme has its own moving opening cover (Settings > Look & feel > Opening cover): Planner, Vision, Earth and Fire Glass. They loop smoothly and fade dark at the bottom so the app name stays readable."
   ],
   "history": [
+    {
+      "version": "7.80",
+      "notes": [
+        "7.80: style files combined into one, images stay saved between updates, theme highlights skip shares flagged CHECK, clearer small text."
+      ]
+    },
+    {
+      "version": "7.79",
+      "notes": [
+        "7.79: a red CHECK line marks shares with a missing or mismatched ISIN; automatic price refresh stops at 3:45 pm."
+      ]
+    },
+    {
+      "version": "7.78",
+      "notes": [
+        "7.78: the wrong-company warning no longer treats words like Limited or Industries as a name match."
+      ]
+    },
+    {
+      "version": "7.77",
+      "notes": [
+        "7.77: Market has a new Candle screen: nine candle combinations and three warning signals, scanned after each close across NSE and BSE shares."
+      ]
+    },
     {
       "version": "7.76",
       "notes": [

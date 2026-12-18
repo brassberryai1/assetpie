@@ -4,6 +4,7 @@
 # files the app reads from its own origin:
 #   data/nse/eod.json      the day, whole equity market
 #   data/nse/history.json  one new day appended for the symbols in data/nse/tracked.json
+#   data/nse/index-constituents.json  the companies in each index, for the index tiles' sheets (7.90)
 #   (data/nse/live.json is the other workflow, nse-live.yml, during market hours)
 #
 # No key, no account, no paid service: it uses NSE's public bhavcopy file and NSE's published MCP endpoints, for
@@ -34,6 +35,11 @@ jobs:
         run: node tools/nse-data.mjs bootstrap
       - name: Fetch the day's bhavcopy
         run: node tools/nse-data.mjs eod
+      # 7.90: the index tiles' sheets print the companies each index is made of, with the date this file carries. NSE
+      # Indices publishes one CSV per index; SENSEX comes from the Wikipedia list BSE's own article transcludes. A file
+      # that does not answer keeps yesterday's entry, so an index is never emptied by a bad day.
+      - name: Index constituents for the tile sheets
+        run: node tools/index-constituents.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Commit
         run: |
           git config user.name "MarketPulse NSE data"
@@ -48,3 +54,4 @@ jobs:
             git rebase -X theirs origin/main
             git push origin HEAD:main
           }
+

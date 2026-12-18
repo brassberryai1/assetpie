@@ -68,7 +68,19 @@ function openSheet(title, buildFn, actionsHtml, opts) {
 // 2.16.4: keep sheet buttons above the on-screen keyboard and its suggestion bar
 ((() => {
   const vv = window.visualViewport; if (!vv) return;
-  function upd() { const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty('--kb', (kb > 40 ? kb : 0) + 'px'); }
+  // 7.96: the sheet is sized and placed from the visible area itself, not from a keyboard height guessed out of
+  // innerHeight minus the visual viewport. On his phone the keyboard opened, Chrome scrolled the visual viewport to
+  // reach the search box, and the guess came out larger than the visible area - so the sheet was pushed up out of
+  // sight and the space above the keyboard was blank. --vvh is how tall the visible area is and --vvtop where it
+  // starts; the stylesheet pins .sheet-wrap to both, so a sheet is always the space between the top of the screen and
+  // the keyboard, and its body scrolls inside that.
+  function upd() {
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    const rs = document.documentElement.style;
+    rs.setProperty('--kb', (kb > 40 ? kb : 0) + 'px');
+    rs.setProperty('--vvh', Math.round(vv.height) + 'px');
+    rs.setProperty('--vvtop', Math.round(vv.offsetTop) + 'px');
+  }
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd();
 }))();
 // 2.17.2: a text box that keeps focus after its sheet closes leaves Samsung's autofill bar (saved names such as
@@ -211,3 +223,4 @@ function openHolding(id) {
   else if (h.type === 'stock' || h.type === 'mf') openStockSheet(h.id);
   else openForm(h.type, h);
 }
+

@@ -10305,3 +10305,10 @@ body{font-variant-numeric:tabular-nums}
 .idx-tab { flex: 1 1 0; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 700; }
 .idx-tab.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #06212b); }
 .idx-sh-tot { margin-top: 8px; font-weight: 700; }
+
+/* 7.96: a sheet is the visible area, not the layout viewport. With the phone keyboard open, Chrome Android shrinks the
+   visual viewport and may scroll it to reach a focused box; a sheet pinned to inset:0 then sits partly or wholly off
+   the top of the screen, which is what left the search screen blank above the keyboard. The wrap now starts where the
+   visible area starts and is exactly as tall as it, so the field stays at the top and the results scroll in the space
+   between it and the keyboard. */
+.sheet-wrap { inset: auto; top: var(--vvtop, 0px); left: 0; right: 0; height: var(--vvh, 100%); padding-bottom: 0; }

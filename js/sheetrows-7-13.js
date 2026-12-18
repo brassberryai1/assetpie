@@ -63,6 +63,41 @@ var SheetRows = (function () {
     var head = m[1].replace(/\s*\u00B7\s*$/, '');
     return '<small class="s13-sub"><span class="s13-subx">' + (head ? h(head) + ' \u00B7' : '') + '</span><span class="s13-qty">' + h(m[2]) + '</span>' + at + '</small>';
   }
+  // 7.90: a fund row is three tight lines, not a block. A fund has three things worth reading and two columns could only
+  // ever show two of them: the name (one line, ellipsis, value right-aligned), the folio and units with the NAV under it,
+  // and what went in against what it is worth today, with the fund's own XIRR where a buy date makes one honest - a fund
+  // without one shows no rate at all rather than an invented one. Built and measured at 390px: 67px a row.
+  function mfNavText(r) {
+    var m = (r && r.m) || {};
+    var p = +m.price;
+    if (!m.hasPrice || !(p > 0)) return '\u2014';
+    return Cx.fmtINR(p, 4);
+  }
+  function mfXirr(r) {
+    try {
+      if (typeof ledXirrOf !== 'function' || typeof LED_LAST === 'undefined') return null;
+      var x = ledXirrOf([r], LED_LAST, LED_LAST);
+      return (x && isFinite(x.rate)) ? x.rate * 100 : null;
+    } catch (e) { return null; }
+  }
+  function mfRowHtml(r, w) {
+    w = w || {};
+    var p = +w.pct;
+    var nm = (r && r.name) ? String(r.name) : ((r && r.h && r.h.symbol) ? String(r.h.symbol) : '\u2014');
+    var sub = String((r && r.sub) || '');   // "Folio 40113825295 \u00B7 3,014.228 units"
+    var xr = mfXirr(r);
+    var a = w.amt;
+    var aok = a !== null && a !== undefined && a !== '' && isFinite(+a);
+    return '<div class="s13-row s13-mfrow" role="row" data-id="' + h((r && r.id) || '') + '">' +
+      '<span class="mf3-a"><span class="mf3-nm">' + h(nm) + '</span><b class="mf3-val" data-amt>' + Cx.fmtShort((r && r.value) || 0) + '</b></span>' +
+      '<span class="mf3-b"><span class="mf3-sub">' + h(sub) + '</span><span class="mf3-nav">NAV ' + mfNavText(r) + '</span></span>' +
+      '<span class="mf3-c"><span class="mf3-inv">Inv ' + Cx.fmtShort((r && r.invested) || 0) + (xr === null ? '' : ' \u00B7 XIRR ' + Cx.fmtPct(xr)) + '</span>' +
+      '<span class="mf3-ret ' + (isFinite(p) ? tone(p) : 'muted') + '" data-amt>' + (isFinite(p) ? Cx.fmtPct(p) : '\u2014') + ' \u00B7 ' + gainText(aok ? a : null) + '</span></span>' +
+      // 7.90: the SIP slot. A holdings export carries no SIP contributions, so it holds nothing today; when there is a
+      // contribution series the third line picks it up. Never a zero or a guess in its place.
+      '<span class="mf3-sip" data-sip aria-hidden="true"></span>' +
+      '</div>';
+  }
   function headHtml(k, sortKey) {
     var x = head(k);
     var on = SORT_COL.hasOwnProperty(sortKey) ? SORT_COL[sortKey] : -1;
@@ -72,6 +107,7 @@ var SheetRows = (function () {
   // w: { pct, amt } for this holding over the Home Return Window
   function rowHtml(r, k, w) {
     w = w || {};
+    if (k === 'mf') return mfRowHtml(r, w);
     var p = +w.pct;
     var nm = (r && r.name) ? String(r.name) : '';
     if (!nm.trim()) nm = (r && r.h && r.h.symbol) ? String(r.h.symbol) : '\u2014';
@@ -93,10 +129,12 @@ var SheetRows = (function () {
   // the whole table: heading + rows; win(r) -> { pct, amt }
   function tableHtml(list, k, win, sortKey) {
     var rows = (list || []).map(function (r) { return rowHtml(r, k, typeof win === 'function' ? win(r) : null); }).join('');
-    return '<div class="s13-tbl ledcls-rows' + (hasPriceCol(k) ? ' s13-3' : ' s13-2') + '" role="table" aria-label="' + h(head(k)[0] + ' holdings') + '">' +
-      headHtml(k, sortKey) + (rows || '<div class="s13-empty muted small">Nothing in this class yet.</div>') + '</div>';
+    // 7.90: funds are one block per fund, so there is no column heading to print - every figure on the row says what it is
+    var isMf = (k === 'mf');
+    return '<div class="s13-tbl ledcls-rows' + (isMf ? ' s13-mf3' : (hasPriceCol(k) ? ' s13-3' : ' s13-2')) + '" role="table" aria-label="' + h(head(k)[0] + ' holdings') + '">' +
+      (isMf ? '' : headHtml(k, sortKey)) + (rows || '<div class="s13-empty muted small">Nothing in this class yet.</div>') + '</div>';
   }
-  return { HEAD: HEAD, SORT_COL: SORT_COL, hasPriceCol: hasPriceCol, priceText: priceText, gainText: gainText, avgText: avgText, subHtml: subHtml, headHtml: headHtml, rowHtml: rowHtml, tableHtml: tableHtml };
+  return { HEAD: HEAD, SORT_COL: SORT_COL, hasPriceCol: hasPriceCol, priceText: priceText, gainText: gainText, avgText: avgText, subHtml: subHtml, headHtml: headHtml, mfNavText: mfNavText, mfXirr: mfXirr, mfRowHtml: mfRowHtml, rowHtml: rowHtml, tableHtml: tableHtml };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SheetRows;
 

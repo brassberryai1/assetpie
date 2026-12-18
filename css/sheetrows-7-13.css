@@ -73,3 +73,8 @@
   .s13-cp b, .s13-cv b { font-size: 13.5px; }
   .s13-cp small, .s13-cv small { font-size: 11px; }
 }
+
+/* 7.88: the heading row scrolls with its list instead of sticking under the sheet's own title bar. Two bars stacked at
+   the top of a phone sheet cost a row of screen, and the sticky one cut the first visible row in half - which is what he
+   saw in the class sheet. The sheet already keeps its title fixed, so the column names do not need a second fixed bar. */
+.s13-h { position: static; top: auto; z-index: auto; }

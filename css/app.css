@@ -3320,3 +3320,28 @@ body:has(.tp-sec) .topbar { background: var(--bg); -webkit-backdrop-filter: none
 .cl-brokers.cl-scroll { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }
 .cl-brokers.cl-scroll::-webkit-scrollbar { display: none; }
 .cl-brokers.cl-scroll .cl-chip { flex: 0 0 auto; }
+
+/* == 7.87: the screen stays where he put it ==
+   On a phone the page was moving under his finger for four separate reasons, all of them in the browser's own
+   viewport handling rather than in the app's layout:
+   1. a field under 16px takes focus -> iOS Safari zooms the whole page and leaves it zoomed. Every search box here is
+      15px, so tapping search enlarged and shifted the whole screen and nothing put it back.
+   2. a quick double tap on a card -> iOS zooms in and stays there.
+   3. 100vh on iOS and Android is the LARGE viewport (browser bars hidden), so .main was ~110px taller than the visible
+      area: the page could always be dragged a little even when the content fitted, and the fixed bars sat under the
+      browser's bar.
+   4. a sheet was sized from that same large viewport, so its last row could sit behind the phone's own navigation bar
+      and could not be scrolled clear of it.
+   Fixed with 16px fields on iOS only, touch-action on the page (pinch still works), dvh for heights, and a bottom
+   padding on the sheet that covers the system bar. Desktop (700px and up) is untouched. */
+html { touch-action: manipulation; }
+html, body { overscroll-behavior-x: none; }
+.main { min-height: calc(100dvh - var(--top-h)); }
+@supports (-webkit-touch-callout: none) { input, select, textarea { font-size: 16px; } }
+@media (max-width: 699px) {
+  .sheet-wrap { height: 100dvh; }
+  .sheet { height: calc(100dvh - 24px - env(safe-area-inset-top, 0px)); }
+  .sheet-wrap.sz-form .sheet { max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px)); }
+  .sheet-body { padding-bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), 20px)); }
+  .modal { max-height: 82dvh; }
+}

@@ -7,6 +7,32 @@
 // unless the user moves it to a real "Not trading" sub-folder.
 var volJob = null, VOL_TTL = 7 * 86400000;
 var volTried = {};
+  // 7.111: a price can be old and still be the right price; it can also be today's and belong to another company. BSE Ltd
+// sat at Rs 3.63 for a week because a wrong BSE scrip code priced it as BSEL Algo, and the screen said only "this price
+// is not from today". These two checks say the harder thing, in plain words, next to the price.
+function priceWarn(h, q) {
+  try {
+    if (!h || h.type !== 'stock') return null;
+    const isin = String(h.isin || '').toUpperCase().trim();
+    const code = String(h.bseCode || '').trim();
+    if (/^\d{6}$/.test(code) && /^IN[A-Z0-9]{10}$/.test(isin) && C.listedInfo) {
+      const byCode = C.listedInfo(code);
+      if (byCode && byCode.isin && String(byCode.isin).toUpperCase() !== isin) {
+        return { text: 'wrong company', why: 'BSE code ' + code + ' belongs to ' + (byCode.name || 'another company') + ', not to ' + (h.name || h.symbol) + '. This price is not this holding\u2019s price.' };
+      }
+    }
+    const t = q && (+q.time || 0);
+    if (t) {
+      const days = Math.floor((Date.now() - t) / 86400000);
+      if (days >= 1) return { text: 'no fetch since ' + C.fmtDate(new Date(t)), why: 'The last successful price fetch for this holding was ' + days + ' day' + (days > 1 ? 's' : '') + ' ago. The price shown is that one.' };
+    }
+    return null;
+  } catch (e) { return null; }
+}
+const priceWarnHtml = (h, q) => {
+  const w = priceWarn(h, q);
+  return w ? `<small class="px-stamp bad"${(w.why ? ` title="${esc(w.why)}"` : '')}>${esc(w.text)}</small>` : '';
+};
 function ensureVol(force) {
   if (volJob) return volJob;
   CACHE.vol3m = CACHE.vol3m || {};
@@ -77,32 +103,6 @@ function rowHtmlBase(r, mode) {
   const units = r.type === 'stock' ? +r.h.qty : (r.type === 'mf' ? +(r.h.units || r.h.qty) : 0);
   const avg = r.type === 'stock' ? +r.h.avgPrice : (units > 0 && +r.invested > 0 ? +r.invested / units : 0);
   const avgTxt = mkt && avg > 0 ? `Avg ${(r.type === 'mf' ? C.fmtNum(avg, 4) : C.fmtINR(avg))}` : (mkt ? 'Avg —' : '');
-  // 7.111: a price can be old and still be the right price; it can also be today's and belong to another company. BSE Ltd
-  // sat at Rs 3.63 for a week because a wrong BSE scrip code priced it as BSEL Algo, and the screen said only "this price
-  // is not from today". These two checks say the harder thing, in plain words, next to the price.
-  function priceWarn(h, q) {
-    try {
-      if (!h || h.type !== 'stock') return null;
-      const isin = String(h.isin || '').toUpperCase().trim();
-      const code = String(h.bseCode || '').trim();
-      if (/^\d{6}$/.test(code) && /^IN[A-Z0-9]{10}$/.test(isin) && C.listedInfo) {
-        const byCode = C.listedInfo(code);
-        if (byCode && byCode.isin && String(byCode.isin).toUpperCase() !== isin) {
-          return { text: 'wrong company', why: 'BSE code ' + code + ' belongs to ' + (byCode.name || 'another company') + ', not to ' + (h.name || h.symbol) + '. This price is not this holding\u2019s price.' };
-        }
-      }
-      const t = q && (+q.time || 0);
-      if (t) {
-        const days = Math.floor((Date.now() - t) / 86400000);
-        if (days >= 1) return { text: 'no fetch since ' + C.fmtDate(new Date(t)), why: 'The last successful price fetch for this holding was ' + days + ' day' + (days > 1 ? 's' : '') + ' ago. The price shown is that one.' };
-      }
-      return null;
-    } catch (e) { return null; }
-  }
-  const priceWarnHtml = (h, q) => {
-    const w = priceWarn(h, q);
-    return w ? `<small class="px-stamp bad"${(w.why ? ` title="${esc(w.why)}"` : '')}>${esc(w.text)}</small>` : '';
-  };
   // 6.19: which source gave the price, when it arrived, or why there is no price today (never yesterday's price as today's)
   const ysPx = r.type === 'stock' ? C.yahooSymbol(r.h.symbol, r.h.exchange) : '';
   const stamp = r.type === 'stock' ? priceStamp(CACHE.quotes[ysPx], ysPx) : null;

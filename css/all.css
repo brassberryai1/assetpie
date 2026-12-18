@@ -10320,3 +10320,18 @@ body{font-variant-numeric:tabular-nums}
    max-height resolves against the flex parent's height and did not clamp here - the sheet stayed 662px tall inside a
    420px visible area, so its top went off the screen. var(--vvh) is the number that cannot be mis-resolved. */
 .sheet-wrap > .sheet { height: auto; max-height: calc(var(--vvh, 100vh) - 24px - env(safe-area-inset-top, 0px)); }
+
+/* 7.100: the three figures on a holdings row follow the theme instead of sitting in fixed colours. The share count was
+   already the theme's accent; the price was plain text and the average buy cost plain grey, so on a themed sheet they
+   read as three unrelated colours. All three now come from --accent, each at a different mix with the theme's own text
+   and muted colours, so every one of the 113 themes gets its own family automatically and none of them is a fixed value.
+   The accent line first as the fallback for a browser without color-mix(). */
+/* his correction: the count takes the theme's primary accent, the price and the average take its SECOND colour, so the
+   three read as one family with two tones rather than three of the same. --accent2 is the second colour the themes already
+   define; where a theme does not set it the fallback keeps the row legible rather than inventing a colour. */
+.s13-cp b { color: var(--accent2, var(--accent, var(--text))); color: color-mix(in oklab, var(--accent2, var(--accent, var(--text))) 86%, var(--text) 14%); }
+.s13-sub .s13-avg { color: var(--accent2, var(--muted)); color: color-mix(in oklab, var(--accent2, var(--muted)) 52%, var(--muted) 48%); }
+/* 7.100: the sheet head gets an opaque lip under its own edge, so a row or a hint line scrolled up stops behind the title
+   bar instead of being cut in half across the boundary. */
+.sheet-head { position: relative; z-index: 3; }
+.sheet-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: var(--bg); pointer-events: none; }

@@ -10303,7 +10303,7 @@ body{font-variant-numeric:tabular-nums}
    made of one tap away - instead of both stacked into a very long scroll. */
 .idx-tabs { display: flex; gap: 6px; margin: 2px 0 10px; }
 .idx-tab { flex: 1 1 0; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 700; }
-.idx-tab.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #06212b); }
+.idx-tab.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, var(--bg)); }
 .idx-sh-tot { margin-top: 8px; font-weight: 700; }
 
 /* 7.96: a sheet is the visible area, not the layout viewport. With the phone keyboard open, Chrome Android shrinks the

@@ -121,7 +121,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.107';
+var VERSION = 'b2-web-v7.108';
 var STATIC = 'mp-static-1'; // images and libraries: kept across updates. Change this name when one of them changes.
 var isStatic = u => /^(\.\/)?(lib|img|icons)\//.test(u);
 var SHELL = ['css/all.css', 
@@ -169,7 +169,16 @@ self.addEventListener('install', e => {
       await c.addAll(SHELL.filter(u => !isStatic(u)).map(u => { return new Request(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION, { cache: 'reload' }); }));
       await Promise.all(SHELL.filter(u => !isStatic(u)).map(u => { return c.match(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION).then(r => { return r ? c.put(u, r) : null; }); }));
       if (await bundleOk()) break;
-      if (attempt === 4) throw new Error('the files on the server are not ' + VERSION + ' yet');
+      // 7.108: never fail the install. A failed install leaves him with no service worker at all, and a page with no
+      // active worker cannot be installed as an app - which is exactly what he hit: the desktop icon stopped being
+      // offered. If the server is still serving the previous files after four tries, keep the worker, drop the cache it
+      // just filled, and let the fetch handler pull each file from the network on demand: no stale bundle pinned, and
+      // still installable.
+      if (attempt === 4) {
+        await caches.delete(VERSION);
+        await self.skipWaiting();
+        return;
+      }
       await new Promise(r => setTimeout(r, 5000));
     }
     const cs = await caches.open(STATIC);

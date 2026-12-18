@@ -91,6 +91,8 @@
  * 7.10: phone alerts: js/pushalerts.js, js/app/push.js and the vendored Firebase compat scripts (lib/firebase/, pinned 10.14.1)
  *       precached; push + notificationclick handlers below show FCM alerts and open the app at this worker's scope (works at
  *       the GitHub Pages sub-path and at the Firebase Hosting root alike).
+ * 7.90: an index tile opens its own sheet - the family's holdings in the index and the companies it is made of - and the
+ * Mutual Funds sheet reads three lines to a fund. Both live in files this shell already carries.
  * Bump VERSION whenever any shell file changes so clients pick up the new build.
 
 
@@ -119,7 +121,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.89';
+var VERSION = 'b2-web-v7.90';
 var STATIC = 'mp-static-1'; // images and libraries: kept across updates. Change this name when one of them changes.
 var isStatic = u => /^(\.\/)?(lib|img|icons)\//.test(u);
 var SHELL = ['css/all.css', 
@@ -248,3 +250,4 @@ self.addEventListener('notificationclick', e => {
     return c ? c.focus() : self.clients.openWindow(url);
   }));
 });
+

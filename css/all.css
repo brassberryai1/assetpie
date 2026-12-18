@@ -10316,3 +10316,7 @@ body{font-variant-numeric:tabular-nums}
    full height of the list and overflow the sheet instead of scrolling inside it - and with the sheet pinned to the
    visible area that overflow went up past the top of the screen. min-height:0 is what makes the body the scroll region. */
 .sheet-body { min-height: 0; }
+/* 7.96: the sheet's own height is capped against the visible area in pixels rather than a percentage. A percentage
+   max-height resolves against the flex parent's height and did not clamp here - the sheet stayed 662px tall inside a
+   420px visible area, so its top went off the screen. var(--vvh) is the number that cannot be mis-resolved. */
+.sheet-wrap > .sheet { height: auto; max-height: calc(var(--vvh, 100vh) - 24px - env(safe-area-inset-top, 0px)); }

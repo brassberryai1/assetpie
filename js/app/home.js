@@ -1016,7 +1016,7 @@ function openIdxSheet(sym) {
       const extra = idxMerge(s.out.filter(r => { return idxInSector(r, spec); }));
       if (extra.length) {
         x += '<div class="idx-sh-t idx-sh-t2">In this sector, not in the index</div>' +
-          '<p class="hint">' + esc(extra.length + (extra.length === 1 ? ' holding' : ' holdings') + ' the app\u2019s sector map puts in ' + (spec.ind && spec.ind.length ? spec.ind.join(' / ') : spec.sector)) + '</p>' +
+          '<p class="hint">' + esc(extra.length + (extra.length === 1 ? ' holding' : ' holdings') + ' the app\u2019s sector map puts in ' + (spec.ind && spec.ind.length ? spec.ind.join(' / ') : spec.sector) + (extra.onSymbol ? ' \u00B7 ' + extra.onSymbol + ' merged on the symbol, not on an ISIN' : '')) + '</p>' +
           (SR ? SR.tableHtml(extra, 'stock', winIdx, '') : '');
       }
     }

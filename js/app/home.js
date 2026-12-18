@@ -840,9 +840,179 @@ function bindIndexTiles(root) {
   $$('.idx-tile', root || document).forEach(b => {
     b.onclick = () => {
       const r = indexRows().filter(x => { return x.sym === b.getAttribute('data-idx'); })[0]; if (!r) return;
+      // 7.90: a tile opens the index's own sheet - the family's holdings in it and, where a list exists, the companies
+      // the index is made of. INDIA VIX has no shares in it, so it stays a plain tile that only reports its level.
+      if (!r.vix && typeof openIdxSheet === 'function') { openIdxSheet(r.sym); return; }
       toast(r.name + ' ' + C.fmtNum(r.price, 2) + ' · ' + C.fmtPct(r.pct) + (isFinite(r.prevClose) ? ` · prev close ${C.fmtNum(r.prevClose, 2)}` : ''));
     };
   });
+}
+// ---------------- 7.90: an index tile's own sheet ----------------
+// A tile answers "how is this index today". Tapping it has to answer the two things that number cannot: which of the
+// family's holdings are in the index, and which shares the index is made of. Neither is guessed.
+//  - holdings: matched against the index's own constituent list, ISIN first and then the NSE symbol (a statement can
+//    carry one without the other), in the same family scope Home is showing - a class filter on Home does not shrink it;
+//  - constituents: data/nse/index-constituents.json, written once a day from NSE Indices' own files (SENSEX from the
+//    Wikipedia page BSE's own article transcludes, and named as such on the sheet), printed with the date the file
+//    carries, so a stale list can never pass for today's.
+// Nothing is dropped quietly: the line above the holdings says how many matched, how many carry no price, and how many
+// could not be checked at all.
+var IDX_CONST = { data: null, at: 0, err: '', job: null };
+function idxConstLoad(force) {
+  if (IDX_CONST.job) return IDX_CONST.job;
+  if (!force && IDX_CONST.data && (Date.now() - IDX_CONST.at) < 6 * 3600 * 1000) return Promise.resolve(IDX_CONST.data);
+  IDX_CONST.job = fetch('data/nse/index-constituents.json', { cache: 'no-store', credentials: 'same-origin' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => { IDX_CONST.data = j; IDX_CONST.at = Date.now(); IDX_CONST.err = ''; return j; })
+    .catch(e => { IDX_CONST.err = (e && e.message) || String(e); return IDX_CONST.data; })
+    .then(d => { IDX_CONST.job = null; return d; });
+  return IDX_CONST.job;
+}
+function idxConstEntry(name) {
+  const d = IDX_CONST.data;
+  const e = d && d.indices && d.indices[name];
+  return (e && e.rows && e.rows.length) ? e : null;
+}
+function idxDateText(iso) {
+  const p = String(iso || '').split('-');
+  if (p.length !== 3) return String(iso || '');
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return (+p[2]) + ' ' + (m[(+p[1]) - 1] || '') + ' ' + p[0];
+}
+// the family's stocks, in the same scope the Home screen is showing
+function idxFamilyStocks() {
+  try {
+    const t = summarizeForRender(scopeOpts('stock'));
+    return ((t && t.rows) || []).filter(r => { return (+r.value || 0) > 0.5; });
+  } catch (e) { return []; }
+}
+function idxSymOf(h) {
+  try { if (window.NseData && NseData.nseSymbol) { const s = NseData.nseSymbol(h); if (s) return s; } } catch (e) { }
+  return String((h && h.symbol) || '').toUpperCase().replace(/\.(NS|BO)$/, '').trim();
+}
+// which of the family's stocks are in this index, which are not, and which could not be checked at all
+function idxSplit(rows) {
+  const byIsin = {}, bySym = {};
+  (rows || []).forEach(c => {
+    if (c && c[1]) byIsin[String(c[1]).toUpperCase()] = 1;
+    if (c && c[0]) bySym[String(c[0]).toUpperCase()] = 1;
+  });
+  const inIdx = [], out = [], blind = [];
+  idxFamilyStocks().forEach(r => {
+    const h = r.h || {};
+    const isin = String(h.isin || '').trim().toUpperCase();
+    const sym = idxSymOf(h);
+    if (!isin && !sym) { blind.push(r); return; }
+    if ((isin && byIsin[isin]) || (sym && bySym[sym])) inIdx.push(r); else out.push(r);
+  });
+  return { inIdx: inIdx, out: out, blind: blind };
+}
+// 7.90: a sector index covers more of the family than the index itself does, so the sheet also names the stocks the
+// app's own sector map puts in that sector and the index leaves out. The names are the ones js/sectors.js already uses.
+// NIFTY PSU BANK has no entry: the sector map knows "Banks" but not which of them are state owned, so nothing is claimed.
+var IDX_SECTOR = {
+  'NIFTY BANK': { sector: 'Financial Services', ind: ['Banks'] },
+  'NIFTY IT': { sector: 'Technology' },
+  'NIFTY AUTO': { sector: 'Consumer Cyclical', ind: ['Automobiles', 'Auto components'] },
+  'NIFTY PHARMA': { sector: 'Healthcare' },
+  'NIFTY FMCG': { sector: 'Consumer Defensive' },
+  'NIFTY METAL': { sector: 'Basic Materials' },
+  'NIFTY REALTY': { sector: 'Real Estate' },
+  'NIFTY ENERGY': { sector: 'Energy' },
+  'NIFTY FIN SERVICE': { sector: 'Financial Services' },
+  'NIFTY INFRA': { sector: 'Industrials' },
+  'NIFTY MEDIA': { sector: 'Communication Services' }
+};
+function idxInSector(r, spec) {
+  if (!spec) return false;
+  let s = null;
+  try { s = (window.Sectors && Sectors.lookup) ? Sectors.lookup((r.h || {}).symbol, [r.name]) : null; } catch (e) { s = null; }
+  if (!s) return false;
+  if (spec.ind && spec.ind.length) return spec.ind.indexOf(s.industry) >= 0;
+  return s.sector === spec.sector;
+}
+function openIdxSheet(sym) {
+  const r0 = indexRows().filter(x => { return x.sym === sym; })[0];
+  if (!r0) return;
+  const name = r0.name;
+  const from = ledFrom, to = ledToIdx();
+  const SR = window.SheetRows || null;
+  const winOf = r => {
+    const native = (from === 0 && to === LED_LAST) ? 'day' : ((from === LED_LAST && to === LED_LAST) ? 'all' : '');
+    const pct = ledRowPct(r, from, to);
+    let amt = NaN;
+    if (native === 'day') amt = +r.dayChange;
+    else if (native === 'all') amt = +r.pnl;
+    else { const e = ledEnds(r, from, to); amt = e ? e.v1 - e.v0 : NaN; }
+    return { pct: pct, amt: amt };
+  };
+  const headHtml = () => {
+    const rr = indexRows().filter(x => { return x.sym === sym; })[0] || r0;
+    return '<div class="idx-sh-head"><small class="dds-lbl">' + esc(name) + '</small>' +
+      '<b class="dds-val">' + C.fmtNum(rr.price, 2) + '</b>' +
+      '<span class="dds-day ' + (isFinite(rr.pct) ? cls(rr.pct) : 'muted') + '">' + (isFinite(rr.pct) ? C.fmtPct(rr.pct) : '—') + ' · today</span>' +
+      '<small class="dds-sub">' + esc(idxSrcText(rr)) + (isFinite(rr.prevClose) ? ' · prev close ' + C.fmtNum(rr.prevClose, 2) : '') + '</small></div>';
+  };
+  const holdingsHtml = () => {
+    const e = idxConstEntry(name);
+    if (!e) {
+      const why = IDX_CONST.err ? ' (' + esc(IDX_CONST.err) + ')' : (IDX_CONST.data ? '' : ' · still loading');
+      return '<div class="idx-sh-sec"><div class="idx-sh-t">In your family</div>' +
+        '<p class="hint">The constituent list for ' + esc(name) + ' is not in the app’s data file right now' + why +
+        ', so this sheet cannot say which of your holdings are in it. The level above is live either way.</p></div>';
+    }
+    const s = idxSplit(e.rows);
+    const noPx = s.inIdx.filter(r => { return !((r.m && r.m.hasPrice && +r.m.price > 0)); }).length;
+    const bits = [s.inIdx.length + (s.inIdx.length === 1 ? ' holding' : ' holdings') + ' in ' + name];
+    if (noPx) bits.push(noPx + ' without a price');
+    if (s.out.length) bits.push(s.out.length + ' of your other stocks ' + (s.out.length === 1 ? 'is' : 'are') + ' not in this index');
+    if (s.blind.length) bits.push(s.blind.length + ' with no ISIN or symbol, so ' + (s.blind.length === 1 ? 'it' : 'they') + ' could not be checked');
+    let x = '<div class="idx-sh-sec"><div class="idx-sh-t">In your family</div><p class="hint">' + esc(bits.join(' · ')) + '</p>';
+    x += s.inIdx.length
+      ? (SR ? SR.tableHtml(s.inIdx, 'stock', winOf, '') : '<p class="hint">' + esc(s.inIdx.length + ' holdings') + '</p>')
+      : '<p class="hint">None of your holdings are in this index.</p>';
+    const spec = IDX_SECTOR[name];
+    if (spec) {
+      const extra = s.out.filter(r => { return idxInSector(r, spec); });
+      if (extra.length) {
+        x += '<div class="idx-sh-t idx-sh-t2">In this sector, not in the index</div>' +
+          '<p class="hint">' + esc(extra.length + (extra.length === 1 ? ' holding' : ' holdings') + ' the app’s sector map puts in ' + (spec.ind && spec.ind.length ? spec.ind.join(' / ') : spec.sector)) + '</p>' +
+          (SR ? SR.tableHtml(extra, 'stock', winOf, '') : '');
+      }
+    }
+    return x + '</div>';
+  };
+  const constHtml = () => {
+    const e = idxConstEntry(name);
+    if (!e) {
+      if (!IDX_CONST.data && !IDX_CONST.err) return '<div class="idx-sh-sec"><div class="idx-sh-t">Constituents</div><p class="hint">Loading the constituent list…</p></div>';
+      return '<div class="idx-sh-sec"><div class="idx-sh-t">Constituents</div><p class="hint">No constituent list for ' + esc(name) + ' is available, so the companies in it are not shown here.</p></div>';
+    }
+    const d = IDX_CONST.data;
+    const mine = {};
+    idxFamilyStocks().forEach(r => {
+      const h = r.h || {};
+      const i = String(h.isin || '').trim().toUpperCase();
+      const sy = idxSymOf(h);
+      if (i) mine['i:' + i] = 1;
+      if (sy) mine['s:' + sy] = 1;
+    });
+    let rows = '';
+    (e.rows || []).forEach(c => {
+      const sy = String(c[0] || '').toUpperCase();
+      const isin = String(c[1] || '').toUpperCase();
+      const held = (isin && mine['i:' + isin]) || (sy && mine['s:' + sy]);
+      rows += '<div class="idx-c-row"><span class="idx-c-sym">' + esc(sy) + '</span><span class="idx-c-nm">' + esc(c[2] || '') + '</span><span class="idx-c-own">' + (held ? 'held' : '') + '</span></div>';
+    });
+    return '<div class="idx-sh-sec"><div class="idx-sh-t">Constituents · as on ' + esc(idxDateText(d.asOf)) + '</div>' +
+      '<p class="hint">' + esc((e.rows || []).length + ((e.rows || []).length === 1 ? ' company' : ' companies')) + ' · ' + esc(e.src || 'NSE Indices') + '</p>' +
+      '<div class="idx-c-list">' + rows + '</div></div>';
+  };
+  openSheet('◎ ' + name, body => {
+    const draw = () => { body.innerHTML = '<div class="dds">' + headHtml() + holdingsHtml() + constHtml() + '</div>'; };
+    draw();
+    if (!IDX_CONST.data) idxConstLoad().then(draw);
+  }, '', { size: 'form' });
 }
 function indicesCard(extraCls) { return `<div class="card idx-card ${(extraCls || '')}"><h3>Market indices · today <span class="muted small">heatmap</span></h3><div class="idx-box">${indicesInner()}</div></div>`; }
 
@@ -2033,4 +2203,5 @@ function bindLedPanel(root) {
   if (fb) fb.oninput = () => sync('b');
   ledPaintWin(el);
   }
+
 

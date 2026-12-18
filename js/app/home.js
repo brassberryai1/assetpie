@@ -1868,7 +1868,9 @@ function ledBreakRowsHtml(W) {
   return list.map(c => {
     const k = c[0];
     const o = (WB.classes || {})[k];
-    const pct = o && isFinite(o.pct) ? o.pct : NaN;
+    // 7.94: no class percentage until the price history for this window has finished loading
+    const pend = !!(WB && WB.needHist && !ledHistCache());
+    const pct = (!pend && o && isFinite(o.pct)) ? o.pct : NaN;
     const n = ledCount(k, rows);
     return '<button type="button" class="led-row' + (k === inView ? ' in-view' : '') + '" data-ledk="' + k + '" aria-label="' + esc(c[1] + ', ' + C.fmtShort(value[k]) + ', open the holdings') + '"><i class="led-dot" aria-hidden="true"></i><div class="led-row-mid"><b>' + esc(c[1]) + '</b><small>' + esc(ledSubLine(k, rows, n) + (k === inView ? ' \u00B7 in view' : '')) + '</small></div><div class="led-row-val"><b data-amt>' + C.fmtShort(value[k]) + '</b><small class="' + (isFinite(pct) ? cls(pct) : 'muted') + '" data-amt' + (isFinite(pct) ? '' : ' title="no price history for this window"') + '>' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + '</small></div><i class="led-go" aria-hidden="true">\u203A</i></button>';
   }).join('');
@@ -2015,18 +2017,52 @@ function openLedClsSheet(k) {
   // 7.13: a small table with a heading row (Stock | Price | Value; FDs and Other: name | Value) from js/sheetrows-7-13.js
   const SR = window.SheetRows || null;
   const tableHtml = list => { const st = stNow(); return SR ? SR.tableHtml(list, k, ctx.win, st ? st.k : '') : '<div class="dds-rows ledcls-rows">' + rowsOld(list) + '</div>'; };
+  // 7.94: the header is a function of the finished data, not of the moment the sheet opened. While the price-history
+  // batch is still filling, a window figure is computed on part of the class and moves under him as the rest lands - he
+  // saw "on 28 of 46 holdings" and +0.52% on a cold load whose settled figure is 45 of 46 and +2.06%. So nothing is
+  // printed until the batch has finished: the percentage is an ellipsis, the coverage line is not there to be read as
+  // final, the XIRR is withheld, and the sub line says the prices are still loading. When the batch lands the header
+  // and the rows are redrawn once from the finished data, and after that nothing can move them: the history is cached.
+  const headVals = () => {
+    const ww = ledWindow(t, from, to);
+    const cww = (ww.classes || {})[k] || null;
+    const pend = !!(ww && ww.needHist && !ledHistCache());
+    const p = (!pend && cww && isFinite(cww.pct)) ? cww.pct : NaN;
+    const cov = (pend || !cww || !(cww.miss > 0) || !(cww.rows > 0)) ? '' : ' \u00B7 on ' + (cww.rows - cww.miss) + ' of ' + cww.rows + ' holdings';
+    const x2 = pend ? null : ((from === LED_LAST && to === LED_LAST) ? ledXirrOf(rows, from, to) : null);
+    const xl = !x2 ? '' : (isFinite(x2.rate)
+      ? '<small class="dds-xirr">XIRR ' + C.fmtPct(x2.rate * 100) + ' <span class="muted">\u00B7 per year, ' + esc(x2.basis) + (x2.m && x2.n < x2.m ? ' \u00B7 ' + x2.n + ' of ' + x2.m + ' priced' : '') + '</span></small>'
+      : '<small class="dds-xirr muted">XIRR: ' + esc(x2.why) + '</small>');
+    return { pend: pend, pct: p, cov: cov, xrLine: xl };
+  };
+  const headInner = () => {
+    const hv = headVals();
+    return '<small class="dds-lbl">' + esc(meta[1]) + '</small>' +
+      '<b class="dds-val" data-amt>' + C.fmtShort(t.value || 0) + '</b>' +
+      '<span class="dds-day ' + (isFinite(hv.pct) ? cls(hv.pct) : 'muted') + '">' + (hv.pend ? '\u2026' : (isFinite(hv.pct) ? C.fmtPct(hv.pct) : '\u2014')) + ' \u00B7 ' + esc(W) + hv.cov + '</span>' +
+      hv.xrLine +
+      '<small class="dds-sub">' + (mergeStocks && rows.length !== holdings.length ? (rows.length + (rows.length === 1 ? ' stock' : ' stocks') + ' \u00B7 ' + holdings.length + ' holdings') : (rows.length + (rows.length === 1 ? ' holding' : ' holdings'))) + ' \u00B7 invested ' + C.fmtShort(t.invested || 0) + (hv.pend ? ' \u00B7 prices still loading\u2026' : '') + '</small>' + sortLine();
+  };
   openSheet('\u25C9 ' + meta[1], body => {
     body.innerHTML = '<div class="dds">' +
-      '<div class="ledcls-head"><small class="dds-lbl">' + esc(meta[1]) + '</small>' +
-      '<b class="dds-val" data-amt>' + C.fmtShort(t.value || 0) + '</b>' +
-      '<span class="dds-day ' + (isFinite(pct) ? cls(pct) : 'muted') + '">' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + ' \u00B7 ' + esc(W) + covLine + '</span>' +
-      xrLine +
-      '<small class="dds-sub">' + (mergeStocks && rows.length !== holdings.length ? (rows.length + (rows.length === 1 ? ' stock' : ' stocks') + ' \u00B7 ' + holdings.length + ' holdings') : (rows.length + (rows.length === 1 ? ' holding' : ' holdings'))) + ' \u00B7 invested ' + C.fmtShort(t.invested || 0) + '</small>' + sortLine() + '</div>' +
+      '<div class="ledcls-head" data-ledh="1">' + headInner() + '</div>' +
       tableHtml(listNow()) +
       '<div class="row gap wrap mt"><button type="button" class="btn ghost sm" data-ledclsf="1">Show only this on Home</button></div>' +
       '</div>';
     const f = $('[data-ledclsf]', body);
     if (f) f.onclick = () => { closeTop(); setClsFilter(k); };
+    // 7.94: the batch that fills this window's prices - redraw the header and the rows once, from the finished data
+    if (headVals().pend) {
+      try {
+        ledHistory().then(() => {
+          const hd = $('[data-ledh]', body);
+          if (!hd || !document.body.contains(hd)) return;
+          hd.innerHTML = headInner();
+          const box = $('.ledcls-rows', body);
+          if (box) box.outerHTML = tableHtml(listNow());
+        });
+      } catch (e) { }
+    }
     const host = body.closest('.sheet');
     // 7.13: the heading row sticks to the top of the scrolling sheet, on the sheet's own colour
     const s13Fit = () => {
@@ -2096,7 +2132,7 @@ function ledPanelHtml(t) {
     '<div class="led-dial" role="button" tabindex="0" aria-label="Open the big dial" style="--g:' + g + '">' + ledRingSvg(g) +
     '<span class="led-face"><small class="led-face-lbl">' + esc(scopeLbl) + '</small><b class="led-face-val" data-amt>' + C.fmtShort(t.value) + '</b><span class="led-face-pct ' + (up ? 'up' : 'dn') + '" data-amt>' + (up ? '\u25B2' : '\u25BC') + ' ' + C.fmtPct(t.dayChangePct) + '</span></span></div></div>' +
     '<div class="led-orbs">' + (typeof dialOrbsHtml === 'function' ? dialOrbsHtml() : '') + '</div>' +
-    '<div class="led-return"><div class="led-return-head"><small class="led-lbl">Return Window</small><span class="led-return-val"><b id="ledRetLbl">' + esc(ledWinLabel()) + '</b> \u00B7 <b id="ledRetVal" class="' + (isFinite(W.pct) ? cls(W.pct) : 'muted') + '" data-amt>' + (isFinite(W.pct) ? C.fmtPct(W.pct) : '\u2014') + '</b></span></div>' +
+    '<div class="led-return"><div class="led-return-head"><small class="led-lbl">Return Window</small><span class="led-return-val"><b id="ledRetLbl">' + esc(ledWinLabel()) + '</b> \u00B7 <b id="ledRetVal" class="' + ((W.needHist && !ledHistCache()) ? 'muted' : (isFinite(W.pct) ? cls(W.pct) : 'muted')) + '" data-amt>' + ((W.needHist && !ledHistCache()) ? '\u2026' : (isFinite(W.pct) ? C.fmtPct(W.pct) : '\u2014')) + '</b></span></div>' +
     '<div class="led-slider"><div class="led-track" aria-hidden="true"><span class="led-fill" id="ledFill" style="left:' + sp.left + '%;width:' + sp.width + '%"></span></div>' +
     '<input type="range" class="led-rng led-rng-a" id="ledStopA" min="0" max="' + LED_LAST + '" step="1" value="' + ledTo + '" aria-label="Return window: newer end" aria-valuetext="' + esc(LED_STOPS[ledTo][2]) + '">' +
     '<input type="range" class="led-rng led-rng-b" id="ledStopB" min="0" max="' + LED_LAST + '" step="1" value="' + ledFrom + '" aria-label="Return window: older end" aria-valuetext="' + esc(LED_STOPS[ledFrom][2]) + '">' +

@@ -1495,7 +1495,10 @@ function ledHistory(force) {
   LED_H.job = Promise.resolve()
     .then(() => pool(batches, 2, b => spark(b, '5y', '1wk', d)))
     .then(() => pool(batches, 2, b => spark(b, '3mo', '1d', dd)))   // 6.74: a month is now a stop, so the daily series must reach past 30 days
-    .then(() => pool(codes.slice(0, 15), 2, code => httpGet('https://api.mfapi.in/mf/' + encodeURIComponent(code)).then(txt => {
+    // 7.89: every scheme code, not the first 15. With 46 fund holdings the cap left 26 codes never requested, so the
+    // class return was computed on a quarter of the book while the value beside it was the whole book. All of his 41
+    // distinct codes answer api.mfapi.in; the ceiling below only stops a pathological book from hammering a free service.
+    .then(() => pool(codes.slice(0, 200), 2, code => httpGet('https://api.mfapi.in/mf/' + encodeURIComponent(code)).then(txt => {
       const s = ledParseNav(txt);
       if (s) { nav[code] = s; got.n++; }
     }).catch(() => { })))
@@ -1798,9 +1801,14 @@ function openLedClsSheet(k) {
   // follow the Return Window on Home, and each sheet keeps its own order in S.settings.sortP (as 7.08 did)
   const lock = 'sheet' + k.charAt(0).toUpperCase() + k.slice(1);
   const W = ledWinLabel();
+  // 7.89: a percentage computed on part of the class must never read as the whole class
+  const cw = (w.classes || {})[k] || null;
+  const covLine = (cw && cw.miss > 0 && cw.rows > 0) ? ' \u00B7 on ' + (cw.rows - cw.miss) + ' of ' + cw.rows + ' holdings' : '';
   // 7.88: the money-weighted, per-year figure for the window on screen, beside the plain period return
-  const xr = ledXirrOf(rows, from, to);
-  const xrLine = isFinite(xr.rate)
+  // 7.89: only on ALL. On a one-year window the annualised figure is the period return repeated, which reads as a
+  // feature that did nothing; on ALL it is a genuinely different number (money-weighted, from buy dates).
+  const xr = (from === LED_LAST && to === LED_LAST) ? ledXirrOf(rows, from, to) : null;
+  const xrLine = !xr ? '' : isFinite(xr.rate)
     ? '<small class="dds-xirr">XIRR ' + C.fmtPct(xr.rate * 100) + ' <span class="muted">\u00B7 per year, ' + esc(xr.basis) + (xr.m && xr.n < xr.m ? ' \u00B7 ' + xr.n + ' of ' + xr.m + ' priced' : '') + '</span></small>'
     : '<small class="dds-xirr muted">XIRR: ' + esc(xr.why) + '</small>';
   const native = (from === 0 && to === LED_LAST) ? 'day' : ((from === LED_LAST && to === LED_LAST) ? 'all' : '');
@@ -1841,7 +1849,7 @@ function openLedClsSheet(k) {
     body.innerHTML = '<div class="dds">' +
       '<div class="ledcls-head"><small class="dds-lbl">' + esc(meta[1]) + '</small>' +
       '<b class="dds-val" data-amt>' + C.fmtShort(t.value || 0) + '</b>' +
-      '<span class="dds-day ' + (isFinite(pct) ? cls(pct) : 'muted') + '">' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + ' \u00B7 ' + esc(W) + '</span>' +
+      '<span class="dds-day ' + (isFinite(pct) ? cls(pct) : 'muted') + '">' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + ' \u00B7 ' + esc(W) + covLine + '</span>' +
       xrLine +
       '<small class="dds-sub">' + (mergeStocks && rows.length !== holdings.length ? (rows.length + (rows.length === 1 ? ' stock' : ' stocks') + ' \u00B7 ' + holdings.length + ' holdings') : (rows.length + (rows.length === 1 ? ' holding' : ' holdings'))) + ' \u00B7 invested ' + C.fmtShort(t.invested || 0) + '</small>' + sortLine() + '</div>' +
       tableHtml(listNow()) +

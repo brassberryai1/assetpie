@@ -931,7 +931,9 @@ function idxInSector(r, spec) {
   if (spec.ind && spec.ind.length) return spec.ind.indexOf(s.industry) >= 0;
   return s.sector === spec.sector;
 }
+var idxTab = 'hold';
 function openIdxSheet(sym) {
+  idxTab = 'hold';
   const r0 = indexRows().filter(x => { return x.sym === sym; })[0];
   if (!r0) return;
   const name = r0.name;
@@ -953,31 +955,91 @@ function openIdxSheet(sym) {
       '<span class="dds-day ' + (isFinite(rr.pct) ? cls(rr.pct) : 'muted') + '">' + (isFinite(rr.pct) ? C.fmtPct(rr.pct) : '—') + ' · today</span>' +
       '<small class="dds-sub">' + esc(idxSrcText(rr)) + (isFinite(rr.prevClose) ? ' · prev close ' + C.fmtNum(rr.prevClose, 2) : '') + '</small></div>';
   };
+  // 7.94: one row per stock. The family holds the same company in several folders - Jio Financial 200 + 60, Eternal
+  // 130 + 550, ITC 55 + 25 - and listing them per folder made one stock appear twice and the rows disagree with the
+  // total. They are merged on ISIN, else on the exact symbol, never on the name, so TMPV (Tata Motors Passenger
+  // Vehicles) and Tata Motors stay apart. Quantity, invested and value are added up and the folders are named on the
+  // sub line, so nothing is hidden.
+  const idxMerge = list => {
+    const order = [], by = {};
+    (list || []).forEach(r => {
+      const h = r.h || {};
+      const isin = String(h.isin || '').trim().toUpperCase();
+      const sy = idxSymOf(h);
+      const key = isin ? 'i:' + isin : (sy ? 's:' + sy : 'n:' + String(r.name || ''));
+      const g = by[key] || (by[key] = { members: [] });
+      if (!g.members.length) order.push(g);
+      g.members.push(r);
+    });
+    return order.map(g => {
+      const ms = g.members;
+      if (ms.length === 1) return ms[0];
+      const rep = ms.slice().sort((a, b) => { return (+b.value || 0) - (+a.value || 0); })[0];
+      const qty = ms.reduce((a, m) => { return a + (+((m.h || {}).qty) || 0); }, 0);
+      const invested = ms.reduce((a, m) => { return a + (+m.invested || 0); }, 0);
+      const value = ms.reduce((a, m) => { return a + (+m.value || 0); }, 0);
+      const pnl = ms.reduce((a, m) => { return a + (+m.pnl || 0); }, 0);
+      const dayChange = ms.reduce((a, m) => { return a + (+m.dayChange || 0); }, 0);
+      const prev = value - dayChange;
+      const who = [];
+      ms.forEach(m => { const n = String(m.member || '').trim(); if (n && who.indexOf(n) < 0) who.push(n); });
+      const sy = idxSymOf(rep.h) || '';
+      return {
+        id: rep.id, type: rep.type, cls: rep.cls, name: rep.name, h: rep.h, m: rep.m,
+        sub: (sy ? sy + ' \u00B7 ' : '') + C.fmtNum(qty, 4) + ' sh' + (who.length ? ' \u00B7 ' + who.join(', ') : ''),
+        invested: invested, value: value, pnl: pnl, pnlPct: invested ? pnl / invested * 100 : 0,
+        dayChange: dayChange, dayChangePct: prev ? dayChange / prev * 100 : 0,
+        members: ms, nHold: ms.length, avg: (qty > 0) ? (invested / qty) : 0
+      };
+    });
+  };
+  // a merged row's window figure is its holdings' values added up, exactly as the class sheet does it
+  const winIdx = r => {
+    if (!r.members) return winOf(r);
+    const native = (from === 0 && to === LED_LAST) ? 'day' : ((from === LED_LAST && to === LED_LAST) ? 'all' : '');
+    let v0 = 0, v1 = 0, seen = 0;
+    r.members.forEach(m => { const e = ledEnds(m, from, to); if (e) { v0 += e.v0; v1 += e.v1; seen++; } });
+    let amt = NaN;
+    if (native === 'day') amt = +r.dayChange;
+    else if (native === 'all') amt = +r.pnl;
+    else amt = seen ? (v1 - v0) : NaN;
+    const pct = (native === 'day') ? +r.dayChangePct : ((native === 'all') ? +r.pnlPct : (v0 > 0 ? (v1 - v0) / v0 * 100 : NaN));
+    return { pct: pct, amt: amt };
+  };
+  // 7.94: two buttons, not two long lists one under the other. The holdings come first because that is what he opened it
+  // for; the constituents are one tap away.
+  const tabBtn = (id, label) => '<button type="button" class="idx-tab' + (idxTab === id ? ' on' : '') + '" data-idxtab="' + id + '" role="tab" aria-selected="' + (idxTab === id) + '">' + label + '</button>';
+  const tabsHtml = () => '<div class="idx-tabs" role="tablist">' + tabBtn('hold', 'Your holdings') + tabBtn('const', 'What\u2019s in the index') + '</div>';
+  const noListLine = () => name === 'SENSEX'
+    ? 'The constituent list for SENSEX is not published by NSE Indices, and BSE does not publish a machine-readable one, so this sheet cannot say which of your holdings are in it.'
+    : 'The constituent list for ' + name + ' is not in the app\u2019s data file right now, so this sheet cannot say which of your holdings are in it.';
   const holdingsHtml = () => {
     const e = idxConstEntry(name);
     if (!e) {
-      const why = IDX_CONST.err ? ' (' + esc(IDX_CONST.err) + ')' : (IDX_CONST.data ? '' : ' · still loading');
-      return '<div class="idx-sh-sec"><div class="idx-sh-t">In your family</div>' +
-        '<p class="hint">The constituent list for ' + esc(name) + ' is not in the app’s data file right now' + why +
-        ', so this sheet cannot say which of your holdings are in it. The level above is live either way.</p></div>';
+      const why = (IDX_CONST.err ? ' (' + IDX_CONST.err + ')' : (IDX_CONST.data || name === 'SENSEX' ? '' : ' \u00B7 still loading'));
+      return '<div class="idx-sh-sec"><p class="hint">' + esc(noListLine()) + esc(why) + ' The level above is live either way.</p></div>';
     }
     const s = idxSplit(e.rows);
-    const noPx = s.inIdx.filter(r => { return !((r.m && r.m.hasPrice && +r.m.price > 0)); }).length;
-    const bits = [s.inIdx.length + (s.inIdx.length === 1 ? ' holding' : ' holdings') + ' in ' + name];
+    const merged = idxMerge(s.inIdx);
+    const tot = merged.reduce((a, r) => { return a + (+r.value || 0); }, 0);
+    const noPx = merged.filter(r => { return !((r.m && r.m.hasPrice && +r.m.price > 0)); }).length;
+    const bits = [merged.length + (merged.length === 1 ? ' stock' : ' stocks') + ' in ' + name];
+    if (s.inIdx.length !== merged.length) bits.push('held in ' + (s.inIdx.length - merged.length) + ' extra folder rows, added up here');
     if (noPx) bits.push(noPx + ' without a price');
     if (s.out.length) bits.push(s.out.length + ' of your other stocks ' + (s.out.length === 1 ? 'is' : 'are') + ' not in this index');
     if (s.blind.length) bits.push(s.blind.length + ' with no ISIN or symbol, so ' + (s.blind.length === 1 ? 'it' : 'they') + ' could not be checked');
-    let x = '<div class="idx-sh-sec"><div class="idx-sh-t">In your family</div><p class="hint">' + esc(bits.join(' · ')) + '</p>';
-    x += s.inIdx.length
-      ? (SR ? SR.tableHtml(s.inIdx, 'stock', winOf, '') : '<p class="hint">' + esc(s.inIdx.length + ' holdings') + '</p>')
+    let x = '<div class="idx-sh-sec"><p class="hint">' + esc(bits.join(' \u00B7 ')) + '</p>';
+    x += merged.length
+      ? (SR ? SR.tableHtml(merged, 'stock', winIdx, '') : '<p class="hint">' + esc(merged.length + ' stocks') + '</p>')
       : '<p class="hint">None of your holdings are in this index.</p>';
+    if (merged.length) x += '<p class="hint idx-sh-tot">Total ' + C.fmtShort(tot) + ' across ' + merged.length + (merged.length === 1 ? ' stock' : ' stocks') + '</p>';
     const spec = IDX_SECTOR[name];
     if (spec) {
       const extra = s.out.filter(r => { return idxInSector(r, spec); });
       if (extra.length) {
         x += '<div class="idx-sh-t idx-sh-t2">In this sector, not in the index</div>' +
-          '<p class="hint">' + esc(extra.length + (extra.length === 1 ? ' holding' : ' holdings') + ' the app’s sector map puts in ' + (spec.ind && spec.ind.length ? spec.ind.join(' / ') : spec.sector)) + '</p>' +
-          (SR ? SR.tableHtml(extra, 'stock', winOf, '') : '');
+          '<p class="hint">' + esc(extra.length + (extra.length === 1 ? ' holding' : ' holdings') + ' the app\u2019s sector map puts in ' + (spec.ind && spec.ind.length ? spec.ind.join(' / ') : spec.sector)) + '</p>' +
+          (SR ? SR.tableHtml(extra, 'stock', winIdx, '') : '');
       }
     }
     return x + '</div>';
@@ -985,8 +1047,8 @@ function openIdxSheet(sym) {
   const constHtml = () => {
     const e = idxConstEntry(name);
     if (!e) {
-      if (!IDX_CONST.data && !IDX_CONST.err) return '<div class="idx-sh-sec"><div class="idx-sh-t">Constituents</div><p class="hint">Loading the constituent list…</p></div>';
-      return '<div class="idx-sh-sec"><div class="idx-sh-t">Constituents</div><p class="hint">No constituent list for ' + esc(name) + ' is available, so the companies in it are not shown here.</p></div>';
+      if (!IDX_CONST.data && !IDX_CONST.err && name !== 'SENSEX') return '<div class="idx-sh-sec"><p class="hint">Loading the constituent list\u2026</p></div>';
+      return '<div class="idx-sh-sec"><p class="hint">' + esc(name === 'SENSEX' ? 'The list of companies in SENSEX is not available.' : 'No constituent list for ' + name + ' is available, so the companies in it are not shown here.') + '</p></div>';
     }
     const d = IDX_CONST.data;
     const mine = {};
@@ -1004,12 +1066,14 @@ function openIdxSheet(sym) {
       const held = (isin && mine['i:' + isin]) || (sy && mine['s:' + sy]);
       rows += '<div class="idx-c-row"><span class="idx-c-sym">' + esc(sy) + '</span><span class="idx-c-nm">' + esc(c[2] || '') + '</span><span class="idx-c-own">' + (held ? 'held' : '') + '</span></div>';
     });
-    return '<div class="idx-sh-sec"><div class="idx-sh-t">Constituents · as on ' + esc(idxDateText(d.asOf)) + '</div>' +
-      '<p class="hint">' + esc((e.rows || []).length + ((e.rows || []).length === 1 ? ' company' : ' companies')) + ' · ' + esc(e.src || 'NSE Indices') + '</p>' +
+    return '<div class="idx-sh-sec"><p class="hint">' + esc((e.rows || []).length + ((e.rows || []).length === 1 ? ' company' : ' companies')) + ' \u00B7 as on ' + esc(idxDateText(d.asOf)) + ' \u00B7 ' + esc(e.src || 'NSE Indices') + '</p>' +
       '<div class="idx-c-list">' + rows + '</div></div>';
   };
-  openSheet('◎ ' + name, body => {
-    const draw = () => { body.innerHTML = '<div class="dds">' + headHtml() + holdingsHtml() + constHtml() + '</div>'; };
+  openSheet('\u25C9 ' + name, body => {
+    const draw = () => {
+      body.innerHTML = '<div class="dds">' + headHtml() + tabsHtml() + (idxTab === 'hold' ? holdingsHtml() : constHtml()) + '</div>';
+      $$('[data-idxtab]', body).forEach(b => { b.onclick = () => { idxTab = b.getAttribute('data-idxtab'); draw(); }; });
+    };
     draw();
     if (!IDX_CONST.data) idxConstLoad().then(draw);
   }, '', { size: 'form' });

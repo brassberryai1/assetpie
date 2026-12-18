@@ -86,14 +86,23 @@ function openSheet(title, buildFn, actionsHtml, opts) {
   document.addEventListener('touchstart', onDown, { passive: true, capture: true });
   document.addEventListener('touchend', onUp, { passive: true, capture: true });
   document.addEventListener('touchcancel', onUp, { passive: true, capture: true });
+  // 7.102: writing those three properties on every scroll frame re-styles the fixed sheet wrap even when nothing has
+  // changed, which on a desktop window shows up as a flicker. The values are compared first, so a scroll that does not
+  // move the visible area - every scroll on a desktop, where the keyboard never opens - does no work at all.
+  let lastKb = -1, lastH = -1, lastTop = -1;
   function upd() {
     if (touching) return;
     const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
     const open = kb > 40;
+    const kbv = open ? kb : 0;
+    const hv = Math.round(vv.height);
+    const tv = open ? Math.round(vv.offsetTop) : 0;
+    if (kbv === lastKb && hv === lastH && tv === lastTop) return;
+    lastKb = kbv; lastH = hv; lastTop = tv;
     const rs = document.documentElement.style;
-    rs.setProperty('--kb', (open ? kb : 0) + 'px');
-    rs.setProperty('--vvh', Math.round(vv.height) + 'px');
-    rs.setProperty('--vvtop', (open ? Math.round(vv.offsetTop) : 0) + 'px');
+    rs.setProperty('--kb', kbv + 'px');
+    rs.setProperty('--vvh', hv + 'px');
+    rs.setProperty('--vvtop', tv + 'px');
   }
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd();
 }))();

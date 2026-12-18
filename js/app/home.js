@@ -960,38 +960,13 @@ function openIdxSheet(sym) {
   // total. They are merged on ISIN, else on the exact symbol, never on the name, so TMPV (Tata Motors Passenger
   // Vehicles) and Tata Motors stay apart. Quantity, invested and value are added up and the folders are named on the
   // sub line, so nothing is hidden.
+  // 7.102: THE merge rule lives in js/idxmerge-7-102.js, so it can be tested on its own and there is exactly one copy
+  // of it. Same symbol on the same exchange is the same stock; with no symbol, the same ISIN; with neither, the name.
+  // Different symbols never merge, and a name that carries a face value ("HFCL LIMITED EQ1/-") is cleaned for display.
   const idxMerge = list => {
-    const order = [], by = {};
-    (list || []).forEach(r => {
-      const h = r.h || {};
-      const isin = String(h.isin || '').trim().toUpperCase();
-      const sy = idxSymOf(h);
-      const key = isin ? 'i:' + isin : (sy ? 's:' + sy : 'n:' + String(r.name || ''));
-      const g = by[key] || (by[key] = { members: [] });
-      if (!g.members.length) order.push(g);
-      g.members.push(r);
-    });
-    return order.map(g => {
-      const ms = g.members;
-      if (ms.length === 1) return ms[0];
-      const rep = ms.slice().sort((a, b) => { return (+b.value || 0) - (+a.value || 0); })[0];
-      const qty = ms.reduce((a, m) => { return a + (+((m.h || {}).qty) || 0); }, 0);
-      const invested = ms.reduce((a, m) => { return a + (+m.invested || 0); }, 0);
-      const value = ms.reduce((a, m) => { return a + (+m.value || 0); }, 0);
-      const pnl = ms.reduce((a, m) => { return a + (+m.pnl || 0); }, 0);
-      const dayChange = ms.reduce((a, m) => { return a + (+m.dayChange || 0); }, 0);
-      const prev = value - dayChange;
-      const who = [];
-      ms.forEach(m => { const n = String(m.member || '').trim(); if (n && who.indexOf(n) < 0) who.push(n); });
-      const sy = idxSymOf(rep.h) || '';
-      return {
-        id: rep.id, type: rep.type, cls: rep.cls, name: rep.name, h: rep.h, m: rep.m,
-        sub: (sy ? sy + ' \u00B7 ' : '') + C.fmtNum(qty, 4) + ' sh' + (who.length ? ' \u00B7 ' + who.join(', ') : ''),
-        invested: invested, value: value, pnl: pnl, pnlPct: invested ? pnl / invested * 100 : 0,
-        dayChange: dayChange, dayChangePct: prev ? dayChange / prev * 100 : 0,
-        members: ms, nHold: ms.length, avg: (qty > 0) ? (invested / qty) : 0
-      };
-    });
+    const IM = window.IdxMerge || null;
+    if (IM && IM.merge) return IM.merge(list, { symOf: idxSymOf, fmtNum: C.fmtNum });
+    return (list || []).slice();
   };
   // a merged row's window figure is its holdings' values added up, exactly as the class sheet does it
   const winIdx = r => {
@@ -1025,6 +1000,8 @@ function openIdxSheet(sym) {
     const noPx = merged.filter(r => { return !((r.m && r.m.hasPrice && +r.m.price > 0)); }).length;
     const bits = [merged.length + (merged.length === 1 ? ' stock' : ' stocks') + ' in ' + name];
     if (s.inIdx.length !== merged.length) bits.push('held in ' + (s.inIdx.length - merged.length) + ' extra folder rows, added up here');
+    // 7.102: say it out loud when two rows were joined on the symbol and not on an ISIN
+    if (merged.onSymbol) bits.push(merged.onSymbol + ' merged on the symbol, not on an ISIN');
     if (noPx) bits.push(noPx + ' without a price');
     if (s.out.length) bits.push(s.out.length + ' of your other stocks ' + (s.out.length === 1 ? 'is' : 'are') + ' not in this index');
     if (s.blind.length) bits.push(s.blind.length + ' with no ISIN or symbol, so ' + (s.blind.length === 1 ? 'it' : 'they') + ' could not be checked');
@@ -1035,7 +1012,8 @@ function openIdxSheet(sym) {
     if (merged.length) x += '<p class="hint idx-sh-tot">Total ' + C.fmtShort(tot) + ' across ' + merged.length + (merged.length === 1 ? ' stock' : ' stocks') + '</p>';
     const spec = IDX_SECTOR[name];
     if (spec) {
-      const extra = s.out.filter(r => { return idxInSector(r, spec); });
+      // 7.102: the sector list merges on the same rule - HFCL appears twice in the family and showed twice here
+      const extra = idxMerge(s.out.filter(r => { return idxInSector(r, spec); }));
       if (extra.length) {
         x += '<div class="idx-sh-t idx-sh-t2">In this sector, not in the index</div>' +
           '<p class="hint">' + esc(extra.length + (extra.length === 1 ? ' holding' : ' holdings') + ' the app\u2019s sector map puts in ' + (spec.ind && spec.ind.length ? spec.ind.join(' / ') : spec.sector)) + '</p>' +

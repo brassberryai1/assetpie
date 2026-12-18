@@ -1557,6 +1557,30 @@ function ledEnds(r, from, to) {
   const v1 = to === LED_LAST ? Math.max(0, +r.value || 0) : units * ledPriceAt(r, to);
   return (isFinite(v0) && isFinite(v1) && v0 > 0 && v1 > 0) ? { v0: v0, v1: v1 } : null;
 }
+// 7.88: XIRR for the window that is on screen. Two honest paths and nothing else:
+//  - ALL: the app's own XIRR from buy dates, the same call Home's Yearly column makes, so the two can never disagree;
+//  - any other window: the annualised return of exactly the values the period figure above uses (that window's start
+//    value and its end value), so it cannot contradict that figure either. No purchase date is invented for a window,
+//    and a window shorter than six months is not annualised - a month's move blown up to a year is noise, not a return.
+function ledXirrOf(rows, from, to) {
+  const now = Date.now();
+  const list = (rows || []).filter(r => { return !(r.type === 'stock' && r.h && r.h.position === 'short'); });
+  if (!list.length) return { rate: NaN, why: 'nothing in this class' };
+  if (from === LED_LAST && to === LED_LAST) {
+    const dated = list.filter(r => { return r.invested > 0 && C.parseDate(r.h && (r.h.buyDate || r.h.startDate)); }).length;
+    const x = A.portfolioXirr(list);
+    if (!isFinite(x.rate)) return { rate: NaN, why: x.reason || 'buy dates missing' };
+    return { rate: x.rate, basis: 'from buy dates', n: dated, m: list.length };
+  }
+  const days = LED_DAYS[from] - LED_DAYS[to];
+  if (!(days >= 180)) return { rate: NaN, why: 'the window is shorter than six months' };
+  let v0 = 0, v1 = 0, n = 0;
+  list.forEach(r => { const e = ledEnds(r, from, to); if (!e) return; v0 += e.v0; v1 += e.v1; n++; });
+  if (!(v0 > 0) || !(v1 > 0) || !n) return { rate: NaN, why: 'no price history for this window yet' };
+  const rate = A.xirr([{ t: now - LED_DAYS[from] * 86400000, v: -v0 }, { t: now - LED_DAYS[to] * 86400000, v: v1 }]);
+  if (!isFinite(rate)) return { rate: NaN, why: 'not enough data for this window' };
+  return { rate: rate, basis: 'from this period\u2019s values', n: n, m: list.length };
+}
 // The window. 1D and ALL are the two the app already has, so they are built from its own numbers and can never disagree:
 // 1D = today's day change over the value a day ago, ALL = what he paid against today's value (Total P&L). Everything
 // else comes from the once-a-day price history, and a holding with no series for that window is counted, not borrowed.
@@ -1774,6 +1798,11 @@ function openLedClsSheet(k) {
   // follow the Return Window on Home, and each sheet keeps its own order in S.settings.sortP (as 7.08 did)
   const lock = 'sheet' + k.charAt(0).toUpperCase() + k.slice(1);
   const W = ledWinLabel();
+  // 7.88: the money-weighted, per-year figure for the window on screen, beside the plain period return
+  const xr = ledXirrOf(rows, from, to);
+  const xrLine = isFinite(xr.rate)
+    ? '<small class="dds-xirr">XIRR ' + C.fmtPct(xr.rate * 100) + ' <span class="muted">\u00B7 per year, ' + esc(xr.basis) + (xr.m && xr.n < xr.m ? ' \u00B7 ' + xr.n + ' of ' + xr.m + ' priced' : '') + '</span></small>'
+    : '<small class="dds-xirr muted">XIRR: ' + esc(xr.why) + '</small>';
   const native = (from === 0 && to === LED_LAST) ? 'day' : ((from === LED_LAST && to === LED_LAST) ? 'all' : '');
   const ctx = { win: r => {
     // 7.20: a merged stock row has no series of its own, so its window is its holdings' values added up - the combined
@@ -1813,6 +1842,7 @@ function openLedClsSheet(k) {
       '<div class="ledcls-head"><small class="dds-lbl">' + esc(meta[1]) + '</small>' +
       '<b class="dds-val" data-amt>' + C.fmtShort(t.value || 0) + '</b>' +
       '<span class="dds-day ' + (isFinite(pct) ? cls(pct) : 'muted') + '">' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + ' \u00B7 ' + esc(W) + '</span>' +
+      xrLine +
       '<small class="dds-sub">' + (mergeStocks && rows.length !== holdings.length ? (rows.length + (rows.length === 1 ? ' stock' : ' stocks') + ' \u00B7 ' + holdings.length + ' holdings') : (rows.length + (rows.length === 1 ? ' holding' : ' holdings'))) + ' \u00B7 invested ' + C.fmtShort(t.invested || 0) + '</small>' + sortLine() + '</div>' +
       tableHtml(listNow()) +
       '<div class="row gap wrap mt"><button type="button" class="btn ghost sm" data-ledclsf="1">Show only this on Home</button></div>' +
@@ -1995,3 +2025,4 @@ function bindLedPanel(root) {
   if (fb) fb.oninput = () => sync('b');
   ledPaintWin(el);
   }
+

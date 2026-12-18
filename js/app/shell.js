@@ -587,6 +587,12 @@ function scrollBoxesRestore(main, saved) {
 var scrollApplyFn = null, scrollDeadline = 0, scrollRO = null, scrollBootPending = false;
 function scrollRestoreTo(y, holdMs) {
   scrollRetryT.forEach(clearTimeout); scrollRetryT = [];
+  // 7.107: a re-render of the screen he is already on must not re-apply a position. This ran on every render, and each
+  // run cleared "he has scrolled" and started a fresh 3.6 seconds of timed scrollTo retries plus a ResizeObserver that
+  // re-applied the same position whenever the body changed size - so anything that repaints and nudges the page height
+  // (the hero, a price tick) pulled the page up and down under him. If the page is already where it should be, nothing
+  // happens at all.
+  if (Math.abs((window.scrollY || 0) - (y || 0)) <= 2 && scrollWant === null) return;
   scrollUserMoved = false; // a fresh restore: what he did before this moment must not block it
   scrollWant = y > 0 ? Math.round(y) : 0;
   var hold = holdMs || 3600;
@@ -602,7 +608,9 @@ function scrollRestoreTo(y, holdMs) {
   if (window.ResizeObserver) {
     if (!scrollRO) {
       scrollRO = new ResizeObserver(function () {
-        if (scrollWant === null || scrollUserMoved || Date.now() > scrollDeadline) return;
+        // 7.107: once the restore has settled, or he has taken over, stop observing - the observer is what kept the page
+        // moving every time the body resized under a repaint
+        if (scrollWant === null || scrollUserMoved || Date.now() > scrollDeadline) { try { scrollRO.disconnect(); } catch (e) { } return; }
         if (scrollApplyFn) scrollApplyFn();
       });
       try { scrollRO.observe(document.body); } catch (e) { }
@@ -1352,3 +1360,4 @@ function applyCustomBrokers() { C.setCustomBrokers(S.customBrokers || []); C.set
 // ---------------- Stocks / Mutual funds menus (own list + totals + charts) ----------------
 var stockFilter = { cls: 'stock', q: '', pnl: '', position: '', cap: 'all' };
 var mfFilter = { cls: 'mf', q: '', pnl: '', position: '', plat: '' };
+

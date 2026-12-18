@@ -74,12 +74,26 @@ function openSheet(title, buildFn, actionsHtml, opts) {
   // sight and the space above the keyboard was blank. --vvh is how tall the visible area is and --vvtop where it
   // starts; the stylesheet pins .sheet-wrap to both, so a sheet is always the space between the top of the screen and
   // the keyboard, and its body scrolls inside that.
+  // 7.99: the wrap must not follow the visual viewport while a finger is scrolling. --vvtop came straight from
+  // vv.offsetTop, and visualViewport fires scroll as the page moves, so every scroll nudged the sheet up under his
+  // thumb - "scrolling me fir se up ja raha hai". Now:
+  //  - the offset is applied ONLY while a keyboard is actually open (kb > 40). With no keyboard the wrap sits at the
+  //    top of the screen whatever the page does underneath it;
+  //  - no update is applied during a touch gesture at all; the position is settled shortly after the finger lifts.
+  let touching = false, settle = null;
+  const onDown = () => { touching = true; if (settle) { clearTimeout(settle); settle = null; } };
+  const onUp = () => { touching = false; if (settle) clearTimeout(settle); settle = setTimeout(upd, 160); };
+  document.addEventListener('touchstart', onDown, { passive: true, capture: true });
+  document.addEventListener('touchend', onUp, { passive: true, capture: true });
+  document.addEventListener('touchcancel', onUp, { passive: true, capture: true });
   function upd() {
+    if (touching) return;
     const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    const open = kb > 40;
     const rs = document.documentElement.style;
-    rs.setProperty('--kb', (kb > 40 ? kb : 0) + 'px');
+    rs.setProperty('--kb', (open ? kb : 0) + 'px');
     rs.setProperty('--vvh', Math.round(vv.height) + 'px');
-    rs.setProperty('--vvtop', Math.round(vv.offsetTop) + 'px');
+    rs.setProperty('--vvtop', (open ? Math.round(vv.offsetTop) : 0) + 'px');
   }
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd();
 }))();

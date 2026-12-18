@@ -75,13 +75,24 @@
     const span = hi - lo || Math.max(1, hi * 0.001);
     const X = t => { return Math.max(0, Math.min(1, (t - t0) / (t1 - t0))) * w; };
     const Y = v => { return padTop + (1 - (v - lo) / span) * (h - padTop - padBot); };
-    const d = s.points.map((p, i) => { return (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join('');
+    // 7.105: a stretch the feed missed is a hole, not a flat price. Bars arrive every few minutes, so anything longer
+    // than GAP_MS between two points is a gap: the line is broken there (a new M, so nothing is drawn across it) and the
+    // x of the break is returned so the chart can mark it. Drawing straight across the hole is what made a missing hour
+    // look like a frozen price.
+    const GAP_MS = 20 * 60000;
+    const gaps = [];
+    let d = '';
+    s.points.forEach((p, i) => {
+      const broken = i > 0 && (p[0] - s.points[i - 1][0]) > GAP_MS;
+      if (broken) gaps.push(+X(s.points[i - 1][0]).toFixed(1));
+      d += (i === 0 || broken ? 'M' : 'L') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1);
+    });
     const x0 = X(s.points[0][0]).toFixed(1);
     const xn = X(s.points[s.points.length - 1][0]).toFixed(1);
     return {
       line: d, area: d + 'L' + xn + ' ' + h + 'L' + x0 + ' ' + h + 'Z',
       prevY: isNum(s.prevClose) ? +Y(s.prevClose).toFixed(1) : NaN, lastX: +xn, lastY: +Y(s.points[s.points.length - 1][1]).toFixed(1),
-      up: !(s.chg < 0)
+      gaps: gaps, up: !(s.chg < 0)
     };
   }
 
@@ -135,3 +146,4 @@
   const api = { parseSession: parseSession, chartPaths: chartPaths, fmtNum: fmtNum, signed: signed, tickerItem: tickerItem, statusLine: statusLine, sessionLabel: sessionLabel, istKey: istKey, istHm: istHm };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.HeroChart = api;
 }))(typeof window !== 'undefined' ? window : this);
+

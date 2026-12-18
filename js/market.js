@@ -354,12 +354,19 @@
   function mqApply() { const run = $('#liveBar .lb-run'); if (run) run.style.transform = `translate3d(${(-MQ.off).toFixed(2)}px,0,0)`; }
   function mqFrame(t) {
     MQ.raf = 0;
-    if (!MQ.on) return;
+    if (!mqActive()) return;
     const dt = MQ.last ? Math.min(64, t - MQ.last) : 0; MQ.last = t;
     if (!MQ.hold && !MQ.drag && !document.hidden) { MQ.off = mqStep(MQ.off, dt, SPEEDS[cfg.speed] || SPEEDS.normal, MQ.w); mqApply(); }
     MQ.raf = requestAnimationFrame(mqFrame);
   }
-  function mqStart() { if (!MQ.raf && MQ.on && typeof requestAnimationFrame === 'function') { MQ.last = 0; MQ.raf = requestAnimationFrame(mqFrame); } }
+  // 7.105: the strip asked for a frame every 16 ms for ever - sixty a second with nothing moving, which on a slower
+  // machine shows up as the whole page flickering. A frame is now scheduled only while the strip is actually moving:
+  // on, not held, not dragged, tab visible, strip on screen, and motion not reduced. Everything that can stop it calls
+  // mqStart() again when it is allowed to move.
+  function mqActive() {
+    return !!(MQ.on && !MQ.hold && !MQ.drag && !document.hidden && MQ.visible !== false && !reducedMotion());
+  }
+  function mqStart() { if (!MQ.raf && mqActive() && typeof requestAnimationFrame === 'function') { MQ.last = 0; MQ.raf = requestAnimationFrame(mqFrame); } }
   function mqStop() { if (MQ.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(MQ.raf); MQ.raf = 0; }
   function mqCopies(track, html) {
     // need = total copies (the original + data-copy 1..need-1): enough that one full copy plus the visible width is always covered
@@ -372,7 +379,7 @@
   }
   function mqBind(track, html) {
     const holdOn = () => { MQ.hold++; clearTimeout(MQ.resume); };
-    const holdOff = ms => { clearTimeout(MQ.resume); MQ.resume = setTimeout(() => { MQ.hold = 0; MQ.last = 0; }, ms || 0); };
+    const holdOff = ms => { clearTimeout(MQ.resume); MQ.resume = setTimeout(() => { MQ.hold = 0; MQ.last = 0; mqStart(); }, ms || 0); };
     track.addEventListener('mouseenter', () => { MQ.hold = Math.max(MQ.hold, 1); clearTimeout(MQ.resume); });
     track.addEventListener('mouseleave', () => { if (!MQ.drag) holdOff(0); });
     track.addEventListener('focusin', holdOn);
@@ -388,11 +395,20 @@
       const d = MQ.drag; if (!d || d.id !== e.pointerId) return;
       MQ.drag = null; track.classList.remove('dragging');
       if (d.type !== 'mouse') holdOff(1500); // touch / pen: carry on 1.5 s after release; a mouse resumes when it leaves the bar
+      else mqStart();
     };
     track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
     track.addEventListener('click', e => { if (MQ.moved) { e.preventDefault(); e.stopPropagation(); MQ.moved = false; } }, true); // a drag is not a tap
     track.addEventListener('wheel', e => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0); if (!d) return; e.preventDefault(); MQ.off = mqWrap(MQ.off + d, MQ.w); mqApply(); MQ.hold = Math.max(MQ.hold, 1); holdOff(1500); }, { passive: false });
     if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { mqCopies(track, html); mqMeasure(); mqApply(); }); ro.observe(track); }
+    // 7.105: nothing is drawn while the strip is off the screen or the tab is hidden
+    if (typeof IntersectionObserver === 'function') {
+      try {
+        const io = new IntersectionObserver(es => { es.forEach(e => { MQ.visible = e.isIntersecting; }); if (mqActive()) mqStart(); else mqStop(); });
+        io.observe(track);
+      } catch (e) { }
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) mqStop(); else mqStart(); });
   }
 
   // ---------------- painting (no re-render: only text / classes change, so scroll and taps survive) ----------------
@@ -702,3 +718,4 @@
   window.Market = { init, renderTab, search, openQuote, openMf, paint, ENGINES, WEB, links, onTab, tick, setQuote, state: () => ({ cfg, Q, lastOk, lastErr, CX, MQ }), pin,
     openTickerSettings, applyCx, cxTick, barItems, mqStep, mqWrap, SPEEDS, CX_ITEMS, loadCfg };
 })();
+

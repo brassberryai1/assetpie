@@ -121,7 +121,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.108';
+var VERSION = 'b2-web-v7.109';
 var STATIC = 'mp-static-1'; // images and libraries: kept across updates. Change this name when one of them changes.
 var isStatic = u => /^(\.\/)?(lib|img|icons)\//.test(u);
 var SHELL = ['css/all.css', 
@@ -161,7 +161,18 @@ self.addEventListener('install', e => {
       const hit = await c.match('js/app.js');
       if (!hit) return false;
       const m = (await hit.text()).match(/APP_VERSION = '([0-9.]+)'/);
-      return !!m && m[1] === want;
+      if (!m) return false;
+      // 7.109: the file must not be OLDER than the version being installed. It does not have to be equal - a newer
+      // app.js is fine, and demanding an exact match turned any skew between sw.js and app.js on the CDN (which happens
+      // for a minute after every publish) into an install that could never finish, and so an app that could not be
+      // installed at all.
+      const a = m[1].split('.').map(Number), b = want.split('.').map(Number);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const x = a[i] || 0, y = b[i] || 0;
+        if (x > y) return true;
+        if (x < y) return false;
+      }
+      return true;
     };
     for (let attempt = 1; attempt <= 4; attempt++) {
       await caches.delete(VERSION);

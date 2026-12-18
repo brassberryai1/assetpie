@@ -10312,3 +10312,7 @@ body{font-variant-numeric:tabular-nums}
    visible area starts and is exactly as tall as it, so the field stays at the top and the results scroll in the space
    between it and the keyboard. */
 .sheet-wrap { inset: auto; top: var(--vvtop, 0px); left: 0; right: 0; height: var(--vvh, 100%); padding-bottom: 0; }
+/* 7.96: a flex child will not shrink below its content unless it is allowed to, so the sheet body used to grow to the
+   full height of the list and overflow the sheet instead of scrolling inside it - and with the sheet pinned to the
+   visible area that overflow went up past the top of the screen. min-height:0 is what makes the body the scroll region. */
+.sheet-body { min-height: 0; }

@@ -1,6 +1,7 @@
 {
-  "version": "7.86",
+  "version": "7.87",
   "notes": [
+    "7.87: the screen stays where he put it. Four phone-only viewport behaviours were moving the page under his finger: a search field under 16px made iOS zoom the whole page when it took focus and leave it zoomed (every field is now 16px on iOS), a quick double tap zoomed in and stayed, 100vh on iOS and Android is the large viewport so the page was always about 110px taller than the visible area and could be dragged even when the content fitted, and a sheet sized from that same viewport could leave its last row behind the phone's navigation bar where no scroll could reach it. Heights now use dvh, the page takes touch-action so a double tap no longer zooms (pinch still works), and a phone sheet ends above the system bar with its last row scrollable clear of it. Desktop, 700px and up, is untouched.",
     "7.86: no passcode prompt on a normal open. The saved Upstox token now opens by itself at app start whether or not the app's own PIN / face lock is set, because the key kept on the device is enough; the passcode is asked only when there is no key on the device at all (a first run, cleared site data, a new phone), since the token cannot be decrypted without it. With no app lock set, the app shows one line, once, saying that anyone who picks up the phone can open it and see the holdings, with a button to set the lock; dismissing it hides it for good. When a lock is set, the token still opens behind it.",
     "7.85: the Candle screen can be opened from a link - ?tab=candle now lands on it, as the menu already did. And the screen refuses to mix two sessions: the combo chips are counted from candles.json while a share's own report comes from candle-flags.json, so when the two files are from different closes the report says which close each one is from and asks for one scan instead of showing a count and a report that disagree.",
     "7.84: the search box on the Candle screen works on any share, not only the rows that matched. Type a symbol or a name and you get that share's own report - close, change, volume against its 20-day average, delivery with its date, today's candles and the stop reference - then all nine setups and all four warnings as a plain yes or no with the reason on the ones that fired, then the last ten sessions it traded and what fired on each. A share that matched nothing says so and lists what each rule needs. Bonds and ETFs are refused with one plain line. The scan now writes data/nse/candle-flags.json beside candles.json; sw.js cache bumped so the file is picked up.",
@@ -20,6 +21,12 @@
     "Each new theme has its own moving opening cover (Settings > Look & feel > Opening cover): Planner, Vision, Earth and Fire Glass. They loop smoothly and fade dark at the bottom so the app name stays readable."
   ],
   "history": [
+    {
+      "version": "7.87",
+      "notes": [
+        "7.87: the screen stays where he put it. Four phone-only viewport behaviours were moving the page under his finger: a search field under 16px made iOS zoom the whole page when it took focus and leave it zoomed (every field is now 16px on iOS), a quick double tap zoomed in and stayed, 100vh on iOS and Android is the large viewport so the page was always about 110px taller than the visible area and could be dragged even when the content fitted, and a sheet sized from that same viewport could leave its last row behind the phone's navigation bar where no scroll could reach it. Heights now use dvh, the page takes touch-action so a double tap no longer zooms (pinch still works), and a phone sheet ends above the system bar with its last row scrollable clear of it. Desktop, 700px and up, is untouched."
+      ]
+    },
     {
       "version": "7.86",
       "notes": [

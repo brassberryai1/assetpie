@@ -1463,7 +1463,7 @@ function heroChartSvg() {
   const s = heroData()['^NSEI'];
   const p = s && s.points ? HeroChart.chartPaths(s, 1000, 300, 26, 34) : null;
   if (!p) return '';
-  return `<svg class="mh-chart ${(p.up ? 'up' : 'dn')}" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><linearGradient id="mhFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".42"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>${(isFinite(p.prevY) ? `<line class="mh-prev" x1="0" x2="1000" y1="${p.prevY}" y2="${p.prevY}"/>` : '')}${heroBarsSvg(s, p)}<path class="mh-area" d="${p.area}" fill="url(#mhFill)"/><path class="mh-line" d="${p.line}"/></svg>`;
+  return `<svg class="mh-chart ${(p.up ? 'up' : 'dn')}" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><linearGradient id="mhFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".42"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>${(isFinite(p.prevY) ? `<line class="mh-prev" x1="0" x2="1000" y1="${p.prevY}" y2="${p.prevY}"/>` : '')}${(p.gaps || []).map(x => { return `<line x1="${x}" x2="${x}" y1="0" y2="300" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="7 7" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }).join('')}${heroBarsSvg(s, p)}<path class="mh-area" d="${p.area}" fill="url(#mhFill)"/><path class="mh-line" d="${p.line}"/></svg>`;
 }
 // 7.05-fix3: Pulse 3D draws a bar strip under the line, as in his mockup: one bar per slice of the session, its height the
 // size of that slice's move, coloured up or down. Hidden by CSS on every other theme.
@@ -1478,7 +1478,10 @@ function heroBarsSvg(s, p) {
 function heroStatusHtml() {
   const d = new Date();
   const open = C.isMarketOpen();
-  return `<span class="mh-dot${(open ? ' on' : '')}"></span>${esc(HeroChart.statusLine(Date.now(), open, window.Holidays))} · ${esc(d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }))}`;
+  // 7.105: the chart says when its prices were fetched, so a glance that looks frozen has a time beside it
+  let asOf = '';
+  try { const at = (heroData() || {}).at; if (at) asOf = ' · prices as of ' + new Date(at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }); } catch (e) { }
+  return `<span class="mh-dot${(open ? ' on' : '')}"></span>${esc(HeroChart.statusLine(Date.now(), open, window.Holidays))} · ${esc(d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }))}${esc(asOf)}`;
 }
 function heroBannerHtml() {
   const chart = heroChartSvg();

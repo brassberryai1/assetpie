@@ -121,7 +121,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.103';
+var VERSION = 'b2-web-v7.104';
 var STATIC = 'mp-static-1'; // images and libraries: kept across updates. Change this name when one of them changes.
 var isStatic = u => /^(\.\/)?(lib|img|icons)\//.test(u);
 var SHELL = ['css/all.css', 
@@ -146,14 +146,36 @@ var SHELL = ['css/all.css',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'img/market-hero.svg', 'img/cover-glass.webp', 'img/cover-glass.jpg'
 ];
 
+// 7.104: a new build is only installed once the files in it actually are the new build. GitHub Pages publishes the
+// files asynchronously, so a service worker could install a moment after sw.js went live and cache the PREVIOUS js/app.js
+// under the NEW version name - and then serve that stale bundle for ever, because the cache is cache-first. That is
+// exactly what he hit: "Installed 7.101 / New version 7.103 is ready", four times, with nothing happening.
+// So the install now reads back the js/app.js it just cached and compares its APP_VERSION with the version being
+// installed. If they disagree it drops the cache, waits for the CDN to catch up, and tries again; after four tries it
+// fails the install on purpose, which leaves his working copy alone instead of pinning a mismatched bundle.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => {
-    // 7.49: ?v= skips GitHub's 10-minute CDN copy, so a new version never keeps an old file (matching ignores the ?v=).
-    return c.addAll(SHELL.filter(u => !isStatic(u)).map(u => { return new Request(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION, { cache: 'reload' }); })).then(() => {
-      return Promise.all(SHELL.filter(u => !isStatic(u)).map(u => { return c.match(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION).then(r => { return r ? c.put(u, r) : null; }); }));
-    });
-  }).then(() => caches.open(STATIC)).then(c => Promise.all(SHELL.filter(isStatic).map(u => c.match(u).then(hit => hit || c.add(new Request(u, { cache: 'reload' }))))))
-  .then(() => { return self.skipWaiting(); }));
+  e.waitUntil((async () => {
+    const want = VERSION.replace(/^b2-web-v/, '');
+    const bundleOk = async () => {
+      const c = await caches.open(VERSION);
+      const hit = await c.match('js/app.js');
+      if (!hit) return false;
+      const m = (await hit.text()).match(/APP_VERSION = '([0-9.]+)'/);
+      return !!m && m[1] === want;
+    };
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      await caches.delete(VERSION);
+      const c = await caches.open(VERSION);
+      await c.addAll(SHELL.filter(u => !isStatic(u)).map(u => { return new Request(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION, { cache: 'reload' }); }));
+      await Promise.all(SHELL.filter(u => !isStatic(u)).map(u => { return c.match(u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + VERSION).then(r => { return r ? c.put(u, r) : null; }); }));
+      if (await bundleOk()) break;
+      if (attempt === 4) throw new Error('the files on the server are not ' + VERSION + ' yet');
+      await new Promise(r => setTimeout(r, 5000));
+    }
+    const cs = await caches.open(STATIC);
+    await Promise.all(SHELL.filter(isStatic).map(u => { return cs.match(u).then(hit => { return hit || cs.add(new Request(u, { cache: 'reload' })); }); }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', e => {

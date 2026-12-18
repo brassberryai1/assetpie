@@ -280,8 +280,26 @@ function fillCodes(opts) {
     return { filled: filled, missing: missing.length };
   });
 }
+// 7.110: a stored BSE code is never trusted on its own. BSE Ltd was priced as BSEL Algo (Rs 3.63) for a week because
+// the book carried 532123, which is BSEL Algo's code, and nothing checked it against the company's ISIN. The code is now
+// resolved from the ISIN and the scrip BSE returns must carry that same ISIN; if it does not, the price is refused and
+// the holding keeps its last price with its date rather than getting a wrong one.
+function bseCodeByIsin(h) {
+  const isin = String(h.isin || '').toUpperCase().trim();
+  const key = exSym(h);
+  CACHE.bse = CACHE.bse || {};
+  if (!/^IN[A-Z0-9]{10}$/.test(isin)) return bseCode(h); // no ISIN to check against: the old path, unchanged
+  const ck = 'v:' + isin;
+  if (CACHE.bse[ck]) return Promise.resolve(CACHE.bse[ck]);
+  return httpGet(`https://api.bseindia.com/Msource/1D/getQouteSearch.aspx?Type=EQ&text=${encodeURIComponent(isin)}&flag=site`).then(t => {
+    const o = C.parseBseSearchFull(t, key, isin);
+    if (!o || !o.code) throw new Error(`no BSE scrip for ISIN ${isin}`);
+    if (o.isin && String(o.isin).toUpperCase() !== isin) throw new Error(`BSE returned a different company for ${isin}`);
+    CACHE.bse[ck] = o.code; saveCache(); return o.code;
+  });
+}
 function bseQuote(h) {
-  return bseCode(h).then(code => {
+  return bseCodeByIsin(h).then(code => {
     return httpGet(`https://api.bseindia.com/BseIndiaAPI/api/getScripHeaderData/w?Debtflag=&scripcode=${code}&seriesid=`).then(t => {
       const q = C.parseBseHeader(t); q.exCode = code; return q;
     });
@@ -862,3 +880,4 @@ function resolveIsinTickers() {
   }, () => { isinJob = null; return found; });
   return isinJob;
 }
+

@@ -280,26 +280,8 @@ function fillCodes(opts) {
     return { filled: filled, missing: missing.length };
   });
 }
-// 7.110: a stored BSE code is never trusted on its own. BSE Ltd was priced as BSEL Algo (Rs 3.63) for a week because
-// the book carried 532123, which is BSEL Algo's code, and nothing checked it against the company's ISIN. The code is now
-// resolved from the ISIN and the scrip BSE returns must carry that same ISIN; if it does not, the price is refused and
-// the holding keeps its last price with its date rather than getting a wrong one.
-function bseCodeByIsin(h) {
-  const isin = String(h.isin || '').toUpperCase().trim();
-  const key = exSym(h);
-  CACHE.bse = CACHE.bse || {};
-  if (!/^IN[A-Z0-9]{10}$/.test(isin)) return bseCode(h); // no ISIN to check against: the old path, unchanged
-  const ck = 'v:' + isin;
-  if (CACHE.bse[ck]) return Promise.resolve(CACHE.bse[ck]);
-  return httpGet(`https://api.bseindia.com/Msource/1D/getQouteSearch.aspx?Type=EQ&text=${encodeURIComponent(isin)}&flag=site`).then(t => {
-    const o = C.parseBseSearchFull(t, key, isin);
-    if (!o || !o.code) throw new Error(`no BSE scrip for ISIN ${isin}`);
-    if (o.isin && String(o.isin).toUpperCase() !== isin) throw new Error(`BSE returned a different company for ${isin}`);
-    CACHE.bse[ck] = o.code; saveCache(); return o.code;
-  });
-}
 function bseQuote(h) {
-  return bseCodeByIsin(h).then(code => {
+  return bseCode(h).then(code => {
     return httpGet(`https://api.bseindia.com/BseIndiaAPI/api/getScripHeaderData/w?Debtflag=&scripcode=${code}&seriesid=`).then(t => {
       const q = C.parseBseHeader(t); q.exCode = code; return q;
     });
@@ -719,12 +701,22 @@ function priceStamp(q, ys) {
   const src = srcName(q);
   const when = clockIST(q.time);
   const age = Date.now() - (+q.time || 0);
-  if (!today) return { ok: false, today: false, old: true, slow: pxSlow(), age: age, src: src, text: src + ' · ' + bi('not today', 'आज का नहीं') + ' · ' + when, why: '' };
+  // 7.113: three states, said separately and never blurred - live, delayed, and a settled close with its date.
+  // A six-day-old bhavcopy used to read "not today"; it now reads "close of 11 Dec", which is what it is.
+  if (!today) {
+    const d = C.fmtDate(new Date(q.time));
+    return { ok: false, today: false, old: true, slow: pxSlow(), age: age, src: src,
+      text: src + ' · ' + bi('close of ', 'का बंद भाव ') + d, why: bi('This is the last settled close for this holding, not a price from today', 'यह इस होल्डिंग का आखिरी बंद भाव है, आज का भाव नहीं') };
+  }
+  // today: live if it is inside the live window, delayed if it is today but older than that, and the market being
+  // open or closed decides only whether an old price is a problem, not what it is called
+  const LIVE_MS = 6 * 60000;
+  const live = age <= LIVE_MS;
   const old = !!C.isMarketOpen() && age > pxOldMs();
-  const body = src + ' · ' + when + ' · ' + pxAge(q.time);
+  const body = src + ' · ' + when + ' · ' + (live ? bi('live', 'लाइव') : bi('delayed', 'देरी') + ' · ' + pxAge(q.time));
   return { ok: !old, today: true, old: old, slow: pxSlow(), age: age, src: src,
     text: (old ? bi('Old price', 'पुराना भाव') + ' · ' : '') + body,
-    why: old ? bi('This price is older than the refresh interval you chose, while the market is open', 'बाज़ार खुला है और यह भाव आपके चुने अंतराल से पुराना है') : '' };
+    why: old ? bi('This price is older than the refresh interval you chose, while the market is open', 'बाज़ार खुला है और यह भाव आपके चुने अंतराल से पुराना है') : (live ? '' : bi('Today, but from an earlier fetch - not a live quote', 'आज का है, पर पुराने फ़ेच से - लाइव भाव नहीं')) };
 }
 
 function refreshAll(opts) {

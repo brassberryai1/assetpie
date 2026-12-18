@@ -10261,3 +10261,40 @@ html[data-theme="softcapsule"] body .toast :is(button, .toast-undo) { color: #FF
 /* 7.80: readable small text, aligned figures */
 .li-sub,.hint{font-size:12.5px;line-height:1.45}
 body{font-variant-numeric:tabular-nums}
+
+/* 7.90: three-line fund rows in the Mutual Funds sheet. One block per fund, full width, because the three facts a fund
+   has do not fit two columns: the name on its own line so a long scheme name never collapses to an ellipsis, the folio
+   and units beside the NAV, then invested / value / return with the fund's own XIRR where one is honest. */
+.s13-tbl.s13-mf3 { display: block; }
+.s13-mf3 > .s13-row.s13-mfrow { display: block; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.s13-mf3 .mf3-nm { display: block; font-size: 14.5px; font-weight: 700; line-height: 1.28; }
+.s13-mf3 .mf3-l2 { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; font-size: 11.5px; color: var(--muted); min-width: 0; }
+.s13-mf3 .mf3-folio { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s13-mf3 .mf3-nav { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650; color: var(--text); }
+.s13-mf3 .mf3-l3 { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.s13-mf3 .mf3-inv { color: var(--muted); }
+.s13-mf3 .mf3-val { font-weight: 800; }
+.s13-mf3 .mf3-ret { font-weight: 750; }
+.s13-mf3 .mf3-ret.gain { color: var(--gain); }
+.s13-mf3 .mf3-ret.loss { color: var(--loss); }
+.s13-mf3 .mf3-xirr { color: var(--muted); font-weight: 650; }
+.s13-mf3 .mf3-sip:empty { display: none; }
+.s13-mf3 .s13-mfrow[data-id] { cursor: pointer; }
+.s13-mf3 .s13-mfrow[data-id]:active .mf3-nm { text-decoration: underline; }
+
+/* 7.90: an index tile's own sheet - the family's holdings in the index, then the companies the index is made of */
+.idx-sh-head { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 2px 0 10px; }
+.idx-sh-head .dds-lbl { font-size: 10.5px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.idx-sh-head .dds-val { font-size: 26px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+.idx-sh-head .dds-day { font-size: 13px; font-weight: 750; }
+.idx-sh-head .dds-sub { font-size: 11.5px; color: var(--muted); }
+.idx-sh-sec { margin-top: 14px; }
+.idx-sh-t { font-size: 10.5px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 5px; }
+.idx-sh-t2 { margin-top: 16px; }
+.idx-c-list { margin-top: 2px; }
+.idx-c-row { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
+.idx-c-row:first-child { border-top: 0; }
+.idx-c-sym { font-weight: 750; white-space: nowrap; }
+.idx-c-nm { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.idx-c-own { color: var(--accent); font-weight: 750; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+

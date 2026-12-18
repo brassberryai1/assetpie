@@ -10,9 +10,9 @@
  *  - a file that does not answer 200 is left out of this run and the previous entry is carried over untouched, so a bad
  *    day never empties an index that worked yesterday;
  *  - the app prints the asOf date beside the list, so the file can never be silently stale;
- *  - SENSEX is not on niftyindices at all, so it comes from Wikipedia's "List of BSE SENSEX companies" (the table the
- *    BSE SENSEX article itself transcludes) and carries its own source name; INDIA VIX has no shares in it, so it has no
- *    list anywhere and its tile opens nothing.
+ *  - SENSEX and INDIA VIX are not here on purpose: NSE Indices does not publish SENSEX, BSE publishes no machine-readable
+ *    list of it, and a constituent list is not something to take from an editable page - so the SENSEX sheet says plainly
+ *    that the list is not available. INDIA VIX has no shares in it at all, so its tile opens nothing.
  */
 import fs from 'node:fs';
 
@@ -63,30 +63,6 @@ async function get(url) {
   return r.text();
 }
 
-// SENSEX 30, from the Wikipedia page that BSE's own article transcludes. Parsed line by line: a row is a company line
-// ("![[Name]]" or "![[Article|Name]]"), then the BSE symbol ("|ADANIPORTS.BO"), then the six digit BSE code.
-async function sensexRows() {
-  const r = await fetch('https://en.wikipedia.org/w/index.php?title=List_of_BSE_SENSEX_companies&action=raw', { headers: { 'User-Agent': UA } });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const lines = String(await r.text()).split(/\r?\n/);
-  const start = lines.findIndex(l => /^==\s*Current\s*==/.test(l));
-  const rows = [];
-  for (let i = (start < 0 ? 0 : start); i < lines.length && rows.length < 60; i++) {
-    const m = lines[i].match(/^!\s*\[\[([^\]]+)\]\]/);
-    if (!m) continue;
-    const link = m[1].split('|');
-    const name = (link[1] || link[0]).trim();
-    const symLine = String(lines[i + 1] || '').trim();
-    const sym = symLine.match(/^\|\s*([A-Z0-9&\-]+)\.BO\s*$/);
-    if (!sym) continue;
-    rows.push([sym[1].toUpperCase(), '', name]);
-    if (/^==\s*[A-Z]/.test(String(lines[i + 2] || '')) && rows.length < 5) break;
-  }
-  // the BSE code sits on the line after the symbol; it is not an ISIN, so the row keeps an empty ISIN rather than a guess
-  if (rows.length < 25) throw new Error('only ' + rows.length + ' companies');
-  return rows;
-}
-
 const prev = (() => { try { return JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch (e) { return null; } })();
 const indices = {};
 let ok = 0;
@@ -103,17 +79,6 @@ for (const [label, file] of Object.entries(MAP)) {
     const old = prev && prev.indices && prev.indices[label];
     if (old && old.rows && old.rows.length) indices[label] = old;   // keep yesterday's list rather than empty it
   }
-}
-// SENSEX last: it is the one list that does not come from NSE, and its own failure must not stop the other 17.
-try {
-  const rows = await sensexRows();
-  indices['SENSEX'] = { rows, src: 'Wikipedia, List of BSE SENSEX companies' };
-  ok++;
-  console.log('SENSEX: ' + rows.length + ' companies');
-} catch (e) {
-  failed.push('SENSEX (' + (e && e.message || e) + ')');
-  const old = prev && prev.indices && prev.indices['SENSEX'];
-  if (old && old.rows && old.rows.length) indices['SENSEX'] = old;
 }
 if (!ok) { console.error('No index answered; leaving ' + OUT + ' as it is.'); process.exit(0); }
 const out = { asOf: istDay(), fetchedAt: new Date().toISOString(), indices };

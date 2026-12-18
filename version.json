@@ -1,6 +1,7 @@
 {
-  "version": "7.88",
+  "version": "7.89",
   "notes": [
+    "7.89: the Mutual Funds class figure is computed on the whole class again. The NAV history fetch stopped at the first 15 scheme codes, so with 46 fund holdings only 11 had a price for any window and the percentage on the class sheet was that subset's return while the value beside it was the whole book. Every scheme code is now requested (cached 24 hours, two at a time, with a 200 ceiling for safety), and whenever a figure still covers only part of a class the sheet says so - \"on 11 of 46 holdings\" - so a partial number can never read as the whole class. The per-year XIRR line now appears only on the ALL window, where it is a genuinely different number (money-weighted, from buy dates); on a one-year window it repeated the period return and has been removed.",
     "7.88: the class sheet shows a per-year XIRR beside the period figure, for the window that is on screen. On ALL it is the app's own XIRR from buy dates - the same number Home's Yearly column shows, so the two can never disagree; on any other window it is the annualised return of exactly that window's start and end values, so it can never contradict the figure above it. A window shorter than six months is not annualised (a month's move blown up to a year is noise), and when the dates or the price history are missing the line says what is missing instead of showing a number. Also: the class list's column names now scroll with the rows instead of sticking under the sheet's title bar, where the sticky row cut the first visible row in half.",
     "7.87: the screen stays where he put it. Four phone-only viewport behaviours were moving the page under his finger: a search field under 16px made iOS zoom the whole page when it took focus and leave it zoomed (every field is now 16px on iOS), a quick double tap zoomed in and stayed, 100vh on iOS and Android is the large viewport so the page was always about 110px taller than the visible area and could be dragged even when the content fitted, and a sheet sized from that same viewport could leave its last row behind the phone's navigation bar where no scroll could reach it. Heights now use dvh, the page takes touch-action so a double tap no longer zooms (pinch still works), and a phone sheet ends above the system bar with its last row scrollable clear of it. Desktop, 700px and up, is untouched.",
     "7.86: no passcode prompt on a normal open. The saved Upstox token now opens by itself at app start whether or not the app's own PIN / face lock is set, because the key kept on the device is enough; the passcode is asked only when there is no key on the device at all (a first run, cleared site data, a new phone), since the token cannot be decrypted without it. With no app lock set, the app shows one line, once, saying that anyone who picks up the phone can open it and see the holdings, with a button to set the lock; dismissing it hides it for good. When a lock is set, the token still opens behind it.",
@@ -22,6 +23,12 @@
     "Each new theme has its own moving opening cover (Settings > Look & feel > Opening cover): Planner, Vision, Earth and Fire Glass. They loop smoothly and fade dark at the bottom so the app name stays readable."
   ],
   "history": [
+    {
+      "version": "7.89",
+      "notes": [
+        "7.89: the Mutual Funds class figure is computed on the whole class again. The NAV history fetch stopped at the first 15 scheme codes, so with 46 fund holdings only 11 had a price for any window and the percentage on the class sheet was that subset's return while the value beside it was the whole book. Every scheme code is now requested (cached 24 hours, two at a time, with a 200 ceiling for safety), and whenever a figure still covers only part of a class the sheet says so - \"on 11 of 46 holdings\" - so a partial number can never read as the whole class. The per-year XIRR line now appears only on the ALL window, where it is a genuinely different number (money-weighted, from buy dates); on a one-year window it repeated the period return and has been removed."
+      ]
+    },
     {
       "version": "7.88",
       "notes": [
@@ -2142,4 +2149,4 @@
       ]
     }
   ]
-        }
+}

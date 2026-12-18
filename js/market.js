@@ -364,7 +364,10 @@
   // on, not held, not dragged, tab visible, strip on screen, and motion not reduced. Everything that can stop it calls
   // mqStart() again when it is allowed to move.
   function mqActive() {
-    return !!(MQ.on && !MQ.hold && !MQ.drag && !document.hidden && MQ.visible !== false && !reducedMotion());
+    // 7.106: and never while the strip has no measured width - that is the case where it cannot move at all, and the old
+    // loop kept asking for frames sixty times a second to move it by nothing. On his machine the strip is in a layout
+    // where the measure comes back zero, so the loop ran flat out with a frozen bar.
+    return !!(MQ.on && MQ.w > 0 && !MQ.hold && !MQ.drag && !document.hidden && MQ.visible !== false && !reducedMotion());
   }
   function mqStart() { if (!MQ.raf && mqActive() && typeof requestAnimationFrame === 'function') { MQ.last = 0; MQ.raf = requestAnimationFrame(mqFrame); } }
   function mqStop() { if (MQ.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(MQ.raf); MQ.raf = 0; }
@@ -404,7 +407,7 @@
     // 7.105: nothing is drawn while the strip is off the screen or the tab is hidden
     if (typeof IntersectionObserver === 'function') {
       try {
-        const io = new IntersectionObserver(es => { es.forEach(e => { MQ.visible = e.isIntersecting; }); if (mqActive()) mqStart(); else mqStop(); });
+        const io = new IntersectionObserver(es => { es.forEach(e => { MQ.visible = e.isIntersecting; }); if (MQ.visible !== false) { mqMeasure(); mqApply(); } if (mqActive()) mqStart(); else mqStop(); });
         io.observe(track);
       } catch (e) { }
     }

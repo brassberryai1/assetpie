@@ -14,6 +14,76 @@ function groupStocks(agg, key) {
   });
   return list.sort((a, b) => { return b.value - a.value; });
 }
+
+// 7.114: the CFO / Profit rows. Bands as in the video he watched: below 50% red, 50 to 100% amber, above 100% green.
+// Worst ratio first; the rows with no number sit at the end, out of the bands, each with its reason.
+function cfoLast(series) { return (series && series.length) ? series[series.length - 1] : null; }
+function fillCfo(el) {
+  const box = el.querySelector ? el.querySelector('#anCfo') : document.getElementById('anCfo');
+  if (!box) return;
+  const head = box.querySelector('h3').outerHTML;
+  const rows = C.summarize(S, ctx(), scopeOpts()).rows.filter(r => {
+    return r.type === 'stock' && /^IN[A-Z0-9]{10}$/.test(String((r.h && r.h.isin) || '').toUpperCase());
+  });
+  if (!window.ScrCache || !window.ScrCache.all) {
+    box.innerHTML = head + '<p class="hint">The screener cache is not available in this browser, so no fundamentals can be read here.</p>';
+    return;
+  }
+  // 7.114: on a device where the Screener has never run, the cache is empty and every row would read "na". The tile
+  // offers to read the fundamentals itself, through the same Upstox path the Screener uses, three companies at a time
+  // and with the same quota guard, so the screen is usable without running a whole market scan first.
+  function fetchNow() {
+    const btn = box.querySelector('#anCfoGo');
+    if (btn) { btn.disabled = true; btn.textContent = 'Reading…'; }
+    const todo = rows.filter(r => { const c0 = cache[String(r.h.isin).toUpperCase()]; return !(c0 && c0.c); });
+    let i = 0, done = 0, failed = 0;
+    function step() {
+      if (i >= todo.length) { fillCfo(el); return; }
+      const batch = todo.slice(i, i + 3); i += 3;
+      return Promise.all(batch.map(r => {
+        const isin = String(r.h.isin).toUpperCase();
+        if (typeof scrScanOne !== 'function') return null;
+        return scrScanOne({ isin: isin, symbol: r.h.symbol }, ['cash-flow', 'income-statement'])
+          .then(rec => { if (rec && rec.c) { window.ScrCache.put(isin, rec); done++; } else failed++; },
+                e => { failed++; if (e && (e.kind === 'token' || e.kind === 'rate')) throw e; })
+          .catch(e => { throw e; });
+      })).then(step, e => {
+        box.querySelector('h3').insertAdjacentHTML('afterend', `<p class="hint loss">Stopped: ${esc(e && e.kind === 'token' ? 'the Upstox token in this app is not working' : 'Upstox is rate limiting')} · ${done} read, ${failed} not.</p>`);
+      });
+    }
+    step();
+  }
+  window.ScrCache.all().then(cache => {
+    const got = [], na = [];
+    rows.forEach(r => {
+      const isin = String(r.h.isin).toUpperCase();
+      const label = r.name || (r.h && (r.h.name || r.h.symbol)) || isin;
+      const rec = cache && cache[isin];
+      if (!rec || !rec.c) { na.push({ label: label, why: 'not in the screener cache - this company has not been fetched yet' }); return; }
+      const cf = cfoLast(rec.c.cfo), np = cfoLast(rec.c.np);
+      if (!cf || !isFinite(cf.v)) { na.push({ label: label, why: 'no cash-flow statement in Upstox for this company' }); return; }
+      if (!np || !isFinite(np.v)) { na.push({ label: label, why: 'no profit figure for the same year' }); return; }
+      if (!(np.v > 0)) { na.push({ label: label, why: 'profit is zero or negative in ' + (np.p || 'that year') + ', so the ratio does not apply' }); return; }
+      got.push({ label: label, cfo: cf.v, np: np.v, pct: cf.v / np.v * 100, fy: cf.p || np.p || '', ts: rec.ts || 0 });
+    });
+    got.sort((a, b) => { return a.pct - b.pct; });
+    const band = v => { return v < 50 ? 'loss' : (v < 100 ? 'warn' : 'gain'); };
+    const fetched = got.concat([]).map(g => g.ts).filter(Boolean).sort((a, b) => b - a)[0];
+    const body = got.length ? got.map(g => {
+      // 7.114: the percentage is the point of the screen, so it is never the thing that gets clipped - the middle
+      // column gives up its width first, and the card keeps a right margin clear of the floating button at every width
+      return `<div class="dv-ev" style="flex-wrap:nowrap"><span style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(g.label)}</b> <small class="muted">${esc(g.fy)}</small></span><span class="muted" style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right">CFO ${C.fmtNum(g.cfo, 0)} Cr · Profit ${C.fmtNum(g.np, 0)} Cr</span><b class="${band(g.pct)}" style="flex:0 0 auto;margin-left:10px;font-size:15px;font-variant-numeric:tabular-nums">${C.fmtNum(g.pct, 0)}%</b></div>`;
+    }).join('') : '<div class="muted small">No holding in this view has a CFO / Profit number yet.</div>';
+    const naHtml = na.length ? `<details class="dv-row"><summary><div class="grow"><div class="li-title">${na.length} without a number <span class="muted small">shown as na, not counted</span></div></div></summary><div class="dv-detail">${na.map(n => { return `<div class="dv-ev"><span><b>${esc(n.label)}</b> <small class="muted">${esc(n.why)}</small></span><b class="muted">na</b></div>`; }).join('')}</div></details>` : '';
+    box.innerHTML = head
+      + `<p class="hint">${got.length} of ${rows.length} equity holdings have a number${(fetched ? ' · fundamentals fetched ' + esc(C.fmtDate(new Date(fetched))) : '')} · annual figures only (FY)${(got.length ? ' · ' + esc(got[0].fy || '') + ' or the latest year Upstox carries' : '')}</p>`
+      + `<p class="hint">Below 50% is shown red, 50 to 100% amber, above 100% green: a company earning profit it does not collect in cash sits low.</p>`
+      + body + naHtml
+      + ((got.length < rows.length) ? `<div class="row mt"><button type="button" class="btn ghost sm" id="anCfoGo">📥 Read the fundamentals for my holdings</button><span class="muted small">${(rows.length - got.length)} without a number</span></div>` : '');
+    const go = box.querySelector('#anCfoGo');
+    if (go) go.onclick = fetchNow;
+  }).catch(() => { box.innerHTML = head + '<p class="hint">The screener cache could not be read.</p>'; });
+}
 function renderAnalysis(el) {
   const t = C.summarize(S, ctx(), scopeOpts());
   const agg = A.aggregateStocks(t.rows, CACHE.quotes, CACHE.stats).filter(a => { return a.value > 0; }).sort((a, b) => { return b.value - a.value; });
@@ -87,6 +157,13 @@ function renderAnalysis(el) {
     }).join('')}<p class="hint">DICGC deposit insurance covers up to ₹5 lakh per depositor per bank (principal + interest). Amounts above that in one bank are flagged.</p></div>`;
     x += `<div class="card span2"><h3>All FDs by maturity</h3>${live.sort((a, b) => { return a.m.fd.maturityDate - b.m.fd.maturityDate; }).map(r => { return `<div class="list-item" data-id="${esc(r.id)}"><div class="grow"><div class="li-title">${esc(r.name)}${(r.h.fdNo ? ` · ${esc(r.h.fdNo)}` : '')}</div><div class="li-sub">${esc(r.member)} · ${(+r.h.rate || 0)}% · ${(r.m.fd.matured ? '<span class="badge warn fd-unred">MATURED</span> not redeemed' : r.m.fd.daysLeft + ' days left')}</div></div><div class="li-right"><b>${C.fmtINR(r.h.maturityAmount || r.m.fd.maturity, 0)}</b><span class="muted">${C.fmtDate(r.m.fd.maturityDate)}</span></div></div>`; }).join('')}<div class="row mt"><button class="btn ghost sm" data-act="remset">⏰ Reminder settings</button><button class="btn ghost sm" id="anIcs">📅 Export to calendar</button></div></div>`;
     after.push(() => { const b = $('#anIcs', el); if (b) b.onclick = () => { exportFdIcs(upc.map(r => { return r.h; })); }; });
+  } else if (anSec === 'cfo') {
+    // 7.114: CFO / Profit - operating cash flow divided by net profit, the earnings-quality measure he asked for.
+    // Read-only: it reads the Screener's cached fundamentals (js/app/scrcache.js) and changes nothing. Annual only, so
+    // the column says FY and names the financial year; a company with no cash-flow payload says "na" and why, and never
+    // enters a colour band; a company with zero or negative profit is not divided at all.
+    x += `<div class="card span2" id="anCfo" style="padding-right:64px"><h3>CFO / Profit <span class="muted small">cash from operations ÷ net profit · annual, FY</span></h3><div class="muted small">Reading the cached fundamentals…</div></div>`;
+    after.push(() => { fillCfo(el); });
   } else if (anSec === 'income') {
     const dv = divIncome();
     const ids = scopeIds();

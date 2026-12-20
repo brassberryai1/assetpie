@@ -354,7 +354,7 @@ function renderDrawerScope() {
   $$('[data-bare]', box).forEach(b => { b.onclick = () => { if (lpFired) { lpFired = false; return; } addSubFolderQuick(b.getAttribute('data-bare')); }; });
   $$('[data-vcls]', box).forEach(b => { b.onclick = () => { const c = b.getAttribute('data-vcls'); if (oneClassTab(tab) && c) { clsFilter = c; setTab('dashboard'); renderDrawerScope(); } else setClsFilter(c); if (drawerIsOverlay()) closeDrawer(); }; });
 }
-var AN_SECTIONS = [['sector', '🏭 Sector-wise'], ['industry', '🔧 Industry'], ['mcap', '📏 Market cap'], ['conc', '🎯 Concentration'], ['mix', '🧩 Asset mix'], ['fd', '🏦 FD ladder'], ['income', '💰 Income'], ['tax', '🧾 Tax view']];
+var AN_SECTIONS = [['sector', '🏭 Sector-wise'], ['cfo', '💵 CFO / Profit'], ['industry', '🔧 Industry'], ['mcap', '📏 Market cap'], ['conc', '🎯 Concentration'], ['mix', '🧩 Asset mix'], ['fd', '🏦 FD ladder'], ['income', '💰 Income'], ['tax', '🧾 Tax view']];
 
 // ================= 2.8.0: "+" button on every screen with a small chooser =================
 var FAB_ITEMS = [['stock', '📈', 'Add stock', 'NSE / BSE · long or short'], ['mf', '🧺', 'Add mutual fund', 'Search by scheme name'], ['fd', '🏦', 'Add FD', 'Type it in or scan the receipt'], ['sgb', '🪙', 'Add SGB', 'Sovereign Gold Bond · interest & live price'], ['bond', '📜', 'Add bond', 'Bond, NCD, G-sec, T-bill'], ['other', '💼', 'Other asset', 'PPF, EPF, NPS, gold, property, crypto'], ['sep'], ['import', '⬇️', 'Import statement', 'Broker / CAS file, PDF or text']];

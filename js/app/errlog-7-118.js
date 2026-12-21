@@ -124,7 +124,8 @@ var ErrLog = (function () {
     } catch (e) { }
   }
   // ---- delivery: one Firestore document per error record, in the app's own Firebase project (7.120) ----
-  var COLLECTION = 'errors';
+  // 7.126: the one rule he published covers appdata/main/{errors|fundamentals}; this is the errors half.
+  var COLLECTION = 'appdata/main/errors';
   var flushing = false, flushT = null;
   function fv(v) { return { stringValue: String(v == null ? '' : v) }; }
   function docFor(e) {

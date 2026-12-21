@@ -29,7 +29,9 @@ function fillCfo(el) {
     box.innerHTML = head + '<p class="hint">The screener cache is not available in this browser, so no fundamentals can be read here.</p>';
     return;
   }
-  // 7.114: on a device where the Screener has never run, the cache is empty and every row would read "na". The tile
+  window.ScrCache.all().then(cache => {
+    // 7.115: this lives inside the cache callback so `cache` is in scope - it was declared outside it, and the
+    // button would have thrown a ReferenceError the first time anyone pressed it. 7.114: on a device where the Screener has never run, the cache is empty and every row would read "na". The tile
   // offers to read the fundamentals itself, through the same Upstox path the Screener uses, three companies at a time
   // and with the same quota guard, so the screen is usable without running a whole market scan first.
   function fetchNow() {
@@ -53,21 +55,23 @@ function fillCfo(el) {
     }
     step();
   }
-  window.ScrCache.all().then(cache => {
     const got = [], na = [];
     rows.forEach(r => {
       const isin = String(r.h.isin).toUpperCase();
       const label = r.name || (r.h && (r.h.name || r.h.symbol)) || isin;
       const rec = cache && cache[isin];
       if (!rec || !rec.c) { na.push({ label: label, why: 'not in the screener cache - this company has not been fetched yet' }); return; }
-      const cf = cfoLast(rec.c.cfo), np = cfoLast(rec.c.np);
-      if (!cf || !isFinite(cf.v)) { na.push({ label: label, why: 'no cash-flow statement in Upstox for this company' }); return; }
-      if (!np || !isFinite(np.v)) { na.push({ label: label, why: 'no profit figure for the same year' }); return; }
-      if (!(np.v > 0)) { na.push({ label: label, why: 'profit is zero or negative in ' + (np.p || 'that year') + ', so the ratio does not apply' }); return; }
-      got.push({ label: label, cfo: cf.v, np: np.v, pct: cf.v / np.v * 100, fy: cf.p || np.p || '', ts: rec.ts || 0 });
+      // 7.115: the pairing is done by CfoRatio, which matches the two figures on the same financial year and refuses
+      // to divide across years - the old code took the last cash-flow point and the last profit point independently,
+      // so Mar 2026 cash over Mar 2025 profit could print as a percentage labelled Mar 2026
+      const r2 = window.CfoRatio ? window.CfoRatio.ratioFor(rec.c.cfo, rec.c.np) : { na: 'the ratio module is not loaded' };
+      if (r2.na) { na.push({ label: label, why: r2.na }); return; }
+      const cfv = (rec.c.cfo || []).filter(x => x && x.p === r2.fy)[0], npv = (rec.c.np || []).filter(x => x && x.p === r2.fy)[0];
+      got.push({ label: label, cfo: cfv ? +cfv.v : 0, np: npv ? +npv.v : 0, pct: r2.pct, fy: r2.fy, ts: rec.ts || 0 });
     });
     got.sort((a, b) => { return a.pct - b.pct; });
-    const band = v => { return v < 50 ? 'loss' : (v < 100 ? 'warn' : 'gain'); };
+    // 7.115: his bands, boundaries included - 50 is amber and 100 is amber, only above 100 is green
+    const band = v => { return window.CfoRatio ? window.CfoRatio.band(v) : ''; };
     const fetched = got.concat([]).map(g => g.ts).filter(Boolean).sort((a, b) => b - a)[0];
     const body = got.length ? got.map(g => {
       // 7.114: the percentage is the point of the screen, so it is never the thing that gets clipped - the middle

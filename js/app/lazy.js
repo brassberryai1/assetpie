@@ -29,7 +29,7 @@ var LAZY = {
   organise: { files: ["js/app/organise.js"] },
   family: { files: ["js/app/family.js"] },
   profiles: { files: ["js/app/profiles.js"] },
-  analysis: { files: ["js/app/analysis.js"] },
+  analysis: { files: ["js/app/cfo-ratio-7-115.js", "js/app/analysis.js"] },
   fundamentals: { files: ["js/barstore.js", "js/signals.js", "js/stockanalysis.js", "js/app/fundamentals.js"] },
   candle: { files: ["js/signals.js", "js/candlescan.js", "js/app/candle.js"] },
   acctui: { files: ["js/app/acctui.js"] },

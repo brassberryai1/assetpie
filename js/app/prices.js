@@ -134,7 +134,7 @@ function fetchNav(code) {
         const n = C.parseMfLatest(t); n.prevNav = amfiPrevNav(CACHE.navs[code], n); return n;
       });
     })
-    .then(n => { n.ts = Date.now(); CACHE.navs[code] = n; return n; });
+    .then(n => { n.ts = Date.now(); CACHE.navs[code] = n; rememberNav(code, n); return n; });
 }
 var sipUpdatePromise = null;
 var sipLastCheckAt = 0;
@@ -192,7 +192,7 @@ function fetchAmfi(codes) {
       // 2.17.1: never replace a newer NAV with an older one
       if (old && C.navDayKey(old.date) && C.navDayKey(m[c].date) && C.navDayKey(m[c].date) < C.navDayKey(old.date)) { delete m[c]; return; }
       if (old && C.navDayKey(old.date) === C.navDayKey(m[c].date)) { m[c].prevNav = old.prevNav; } else m[c].prevNav = amfiPrevNav(old, m[c]);
-      m[c].ts = Date.now(); CACHE.navs[c] = m[c];
+      m[c].ts = Date.now(); CACHE.navs[c] = m[c]; rememberNav(c, m[c]);
     });
     return m;
   });
@@ -675,7 +675,28 @@ function logMiss(ys, h, why) {
   }
 }
 function clearMiss(ys) { if (S.pxMiss && S.pxMiss[ys]) delete S.pxMiss[ys]; }
-function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; if (typeof mvTapeRecord === 'function') mvTapeRecord(); }   // 6.30: the movers tape
+function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; rememberPx(ys); if (typeof mvTapeRecord === 'function') mvTapeRecord(); }   // 6.30: the movers tape
+// 7.136: every price that actually arrived is kept, with its time, under CACHE.lastPx. It is the freeze: when a source
+// is locked or a fetch fails, the row keeps this price and the total does not move; only a new price changes a number.
+function rememberPx(ys) {
+  try {
+    const q = CACHE.quotes && CACHE.quotes[ys];
+    if (!q || !isFinite(q.price) || !(+q.price > 0)) return;
+    CACHE.lastPx = CACHE.lastPx || {};
+    const prev = CACHE.lastPx[ys] || {};
+    const t = +q.time || +q.ts || Date.now();
+    if (!(prev.t >= t)) CACHE.lastPx[ys] = { p: +q.price, t: t, src: q.src || 'yahoo' };
+  } catch (e) { }
+}
+function rememberNav(code, n) {
+  try {
+    if (!code || !n || !isFinite(n.nav) || !(+n.nav > 0)) return;
+    CACHE.lastNav = CACHE.lastNav || {};
+    const prev = CACHE.lastNav[code] || {};
+    const t = +n.ts || Date.now();
+    if (!(prev.t >= t)) CACHE.lastNav[code] = { n: +n.nav, t: t, date: n.date || '' };
+  } catch (e) { }
+}
 // 6.26: how old a price is, in the app's language - "just now", "4 min old", "2 h 10 min old"
 function pxAge(ms) {
   const m = Math.round((Date.now() - (+ms || 0)) / 60000);

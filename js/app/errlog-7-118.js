@@ -123,46 +123,48 @@ var ErrLog = (function () {
       }
     } catch (e) { }
   }
-  // ---- delivery: append to his own Google Sheet, with his signed-in Google session, nothing else ----
-  var SHEET_ID = '196JXQdGy1wjbWKTy5unUlnj9qE8C-jKSAiVr3SWph-M';
-  var SHEET_TAB = 'errors';
-  var SHEET_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+  // ---- delivery: one Firestore document per error record, in the app's own Firebase project (7.120) ----
+  var COLLECTION = 'errors';
   var flushing = false, flushT = null;
-  function rowFor(e) {
-    return [new Date(e.t).toISOString(), String(e.v || ''), String(e.s || ''), String(e.k || ''), String(e.m || ''), String(e.w || ''), String(e.n || 1), String(e.d || '')];
+  function fv(v) { return { stringValue: String(v == null ? '' : v) }; }
+  function docFor(e) {
+    return {
+      at: fv(new Date(e.t).toISOString()), version: fv(e.v), screen: fv(e.s), kind: fv(e.k),
+      message: fv(e.m), where: fv(e.w), count: fv(e.n || 1), device: fv(e.d), app: fv('marketpulse-pro')
+    };
   }
-  function signedIn() { try { return !!(window.GDrive && GDrive.accessToken && GDrive.accessToken()); } catch (x) { return false; } }
+  function signedIn() { try { return !!(window.FStore && FStore.hasSession && FStore.hasSession()); } catch (x) { return false; } }
   function connect() {
-    if (!window.GDrive || !GDrive.signIn) return Promise.reject(new Error('Google sign-in is not available in this build'));
-    return GDrive.signIn({ scope: SHEET_SCOPE, prompt: 'consent' });
+    if (!window.FStore || !FStore.signIn) return Promise.reject(new Error('Firebase sign-in is not available in this build'));
+    return FStore.signIn();
   }
-  // sends everything not yet sent; on any failure the records stay exactly where they are and are tried again next time
+  // sends every record not yet sent, one document each; on any failure the records stay put and are retried next time
   function flush() {
     if (flushing || !on()) return Promise.resolve(false);
-    var pend = load().filter(function (e) { return !e.sent; });
+    var pend = load().filter(function (e) { return !e.sentAt; });
     if (!pend.length) return Promise.resolve(true);
-    if (!window.GDrive || !GDrive.ensureToken) return Promise.resolve(false);
+    if (!window.FStore || !FStore.putDoc) return Promise.resolve(false);
     flushing = true;
-    return GDrive.ensureToken({ scope: SHEET_SCOPE }).then(function () {
-      var tk = GDrive.accessToken();
-      if (!tk) throw new Error('no Google session');
-      var url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(SHEET_ID) + '/values/' + encodeURIComponent(SHEET_TAB + '!A:H') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS';
-      return fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ values: pend.map(rowFor) }) });
-    }).then(function (res) {
-      if (!res || !res.ok) throw new Error('append failed ' + (res && res.status));
-      var l = load(), ids = {};
-      pend.forEach(function (e) { ids[e.id] = 1; });
-      l.forEach(function (e) { if (ids[e.id]) { e.sent = Date.now(); delete e.sent; e.sentAt = Date.now(); } });
-      save();
-      flushing = false;
-      return true;
-    }).catch(function () { flushing = false; return false; });
+    var ok = 0, failed = 0;
+    var chain = Promise.resolve();
+    pend.forEach(function (e) {
+      chain = chain.then(function () {
+        return FStore.putDoc(COLLECTION, docFor(e)).then(function (r) {
+          if (!r) throw new Error('no document returned');
+          var l = load();
+          l.forEach(function (x) { if (x.id === e.id) { x.sentAt = Date.now(); } });
+          save(); ok++;
+        }).catch(function () { failed++; });
+      });
+    });
+    return chain.then(function () { flushing = false; return failed === 0; })
+      .catch(function () { flushing = false; return false; });
   }
   function scheduleFlush() {
     if (flushT) return;
     flushT = setTimeout(function () { flushT = null; flush(); }, 2500);
   }
-  function pending() { return load().filter(function (e) { return !e.sent; }).length; }
+  function pending() { return load().filter(function (e) { return !e.sentAt; }).length; }
   function setOn(v) {
     try {
       S.settings.errReport = !!v;
@@ -198,7 +200,7 @@ var ErrLog = (function () {
     else if (which === 'fetch') { fetch('https://brassberryai1.github.io/marketpulse-pro/data/nse/does-not-exist-errlog-test.json?symbol=SECRET').catch(function () { }); }
     else if (which === 'blank') { note('blank', 'this screen rendered nothing', { where: 'test' }); }
   }
-  return { on: on, setOn: setOn, list: list, clear: clear, report: report, note: note, install: install, test: test, cleanUrl: cleanUrl, flush: flush, connect: connect, pending: pending, signedIn: signedIn, SHEET_ID: SHEET_ID, SHEET_SCOPE: SHEET_SCOPE };
+  return { on: on, setOn: setOn, list: list, clear: clear, report: report, note: note, install: install, test: test, cleanUrl: cleanUrl, flush: flush, connect: connect, pending: pending, signedIn: signedIn, COLLECTION: COLLECTION };
 })();
 // boot: if the switch was left on, start collecting as soon as the app is up, so an error before he opens Settings is
 // still caught. Never throws: with no settings yet it simply does nothing.

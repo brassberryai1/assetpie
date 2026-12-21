@@ -1651,6 +1651,26 @@ function ledToIdx() { return ledTo === 0 ? LED_LAST : ledTo; }
 var ledT = null;
 var LED_H = { job: null, triedAt: 0 };
 function ledHistCache() { const c = CACHE.ledH; return (c && c.d && Date.now() - (+c.ts || 0) < 24 * 3600 * 1000) ? c : null; }
+// 7.122: the last figure each class showed for each window, kept on this device so the card is never blank while the
+// price history loads or after a failed fetch. Capped on purpose: 8 windows x 6 classes, one number and one date each.
+var LED_LAST_KEY = 'fp_ledlast_v1';
+function ledLastAll() { try { const j = JSON.parse(localStorage.getItem(LED_LAST_KEY) || '{}'); return (j && typeof j === 'object') ? j : {}; } catch (e) { return {}; } }
+function ledLastKey() { return ledFrom + '-' + ledToIdx(); }
+function ledLastGet(k) { const a = ledLastAll(), w = a[ledLastKey()]; const v = w && w[k]; return (v && isFinite(v.p)) ? v : null; }
+function ledLastNewest() { const a = ledLastAll(), w = a[ledLastKey()] || {}; let t = 0; Object.keys(w).forEach(k => { if (+w[k].t > t) t = +w[k].t; }); return t; }
+function ledLastSet(classes) {
+  try {
+    const a = ledLastAll(), w = {};
+    Object.keys(classes || {}).forEach(k => { const o = classes[k]; if (o && isFinite(o.pct)) w[k] = { p: Math.round(o.pct * 100) / 100, t: Date.now() }; });
+    if (!Object.keys(w).length) return;
+    a[ledLastKey()] = w;
+    const keys = Object.keys(a).slice(-8), out = {};
+    keys.forEach(k => { out[k] = a[k]; });
+    localStorage.setItem(LED_LAST_KEY, JSON.stringify(out));
+  } catch (e) { }
+}
+function ledDayLabel(t) { try { return new Date(t).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }); } catch (e) { return ''; } }
+var ledPaintSoon = function () { };
 function ledSeries(ys) { const c = CACHE.ledH; return (c && c.d && c.d[ys]) || null; }
 function ledDaily(ys) { const c = CACHE.ledH; return (c && c.dd && c.dd[ys]) || null; }
 function ledNavS(code) { const c = CACHE.ledH; return (c && c.nav && c.nav[String(code)]) || null; }
@@ -1688,11 +1708,21 @@ function ledParseNav(txt) {
 // once a day, only while this layout is on screen; a failed run retries no sooner than 30 minutes
 function ledHistory(force) {
   if (LED_H.job) return LED_H.job;
+  // 7.122: repaint the rows as results arrive, at most about once a second, so numbers appear while the rest loads
+  let ledPaintAt = 0;
+  ledPaintSoon = function () {
+    const n = Date.now(); if (n - ledPaintAt < 900) return; ledPaintAt = n;
+    try { if (tab === 'dashboard' && layoutName() === 'led') render(true); } catch (e) { }
+  };
   const c = CACHE.ledH;
   if (!force && c && c.d && Date.now() - (+c.ts || 0) < 24 * 3600 * 1000) return Promise.resolve(c);
   if (!force && LED_H.triedAt && Date.now() - LED_H.triedAt < 30 * 60000) return Promise.resolve(c || null);
   LED_H.triedAt = Date.now();
-  const syms = (typeof stockSymbols === 'function' ? stockSymbols() : []);
+  const symsAll = (typeof stockSymbols === 'function' ? stockSymbols() : []);
+  // 7.122: holdings that can move a class figure go first; a zero-value or unpriced holding never sits ahead of a real one
+  const liveSym = {};
+  (S.holdings || []).forEach(h => { if (h.type === 'stock' && h.symbol && +h.value > 0) liveSym[C.yahooSymbol(h.symbol, h.exchange)] = 1; });
+  const syms = symsAll.filter(x => liveSym[x]).concat(symsAll.filter(x => !liveSym[x]));
   const codes = [];
   (S.holdings || []).forEach(h => { if (h.type === 'mf' && h.schemeCode && codes.indexOf(String(h.schemeCode)) < 0) codes.push(String(h.schemeCode)); });
   const d = (c && c.d) || {};
@@ -1705,6 +1735,7 @@ function ledHistory(force) {
     return yahoo('/v7/finance/spark?symbols=' + list.map(encodeURIComponent).join(',') + '&range=' + range + '&interval=' + interval).then(txt => {
       const m = ledParseSeries(txt);
       Object.keys(m).forEach(s => { into[s] = m[s]; got.n++; });
+      ledPaintSoon();
     }).catch(() => { });
   };
   LED_H.job = Promise.resolve()
@@ -1868,7 +1899,14 @@ function ledNote(W) {
     ? LED_STOPS[ledFrom][2].toLowerCase() + ' ago to now'
     : LED_STOPS[ledTo][2].toLowerCase() + ' ago to ' + LED_STOPS[ledFrom][2].toLowerCase() + ' ago';
   if (!W.needHist) return span;
-  if (!ledHistCache() && LED_H.job) return span + ' \u00B7 price history loading\u2026';
+  if (!ledHistCache() && LED_H.job) {
+    const t0 = ledLastNewest();
+    return span + (t0 ? ' \u00B7 showing the last figures from ' + ledDayLabel(t0) + ', price history loading\u2026' : ' \u00B7 price history loading\u2026');
+  }
+  if (!ledHistCache() && LED_H.triedAt) {
+    const t1 = ledLastNewest();
+    return span + ' \u00B7 price history could not be downloaded' + (t1 ? ', showing the last figures from ' + ledDayLabel(t1) : '');
+  }
   const bits = [span, 'covers ' + Math.round(W.cover) + '% of value'];
   if (W.total.miss) bits.push(W.total.miss + ' holding' + (W.total.miss === 1 ? '' : 's') + ' with no price history for this window');
   if (!ledHistCache()) bits.push('history not downloaded yet');
@@ -1905,6 +1943,7 @@ function ledBreakWin() {
 function ledBreakRowsHtml(W) {
   const rows = ledBreakRows();
   const WB = ledBreakWin();
+  if (WB && (!WB.needHist || ledHistCache())) ledLastSet(WB.classes);
   const value = {};
   rows.forEach(r => { const k = C.viewClass(r.h); value[k] = (value[k] || 0) + Math.max(0, +r.value || 0); });
   const list = LED_CLS.filter(c => { return (value[c[0]] || 0) >= 1; });
@@ -1915,9 +1954,12 @@ function ledBreakRowsHtml(W) {
     const o = (WB.classes || {})[k];
     // 7.94: no class percentage until the price history for this window has finished loading
     const pend = !!(WB && WB.needHist && !ledHistCache());
-    const pct = (!pend && o && isFinite(o.pct)) ? o.pct : NaN;
+    let pct = (!pend && o && isFinite(o.pct)) ? o.pct : NaN;
+    // 7.122: while the history loads (or after it failed) show the last figure this class had, with its date - never a bare dash
+    let staleAt = 0;
+    if (pend) { const last = ledLastGet(k); if (last) { pct = last.p; staleAt = last.t; } }
     const n = ledCount(k, rows);
-    return '<button type="button" class="led-row' + (k === inView ? ' in-view' : '') + '" data-ledk="' + k + '" aria-label="' + esc(c[1] + ', ' + C.fmtShort(value[k]) + ', open the holdings') + '"><i class="led-dot" aria-hidden="true"></i><div class="led-row-mid"><b>' + esc(c[1]) + '</b><small>' + esc(ledSubLine(k, rows, n) + (k === inView ? ' \u00B7 in view' : '')) + '</small></div><div class="led-row-val"><b data-amt>' + C.fmtShort(value[k]) + '</b><small class="' + (isFinite(pct) ? cls(pct) : 'muted') + '" data-amt' + (isFinite(pct) ? '' : ' title="no price history for this window"') + '>' + (isFinite(pct) ? C.fmtPct(pct) : '\u2014') + '</small></div><i class="led-go" aria-hidden="true">\u203A</i></button>';
+    return '<button type="button" class="led-row' + (k === inView ? ' in-view' : '') + '" data-ledk="' + k + '" aria-label="' + esc(c[1] + ', ' + C.fmtShort(value[k]) + ', open the holdings') + '"><i class="led-dot" aria-hidden="true"></i><div class="led-row-mid"><b>' + esc(c[1]) + '</b><small>' + esc(ledSubLine(k, rows, n) + (k === inView ? ' \u00B7 in view' : '')) + '</small></div><div class="led-row-val"><b data-amt>' + C.fmtShort(value[k]) + '</b><small class="' + (isFinite(pct) ? cls(pct) : 'muted') + '" data-amt' + (staleAt ? ' title="last known figure, ' + esc(ledDayLabel(staleAt)) + ' - the price history for this window is still loading"' : (isFinite(pct) ? '' : ' title="no price history for this window yet"')) + '>' + (isFinite(pct) ? (C.fmtPct(pct) + (staleAt ? ' <span class="muted">\u00B7 ' + esc(ledDayLabel(staleAt)) + '</span>' : '')) : '\u2026') + '</small></div><i class="led-go" aria-hidden="true">\u203A</i></button>';
   }).join('');
 }
 // 6.65: one holding's change over the same window the panel is showing

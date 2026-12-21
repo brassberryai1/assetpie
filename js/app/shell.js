@@ -1021,6 +1021,9 @@ function priceStatusHtml(t, compact) {
   if (upxLocked) x += `<button class="pstat warn" data-act="unlockupstox" type="button">🔒 Upstox is locked${(nOld ? ` · ${nOld} of ${rows0.length} holdings are on older prices` : '')} · this total is below the market until you unlock it · tap to unlock</button>`;
   if (quoteProgress && Date.now() - (quoteProgress.t || 0) < 120000) x += `<div class="pstat">⏳ Loading prices ${quoteProgress.done} / ${quoteProgress.total}<div class="prog"><i style="width:${(quoteProgress.total ? quoteProgress.done / quoteProgress.total * 100 : 0).toFixed(0)}%"></i></div></div>`;
   if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without a live price · counted at ${(t.unpriced > 1 ? 'their cost' : 'its cost')} (${C.fmtShort(t.unpricedValue)}) · tap to check ${(t.unpriced > 1 ? 'them' : 'it')}</button>`;
+  // 7.137: fixed deposits and face-value rows are not missing anything - they are valued at principal + interest to
+  // date - so they are stated as what they are, on their own line, never inside the "without a live price" warning.
+  if (t.byNature) x += `<div class="pstat muted">🏦 ${t.byNature} fixed deposit${(t.byNature > 1 ? 's' : '')} / face-value row${(t.byNature > 1 ? 's' : '')} · ${C.fmtShort(t.byNatureValue)} · principal + interest to date · no market price exists for these</div>`;
   // 7.69: after the close a failed refresh is not a failure worth that warning - the price these rows show is a finished
   // session's close, so the line names that instead of blaming a refresh he cannot do anything about.
   if (t.stale) x += `<button class="pstat" data-act="unpriced" type="button">${C.isMarketOpen() ? `🕘 ${t.stale} at last known price (latest refresh failed)` : `🕘 ${t.stale} at an earlier close (today's price not fetched)`}</button>`;
@@ -1035,8 +1038,11 @@ function priceStatusHtml(t, compact) {
   // 7.125: the total carries its own coverage and the time of the prices it used, on the face of it and always -
   // not only when something failed. A total built from part of the book must never look like a total built from all of it.
   {
-    const nAll = (t.rows || []).length || 0;
-    const nPriced = Math.max(0, nAll - (t.unpriced || 0));
+    // 7.137: the denominator counts only the rows that can have a price. Fixed deposits and face-value rows are
+    // valued at principal + interest to date by nature, so they are not part of "N of M priced" and are named on
+    // their own line instead of being counted as rows that failed to get a price.
+    const nAll = (typeof t.priceable === 'number' && t.priceable >= 0) ? t.priceable : ((t.rows || []).length || 0);
+    const nPriced = Math.max(0, nAll - (t.unpriced || 0) - (t.stale || 0));
     const covPct = nAll ? (nPriced / nAll) * 100 : 100;
     const pfT = (typeof priceNewest === 'function') ? priceNewest() : 0;
     const when = pfT ? fmtClock(pfT) : '';

@@ -1007,7 +1007,18 @@ function treemapItems(rows, n) {
     .map(a => { return { ys: a.ys, label: a.label || a.symbol, value: a.value, pct: a.priceSource === 'cost' ? NaN : a.dayPct, chg: a.priceSource === 'cost' ? NaN : unitMove(a.price, a.prevClose, isFinite(a.dayPct)) }; });
 }
 function priceStatusHtml(t, compact) {
+  // 7.136: a row is counted as "priced" even when its price is not from the market - the statement price that came
+  // with the import, a price he set himself, or a quote from an earlier session. Whenever a source is locked most of
+  // the book sits like that, and the total then reads lakhs below the market with nothing on its face saying why.
+  // Counted here and named here, every time, so a fallback can never lower the headline figure in silence again.
+  const rows0 = t.rows || [];
+  let nOld = 0;
+  rows0.forEach(r => { const ps = r.m && r.m.priceSource; if (ps === 'file' || ps === 'manual') nOld++; });
+  const upxS0 = (typeof priceSourceStatus === 'function') ? priceSourceStatus() : null;
+  const upxLocked = !!(upxS0 && upxS0.locked);
   let x = '';
+  // 7.136: the locked source is said first, in its own line, and it says what it does to the number under it.
+  if (upxLocked) x += `<button class="pstat warn" data-act="unlockupstox" type="button">🔒 Upstox is locked${(nOld ? ` · ${nOld} of ${rows0.length} holdings are on older prices` : '')} · this total is below the market until you unlock it · tap to unlock</button>`;
   if (quoteProgress && Date.now() - (quoteProgress.t || 0) < 120000) x += `<div class="pstat">⏳ Loading prices ${quoteProgress.done} / ${quoteProgress.total}<div class="prog"><i style="width:${(quoteProgress.total ? quoteProgress.done / quoteProgress.total * 100 : 0).toFixed(0)}%"></i></div></div>`;
   if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without a live price · counted at ${(t.unpriced > 1 ? 'their cost' : 'its cost')} (${C.fmtShort(t.unpricedValue)}) · tap to check ${(t.unpriced > 1 ? 'them' : 'it')}</button>`;
   // 7.69: after the close a failed refresh is not a failure worth that warning - the price these rows show is a finished
@@ -1020,8 +1031,7 @@ function priceStatusHtml(t, compact) {
   // 6.22: the age of the prices themselves, on the card, not only in the footer
   const pf = (typeof priceFresh === 'function') ? priceFresh() : null;
   if (pf && pf.warn) x += `<button class="pstat warn" data-act="refreshnow" type="button">🕘 ${esc(pf.warn)} · ${bi('tap to refresh', 'रीफ़्रेश करने के लिए टैप करें')}</button>`;
-  if (upxS && upxS.locked) x += '<button class="pstat" data-act="unlockupstox" type="button">🔓 Upstox token locked: tap to open it for Upstox prices</button>';
-  else if (upxS && upxS.err) x += `<button class="pstat warn" data-act="upstoxretry" type="button">⚠️ Upstox gave no prices: ${esc(upxS.err)} · tap to retry</button>`;
+  if (upxS && !upxS.locked && upxS.err) x += `<button class="pstat warn" data-act="upstoxretry" type="button">⚠️ Upstox gave no prices: ${esc(upxS.err)} · tap to retry</button>`;
   // 7.125: the total carries its own coverage and the time of the prices it used, on the face of it and always -
   // not only when something failed. A total built from part of the book must never look like a total built from all of it.
   {
@@ -1033,9 +1043,13 @@ function priceStatusHtml(t, compact) {
     const parts = [nPriced + ' of ' + nAll + ' priced'];
     if (t.unpriced) parts.push(t.unpriced + ' without a live price, counted at cost (' + C.fmtShort(t.unpricedValue) + ')');
     if (t.stale) parts.push(t.stale + ' at last known');
+    // 7.136: the rows that are "priced" but not at a market price are named, and the line turns into a warning, so
+    // "705 of 705 priced" can never again sit under a total built from month-old statement prices.
+    if (nOld) parts.push(nOld + ' on older prices (statement or your own, not today\u2019s market)');
     if (when) parts.push('prices as of ' + when);
     if (covPct < 95) parts.push('PARTIAL total');
-    x += `<div class="pstat${covPct < 95 ? ' warn' : ' muted'}">${esc(parts.join(' \u00B7 '))}</div>`;
+    if (nOld) parts.push('NOT a full-market total');
+    x += `<div class="pstat${(covPct < 95 || nOld) ? ' warn' : ' muted'}">${esc(parts.join(' \u00B7 '))}</div>`;
   }
   if (!compact) {
     const pf2 = (typeof priceFresh === 'function') ? priceFresh() : null;

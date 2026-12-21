@@ -1,0 +1,169 @@
+/* MarketPulse Pro · the error report (7.118)
+ *
+ * He asked for a switch: turn it on, the app checks itself and reports, and he sends it with one tap. Off by default.
+ * Nothing here leaves the device on its own - the report is copied to the clipboard and he pastes it to us. That is the
+ * honest route: his phone's data is not something we can read.
+ *
+ * What is recorded, and only this:
+ *   - uncaught JS errors: message, file, line, screen, version, device line, time;
+ *   - unhandled promise rejections: the reason, screen, version, time;
+ *   - failed fetches and API calls: the URL with its query string stripped, the status, the error text;
+ *   - a screen that rendered nothing after loading.
+ * One row per distinct error (message + first stack line), with a count and the last time, newest 50 kept.
+ *
+ * What is never recorded: holdings, amounts, names, notes, or any figure. A URL is cut at its query string before it is
+ * stored, so a symbol or an id in a query never lands in the report.
+ *
+ * It cannot slow the app: every entry point is wrapped, the record path is a single localStorage write with a hard cap,
+ * and every function returns silently on its own failure. Turning the switch off clears what is held.
+ */
+'use strict';
+var ErrLog = (function () {
+  var KEY = 'fp_errlog_v1';
+  var MAX = 50;
+  var held = null;
+  var writing = 0;
+
+  function on() {
+    try { return !!(S && S.settings && S.settings.errReport); } catch (e) { return false; }
+  }
+  function load() {
+    if (held) return held;
+    try { held = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { held = []; }
+    if (!Array.isArray(held)) held = [];
+    return held;
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(load().slice(0, MAX))); } catch (e) { }
+  }
+  // a URL is a fact about the app, not about him: the query string can carry a symbol or a token, so it never survives
+  function cleanUrl(u) {
+    var s = String(u || '');
+    var q = s.indexOf('?');
+    if (q >= 0) s = s.slice(0, q);
+    s = s.replace(/\/[A-Z]{2,}[A-Z0-9&.-]{2,}(?=\/|$)/g, '/<symbol>');
+    return s.slice(0, 200);
+  }
+  function screenName() {
+    try { return (typeof tab !== 'undefined' && tab) ? String(tab) : (location.hash || '').replace('#', '') || 'home'; } catch (e) { return ''; }
+  }
+  function deviceLine() {
+    try {
+      var n = navigator || {};
+      var ua = String(n.userAgent || '');
+      var m = /(Android|iPhone|iPad|Windows|Macintosh|Linux)[^;)]*/.exec(ua);
+      return (m ? m[0] : 'unknown device') + ' · ' + (n.language || '') + ' · ' + (screen ? screen.width + 'x' + screen.height : '') + ' · ' + (window.devicePixelRatio || 1) + 'x';
+    } catch (e) { return ''; }
+  }
+  function note(kind, message, extra) {
+    if (!on()) return;
+    try {
+      var list = load();
+      var msg = String(message || '').slice(0, 300);
+      var where = String((extra && extra.where) || '').slice(0, 160);
+      var id = kind + '|' + msg + '|' + where;
+      var now = Date.now();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === id) { list[i].n++; list[i].t = now; save(); return; }
+      }
+      list.unshift({ id: id, k: kind, m: msg, w: where, s: screenName(), v: (typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''), d: deviceLine(), t: now, n: 1 });
+      if (list.length > MAX) list.length = MAX;
+      save();
+    } catch (e) { }
+  }
+  function wrapFetch() {
+    if (!window.fetch || window.fetch.__errlog) return;
+    var orig = window.fetch;
+    var wrapped = function (input, init) {
+      var url = (typeof input === 'string') ? input : ((input && input.url) || '');
+      return orig.apply(this, arguments).then(function (res) {
+        try { if (res && !res.ok) note('fetch', 'HTTP ' + res.status + ' ' + (res.statusText || ''), { where: cleanUrl(url) }); } catch (e) { }
+        return res;
+      }, function (err) {
+        try { note('fetch', String((err && err.message) || err || 'network error'), { where: cleanUrl(url) }); } catch (e) { }
+        throw err;
+      });
+    };
+    wrapped.__errlog = 1;
+    try { window.fetch = wrapped; } catch (e) { }
+  }
+  function install() {
+    try {
+      window.addEventListener('error', function (ev) {
+        try {
+          if (ev && ev.target && ev.target !== window && ev.target.tagName) { note('resource', 'could not load ' + ev.target.tagName, { where: cleanUrl(ev.target.src || ev.target.href || '') }); return; }
+          note('js', (ev && ev.message) || 'script error', { where: ((ev && ev.filename) || '') + ':' + ((ev && ev.lineno) || 0) });
+        } catch (e) { }
+      });
+      window.addEventListener('unhandledrejection', function (ev) {
+        try {
+          var r = ev && ev.reason;
+          note('promise', String((r && (r.message || r)) || 'rejection'), { where: (r && r.stack ? String(r.stack).split('\n')[1] || '' : '') });
+        } catch (e) { }
+      });
+      wrapFetch();
+      // a screen that renders nothing: checked once, a moment after a render, and only while the switch is on
+      var lastCheck = 0;
+      function blankCheck() {
+        try {
+          if (!on()) return;
+          var now = Date.now();
+          if (now - lastCheck < 1500) return;
+          lastCheck = now;
+          var el = document.getElementById('content') || document.querySelector('main') || document.querySelector('.content');
+          if (!el) return;
+          var txt = (el.innerText || '').trim();
+          if (txt.length === 0 && el.children.length === 0) note('blank', 'this screen rendered nothing', { where: screenName() });
+        } catch (e) { }
+      }
+      window.addEventListener('hashchange', function () { setTimeout(blankCheck, 1200); });
+      if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('click', function () { setTimeout(blankCheck, 1200); }, true);
+      }
+    } catch (e) { }
+  }
+  function setOn(v) {
+    try {
+      S.settings.errReport = !!v;
+      if (typeof save === 'function') save();
+      if (!v) { held = []; try { localStorage.removeItem(KEY); } catch (e) { } }
+      if (v) install();
+      if (typeof render === 'function') render(true);
+    } catch (e) { }
+  }
+  function list() { return load(); }
+  function clear() { held = []; try { localStorage.removeItem(KEY); } catch (e) { } }
+  function report() {
+    var l = load();
+    var out = [];
+    out.push('MarketPulse Pro error report');
+    out.push('Version: ' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?') + ' · ' + new Date().toISOString());
+    out.push('Device: ' + deviceLine());
+    out.push('Errors held: ' + l.length + (on() ? '' : ' (the switch is OFF now - these were recorded while it was on)'));
+    out.push('');
+    if (!l.length) out.push('No errors recorded.');
+    l.forEach(function (e, i) {
+      out.push((i + 1) + '. [' + e.k + '] ' + e.m + (e.n > 1 ? '  (x' + e.n + ')' : ''));
+      if (e.w) out.push('   at ' + e.w);
+      out.push('   screen: ' + (e.s || '?') + ' · v' + (e.v || '?') + ' · last ' + new Date(e.t).toLocaleString('en-IN'));
+    });
+    out.push('');
+    out.push('No holdings, amounts or names are in this report - errors and URLs only, with query strings removed.');
+    return out.join('\n');
+  }
+  function test(which) {
+    if (which === 'js') { setTimeout(function () { throw new Error('ErrLog test: deliberate error'); }, 0); }
+    else if (which === 'promise') { Promise.reject(new Error('ErrLog test: deliberate rejection')); }
+    else if (which === 'fetch') { fetch('https://brassberryai1.github.io/marketpulse-pro/data/nse/does-not-exist-errlog-test.json?symbol=SECRET').catch(function () { }); }
+    else if (which === 'blank') { note('blank', 'this screen rendered nothing', { where: 'test' }); }
+  }
+  return { on: on, setOn: setOn, list: list, clear: clear, report: report, note: note, install: install, test: test, cleanUrl: cleanUrl };
+})();
+// boot: if the switch was left on, start collecting as soon as the app is up, so an error before he opens Settings is
+// still caught. Never throws: with no settings yet it simply does nothing.
+try {
+  var bootStart = function () { try { if (ErrLog.on()) ErrLog.install(); } catch (e) { } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootStart);
+  else setTimeout(bootStart, 0);
+} catch (e) { }
+if (typeof module !== 'undefined' && module.exports) module.exports = ErrLog;

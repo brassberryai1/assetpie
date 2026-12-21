@@ -3,6 +3,45 @@
  * the other js/app/*.js files (load order is in index.html; screens marked "on demand" are loaded by js/app/lazy.js). */
 'use strict';
 // ---------------- settings (menu of popups) ----------------
+// 7.118: the error report. One switch, off by default; nothing is collected while it is off, and turning it off clears
+// what is held. The report is copied to the clipboard and he pastes it to us - nothing leaves the device on its own.
+function openErrLog() {
+  if (!window.ErrLog) { toast('The error report module did not load'); return; }
+  openSheet('Error report', body => {
+    function draw() {
+      const on = ErrLog.on();
+      const l = ErrLog.list();
+      const rows = l.map(e => {
+        return `<div class="dv-ev"><span><b>${esc(e.m)}${(e.n > 1 ? ' <small class="muted">x' + e.n + '</small>' : '')}</b> <small class="muted">${esc(e.w || '')} · ${esc(e.s || '')} · v${esc(e.v || '')}</small></span><small class="muted">${esc(C.fmtDate(new Date(e.t)))}</small></div>`;
+      }).join('');
+      body.innerHTML = `<div class="card"><div class="row between"><div><b>Record errors</b><div class="hint">Off by default. While it is on, the app records its own errors so you can copy a report and send it to us. Nothing is sent anywhere by itself.</div></div><button type="button" class="btn sm ${on ? '' : 'ghost'}" id="elTog" aria-pressed="${on}">${on ? '● On' : '○ Off'}</button></div>
+        <p class="hint">Recorded: script errors with their file and line, failed calls with the address and status, and a screen that draws nothing. Never recorded: your holdings, amounts, names or any figure - addresses are cut at the ? before they are stored.</p></div>
+        ${(l.length ? `<div class="card"><h3>Errors (${l.length})</h3>${rows}</div>` : '<div class="card"><div class="muted small">Nothing recorded yet.</div></div>')}
+        <div class="row mt"><button type="button" class="btn" id="elCopy"${(l.length ? '' : ' disabled')}>📋 Copy report</button>${(l.length ? '<button type="button" class="btn ghost" id="elClear">Clear</button>' : '')}</div>
+        <p class="hint">Paste the copied text to us. It is plain text: version, each error with its count and last time, the screen it happened on, and the device line.</p>`;
+      const t = body.querySelector('#elTog');
+      if (t) t.onclick = () => { ErrLog.setOn(!ErrLog.on()); draw(); };
+      const c = body.querySelector('#elCopy');
+      if (c) c.onclick = () => {
+        const txt = ErrLog.report();
+        const done = () => { toast('Report copied - paste it to us'); };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => fallback());
+          else fallback();
+        } catch (e) { fallback(); }
+        function fallback() {
+          const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy - select the text and copy it'); }
+          ta.remove();
+        }
+      };
+      const cl = body.querySelector('#elClear');
+      if (cl) cl.onclick = () => { ErrLog.clear(); draw(); render(true); };
+    }
+    draw();
+  }, '', { size: 'form' });
+}
 function renderSettings(el) {
   const rows = [
     ['theme', '🎨', 'Theme', `Colour, grid / layout, navigation, font, pattern, style · now ${themeSummary()}`],
@@ -37,6 +76,7 @@ function renderSettings(el) {
     ['cover', '🖼️', 'Opening cover', 'Pick the picture shown when the app opens, or use your own photo'],
     ['update', '🔄', 'Check for updates', updateInfo ? `Version ${updateInfo.version} available · tap to update` : `Installed ${APP_VERSION}`],
     ['backup', '💾', 'Privacy, backup & restore', `Encrypted backup file · Dropbox (your own app folder)${(dbxConnected() ? ' · connected' : '')}`],
+    ['errlog', '🩺', 'Error report', ((() => { const n = (window.ErrLog ? ErrLog.list().length : 0); return (S.settings.errReport ? 'On' : 'Off') + (n ? ` · ${n} error${n === 1 ? '' : 's'} held · tap to see` : ' · turn on to record errors and copy a report for us'); })())],
     ['install', '⬇', 'Install app', isStandalone() ? 'Installed' : 'Phone home screen or PC app'],
     ['about', 'ℹ️', 'About', APP_NAME + ' ' + APP_VERSION]
   ];
@@ -88,6 +128,7 @@ function renderSettings(el) {
       else if (k === 'wlnotes') openWlNotes();
       else if (k === 'earnings') openEarnings();
       else if (k === 'tax') openTaxHelper();
+      else if (k === 'errlog') openErrLog();
       else if (k === 'bg') openBgPicker();
       else if (k === 'health') openHealth();
       else if (k === 'divcal') openDivCal();

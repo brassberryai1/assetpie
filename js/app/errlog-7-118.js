@@ -69,6 +69,7 @@ var ErrLog = (function () {
       list.unshift({ id: id, k: kind, m: msg, w: where, s: screenName(), v: (typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''), d: deviceLine(), t: now, n: 1 });
       if (list.length > MAX) list.length = MAX;
       save();
+      scheduleFlush();
     } catch (e) { }
   }
   function wrapFetch() {
@@ -122,6 +123,46 @@ var ErrLog = (function () {
       }
     } catch (e) { }
   }
+  // ---- delivery: append to his own Google Sheet, with his signed-in Google session, nothing else ----
+  var SHEET_ID = '196JXQdGy1wjbWKTy5unUlnj9qE8C-jKSAiVr3SWph-M';
+  var SHEET_TAB = 'errors';
+  var SHEET_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+  var flushing = false, flushT = null;
+  function rowFor(e) {
+    return [new Date(e.t).toISOString(), String(e.v || ''), String(e.s || ''), String(e.k || ''), String(e.m || ''), String(e.w || ''), String(e.n || 1), String(e.d || '')];
+  }
+  function signedIn() { try { return !!(window.GDrive && GDrive.accessToken && GDrive.accessToken()); } catch (x) { return false; } }
+  function connect() {
+    if (!window.GDrive || !GDrive.signIn) return Promise.reject(new Error('Google sign-in is not available in this build'));
+    return GDrive.signIn({ scope: SHEET_SCOPE, prompt: 'consent' });
+  }
+  // sends everything not yet sent; on any failure the records stay exactly where they are and are tried again next time
+  function flush() {
+    if (flushing || !on()) return Promise.resolve(false);
+    var pend = load().filter(function (e) { return !e.sent; });
+    if (!pend.length) return Promise.resolve(true);
+    if (!window.GDrive || !GDrive.ensureToken) return Promise.resolve(false);
+    flushing = true;
+    return GDrive.ensureToken({ scope: SHEET_SCOPE }).then(function () {
+      var tk = GDrive.accessToken();
+      if (!tk) throw new Error('no Google session');
+      var url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(SHEET_ID) + '/values/' + encodeURIComponent(SHEET_TAB + '!A:H') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS';
+      return fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ values: pend.map(rowFor) }) });
+    }).then(function (res) {
+      if (!res || !res.ok) throw new Error('append failed ' + (res && res.status));
+      var l = load(), ids = {};
+      pend.forEach(function (e) { ids[e.id] = 1; });
+      l.forEach(function (e) { if (ids[e.id]) { e.sent = Date.now(); delete e.sent; e.sentAt = Date.now(); } });
+      save();
+      flushing = false;
+      return true;
+    }).catch(function () { flushing = false; return false; });
+  }
+  function scheduleFlush() {
+    if (flushT) return;
+    flushT = setTimeout(function () { flushT = null; flush(); }, 2500);
+  }
+  function pending() { return load().filter(function (e) { return !e.sent; }).length; }
   function setOn(v) {
     try {
       S.settings.errReport = !!v;
@@ -157,12 +198,12 @@ var ErrLog = (function () {
     else if (which === 'fetch') { fetch('https://brassberryai1.github.io/marketpulse-pro/data/nse/does-not-exist-errlog-test.json?symbol=SECRET').catch(function () { }); }
     else if (which === 'blank') { note('blank', 'this screen rendered nothing', { where: 'test' }); }
   }
-  return { on: on, setOn: setOn, list: list, clear: clear, report: report, note: note, install: install, test: test, cleanUrl: cleanUrl };
+  return { on: on, setOn: setOn, list: list, clear: clear, report: report, note: note, install: install, test: test, cleanUrl: cleanUrl, flush: flush, connect: connect, pending: pending, signedIn: signedIn, SHEET_ID: SHEET_ID, SHEET_SCOPE: SHEET_SCOPE };
 })();
 // boot: if the switch was left on, start collecting as soon as the app is up, so an error before he opens Settings is
 // still caught. Never throws: with no settings yet it simply does nothing.
 try {
-  var bootStart = function () { try { if (ErrLog.on()) ErrLog.install(); } catch (e) { } };
+  var bootStart = function () { try { if (ErrLog.on()) { ErrLog.install(); ErrLog.flush(); } } catch (e) { } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootStart);
   else setTimeout(bootStart, 0);
 } catch (e) { }

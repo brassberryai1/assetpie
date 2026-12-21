@@ -1009,7 +1009,7 @@ function treemapItems(rows, n) {
 function priceStatusHtml(t, compact) {
   let x = '';
   if (quoteProgress && Date.now() - (quoteProgress.t || 0) < 120000) x += `<div class="pstat">⏳ Loading prices ${quoteProgress.done} / ${quoteProgress.total}<div class="prog"><i style="width:${(quoteProgress.total ? quoteProgress.done / quoteProgress.total * 100 : 0).toFixed(0)}%"></i></div></div>`;
-  if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without live price · counted at cost (${C.fmtShort(t.unpricedValue)})</button>`;
+  if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without a live price · left out of the total (${C.fmtShort(t.unpricedValue)} at cost) · tap to check them</button>`;
   // 7.69: after the close a failed refresh is not a failure worth that warning - the price these rows show is a finished
   // session's close, so the line names that instead of blaming a refresh he cannot do anything about.
   if (t.stale) x += `<button class="pstat" data-act="unpriced" type="button">${C.isMarketOpen() ? `🕘 ${t.stale} at last known price (latest refresh failed)` : `🕘 ${t.stale} at an earlier close (today's price not fetched)`}</button>`;
@@ -1031,7 +1031,7 @@ function priceStatusHtml(t, compact) {
     const pfT = (typeof priceNewest === 'function') ? priceNewest() : 0;
     const when = pfT ? fmtClock(pfT) : '';
     const parts = [nPriced + ' of ' + nAll + ' priced'];
-    if (t.unpriced) parts.push(t.unpriced + ' at cost (' + C.fmtShort(t.unpricedValue) + ')');
+    if (t.unpriced) parts.push(t.unpriced + ' without a live price, left out (' + C.fmtShort(t.unpricedValue) + ' at cost)');
     if (t.stale) parts.push(t.stale + ' at last known');
     if (when) parts.push('prices as of ' + when);
     if (covPct < 95) parts.push('PARTIAL total');
@@ -1119,7 +1119,7 @@ function showUnpriced() {
     // 7.32: with nothing missing the list printed "These 0 holdings are valued at cost..." above "Every holding has
     // a live price." Two answers to the same question; the paragraph now only appears when there is something in it.
     let x = '<div class="card">';
-    if (rows.length) x += '<p class="hint">' + esc('These ' + rows.length + (rows.length === 1 ? ' holding is' : ' holdings are') + ' valued at cost or at the last price that arrived, because the price sources did not return a live figure for them. Nothing here changes a holding.') + '</p>';
+    if (rows.length) x += '<p class="hint">' + esc('These ' + rows.length + (rows.length === 1 ? ' holding is' : ' holdings are') + ' out of the total, because the price sources did not return a live figure for them - most often a delisted or unlisted scrip. Nothing here changes a holding.') + '</p>';
     x += '<style>.unp-row{padding:9px 0;border-top:1px solid var(--line)}.unp-row:first-of-type{border-top:0}'
       + '.unp-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.unp-top b{font-weight:750}'
       + '.unp-sym{font-size:11.5px;color:var(--muted);letter-spacing:.02em}'
@@ -1134,8 +1134,20 @@ function showUnpriced() {
         + '<div class="unp-why">' + esc(whyOf(r)) + '</div>'
         + '</div>';
     });
-    x += '<div class="row gap wrap mt"><button type="button" class="btn ghost sm" data-unpcopy="1">Copy this list</button></div></div>';
+    // 7.127: this is the ONLY place their prices are looked up. An ordinary refresh skips them, so the portfolio refresh
+    // gets faster and quieter, and a deliberate check here is the only thing that asks the sources about them again.
+    x += '<div class="row gap wrap mt"><button type="button" class="btn sm" data-unprefresh="1">' + (rows.length ? 'Check these ' + rows.length + ' again' : 'Check again') + '</button><button type="button" class="btn ghost sm" data-unpcopy="1">Copy this list</button></div>'
+      + '<p class="hint">An ordinary refresh leaves these out: their prices are looked up only when you press the button above. A holding that answers is priced again and comes back into the total; one that does not stays here.</p></div>';
     body.innerHTML = x;
+    const rf2 = $('[data-unprefresh]', body);
+    if (rf2) rf2.onclick = () => {
+      rf2.disabled = true; rf2.textContent = 'Checking\u2026';
+      const done = () => { rf2.disabled = false; rf2.textContent = 'Check again'; try { while (sheetStack.length) closeTop(); } catch (e) { } showUnpriced(); render(true); };
+      try {
+        if (typeof refreshAll === 'function') refreshAll({ force: true, delisted: true }).then(done, done);
+        else done();
+      } catch (e) { done(); }
+    };
     const cp = $('[data-unpcopy]', body);
     if (cp) cp.onclick = () => {
       const txt = 'MarketPulse Pro · holdings without a live price\n' + rows.map(line).join('\n');

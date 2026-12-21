@@ -888,12 +888,12 @@
       // until now that never reached the unpriced count, so the total could move by lakhs with nothing on screen saying
       // why. Now a holding is priced only if it has a price of its own: live, last known, statement NAV or manual.
       const psrc = (r.m && r.m.priceSource) || 'cost';
+      // 7.134: back to counting a holding with no price at what he paid for it. He has said the total he wants on
+      // screen is the one that includes them, and that is how his book read before. They are counted, named and
+      // listed, so the total is never silent about them - but they are IN it, not out.
       if (psrc === 'cost') {
-        // 7.127: his rule - a holding with no price from any source stays OUT of the total. It is counted, its cost is
-        // named, and it has its own list; it is never added at cost as if it were part of the portfolio's worth.
         t.unpriced++; t.unpricedValue += Math.max(0, +r.value || 0); t.excludedInvested += Math.max(0, +r.invested || 0);
         t.excluded = (t.excluded || 0) + 1;
-        return;
       }
       if (psrc === 'stale') { t.stale++; t.staleValue += Math.max(0, +r.value || 0); }
       else t.priced++;

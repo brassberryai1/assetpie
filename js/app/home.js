@@ -1415,7 +1415,27 @@ function drawFamilyHeat(el) {
 // background with its own backoff and never re-renders the screen: only the hero's own nodes are updated.
 var HERO = { busy: false, fails: 0, nextTry: 0, timer: null };
 var HERO_TICK = [['^NSEI', 'NIFTY 50', 0], ['^BSESN', 'SENSEX', 0], ['IN:GOLD', 'GOLD ₹/10g', 1], ['IN:SILVER', 'SILVER ₹/kg', 1]];
-function heroData() { return CACHE.hero || {}; }
+// 7.140: one number per index on every screen. Home's dial and ticker used to read CACHE.hero, whose previous close
+// came from its own Yahoo chart call, while the strip on the same screen read CACHE.indices - so the same NIFTY price
+// carried two different changes and his news headline agreed with the strip. The index price, previous close and change
+// now come from CACHE.indices (the cache the strip and Live market use); the hero keeps only its intraday series.
+function heroData() {
+  const h = CACHE.hero || {};
+  const c = CACHE.indices;
+  if (!c || !c.q) return h;
+  let out = null;
+  ['^NSEI', '^BSESN'].forEach(sym => {
+    const q = c.q[sym];
+    if (!q || !isFinite(q.price)) return;
+    const base = (h && h[sym]) || {};
+    const prev = (isFinite(q.prevClose) && q.prevClose > 0) ? q.prevClose : base.prevClose;
+    const rec = Object.assign({}, base, { price: q.price, prevClose: prev, time: q.time || base.time, src: q.src || base.src });
+    if (isFinite(prev) && prev > 0) { rec.chg = q.price - prev; rec.pct = (q.price - prev) / prev * 100; }
+    if (!out) out = Object.assign({}, h);
+    out[sym] = rec;
+  });
+  return out || h;
+}
 function heroReduced() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.getAttribute('data-theme') === 'access'; } catch (e) { return false; } }
 function heroTickQuote(sym) {
   const hd = heroData()[sym];
@@ -2336,5 +2356,4 @@ function bindLedPanel(root) {
   if (fb) fb.oninput = () => sync('b');
   ledPaintWin(el);
   }
-
 

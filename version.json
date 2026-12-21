@@ -1,8 +1,8 @@
 {
- "version": "7.137",
+ "version": "7.138",
  "notes": [
-  "7.137: fixed deposits and face-value bonds are no longer called 'holdings without a live price'. They are stated on their own line as principal + interest to date, and 'N of M priced' now counts only rows that can have a market price.",
-  "7.137: keeps 7.136 (a locked or failed source freezes the last price; the total says on its face how many rows are on older prices) and 7.134/7.135."
+  "7.138: an Upstox 400 on a stock's intraday candles now tries the other exchange segment's key; when both are refused the Movers row shows a dash and the reason instead of an empty space.",
+  "7.138: the deliberate 'Live feed test' in Settings no longer writes an error record - a token without feed permission answering 401 is the test working, not a fault. Everything the app does on its own is still recorded."
  ],
  "history": [
   {

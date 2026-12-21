@@ -42,27 +42,47 @@ function fillCfo(el) {
       if (!todo.length) { fillCfo(el); return; }
       CFO_JOB.running = true; CFO_JOB.total = todo.length; CFO_JOB.done = 0; CFO_JOB.failed = 0;
       CFO_JOB.stopped = ''; CFO_JOB.startedAt = Date.now();
-      const BATCH = 40, PAUSE = 8000;
-      let i = 0;
-      function step() {
-        if (!CFO_JOB.running) return;
-        if (i >= todo.length) { CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now(); fillCfo(el); return; }
-        const batch = todo.slice(i, i + BATCH); i += BATCH;
-        return Promise.all(batch.map(r => {
-          const isin = String(r.h.isin).toUpperCase();
-          if (typeof scrScanOne !== 'function') return null;
-          return scrScanOne({ isin: isin, symbol: r.h.symbol }, ['cash-flow', 'income-statement'])
-            .then(rec => { if (rec && rec.c) { window.ScrCache.put(isin, rec); CFO_JOB.done++; } else CFO_JOB.failed++; },
-                  e => { CFO_JOB.failed++; throw e; });
-        })).then(() => { fillCfo(el); return new Promise(r => setTimeout(r, PAUSE)); })
-          .then(step, e => {
-            CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now();
-            CFO_JOB.stopped = (e && e.kind === 'token') ? 'the Upstox token in this app is not working' : 'Upstox is rate limiting';
-            paintProgress();
-          });
+      // 7.116: two Upstox calls per company. His token allows 50 a second, 500 a minute and 2,000 per 30 minutes, so a
+      // token bucket spends at most 450 calls a minute - under every limit with room for the rest of the app - and four
+      // companies run at a time so the bucket, not the network, is what sets the pace. 623 holdings is about 1,250
+      // calls, so roughly three minutes.
+      const PER_MIN = 450, PER_COMPANY = 2, CONC = 4;
+      let budgetStart = Date.now(), budgetUsed = 0;
+      function take(n) {
+        const now = Date.now();
+        if (now - budgetStart > 60000) { budgetStart = now; budgetUsed = 0; }
+        if (budgetUsed + n > PER_MIN) {
+          const wait = Math.max(250, budgetStart + 60000 - now);
+          return new Promise(r => setTimeout(r, wait)).then(() => take(n));
+        }
+        budgetUsed += n;
+        return Promise.resolve();
+      }
+      let i = 0, sincePaint = 0;
+      function worker() {
+        if (!CFO_JOB.running || i >= todo.length) return Promise.resolve();
+        const r = todo[i++];
+        const isin = String(r.h.isin).toUpperCase();
+        if (typeof scrScanOne !== 'function') { CFO_JOB.failed++; return worker(); }
+        return take(PER_COMPANY).then(() => {
+          return scrScanOne({ isin: isin, symbol: r.h.symbol }, ['cash-flow', 'income-statement']);
+        }).then(rec => {
+          if (rec && rec.c) { window.ScrCache.put(isin, rec); CFO_JOB.done++; } else CFO_JOB.failed++;
+        }, e => { CFO_JOB.failed++; throw e; }).then(() => {
+          sincePaint++;
+          if (sincePaint >= 8) { sincePaint = 0; fillCfo(el); }
+          return worker();
+        });
       }
       paintProgress();
-      step();
+      Promise.all(Array.from({ length: CONC }, worker)).then(() => {
+        CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now();
+        fillCfo(el);
+      }, e => {
+        CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now();
+        CFO_JOB.stopped = (e && e.kind === 'token') ? 'the Upstox token in this app is not working' : 'Upstox is rate limiting';
+        paintProgress();
+      });
     }
     // the line he watches: how many are read, how long it has been going, and what stopped it if anything did
     function paintProgress() {
@@ -105,7 +125,7 @@ function fillCfo(el) {
       + `<p class="hint">${got.length} of ${rows.length} equity holdings have a number${(fetched ? ' · fundamentals fetched ' + esc(C.fmtDate(new Date(fetched))) : '')} · annual figures only (FY)${(got.length ? ' · ' + esc(got[0].fy || '') + ' or the latest year Upstox carries' : '')}</p>`
       + `<p class="hint">Below 50% is shown red, 50 to 100% amber, above 100% green: a company earning profit it does not collect in cash sits low.</p>`
       + body + naHtml
-      + ((got.length < rows.length) ? `<div class="row mt"><button type="button" class="btn ghost sm" id="anCfoGo"${(CFO_JOB.running ? ' disabled' : '')}>${(CFO_JOB.running ? 'Reading… ' + CFO_JOB.done + ' / ' + CFO_JOB.total : '📥 Read the fundamentals for my holdings')}</button><span class="muted small">${(rows.length - got.length)} without a number${(CFO_JOB.running ? '' : ' · about ' + Math.max(1, Math.round((rows.length - got.length) * 2 / 440)) + ' min at two Upstox calls each')}</span></div>` : '');
+      + ((got.length < rows.length) ? `<div class="row mt"><button type="button" class="btn ghost sm" id="anCfoGo"${(CFO_JOB.running ? ' disabled' : '')}>${(CFO_JOB.running ? 'Reading… ' + CFO_JOB.done + ' / ' + CFO_JOB.total : '📥 Read the fundamentals for my holdings')}</button><span class="muted small">${(rows.length - got.length)} without a number${(CFO_JOB.running ? '' : ' · about ' + Math.max(1, Math.round((rows.length - got.length) * 2 / 450)) + ' min at two Upstox calls each')}</span></div>` : '');
     const go = box.querySelector('#anCfoGo');
     if (go) go.onclick = fetchNow;
     if (CFO_JOB.running || CFO_JOB.stopped) paintProgress();

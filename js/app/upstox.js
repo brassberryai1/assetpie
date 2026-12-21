@@ -456,7 +456,18 @@
       return r.text().then(t => {
         clearTimeout(to);
         if (r.status === 401 || r.status === 403) { const e = new Error('Upstox did not accept the token (expired or revoked?)'); e.kind = 'token'; throw e; }
-        if (r.status === 429) { const e = new Error('Upstox rate limit reached; it will retry on the next refresh'); e.kind = 'rate'; throw e; }
+        // 7.123: keep what Upstox actually said about the limit, so the reader can wait exactly as long as it asks
+        if (r.status === 429) {
+          const e = new Error('Upstox rate limit reached; it will retry on the next refresh'); e.kind = 'rate'; e.status = 429;
+          try {
+            e.retryAfter = r.headers.get('retry-after') || '';
+            e.rlLimit = r.headers.get('x-ratelimit-limit') || '';
+            e.rlRemaining = r.headers.get('x-ratelimit-remaining') || '';
+            e.rlReset = r.headers.get('x-ratelimit-reset') || '';
+            e.body = String(t || '').slice(0, 300);
+          } catch (x) { }
+          throw e;
+        }
         if (!r.ok) { const e = new Error('Upstox HTTP ' + r.status + apiMsg(t)); e.kind = 'http'; throw e; }
         return t;
       });

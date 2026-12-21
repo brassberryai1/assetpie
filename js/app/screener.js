@@ -1510,7 +1510,14 @@ function dcRowOf(h, quotes) {
     symbol: (h && h.symbol) || '', isin: String((h && h.isin) || '').toUpperCase(),
     qty: qty, price: price,
     value: (price !== null && qty !== null && qty > 0) ? price * qty : null,
-    invested: dcBlank(h && h.invested) ? null : +h.invested,
+    // 7.140: imported rows carry no stored invested amount, and this screen showed Rs 0 for a holding the portfolio
+    // values at Rs 84,292. It now uses the portfolio's own arithmetic (quantity x average price) when the stored
+    // amount is missing, so the two screens can never disagree about what a holding cost.
+    invested: (function () {
+      if (!dcBlank(h && h.invested) && +h.invested > 0) return +h.invested;
+      if (qty !== null && +qty > 0 && +((h && h.avgPrice) || 0) > 0) return qty * +h.avgPrice;
+      return dcBlank(h && h.invested) ? null : +h.invested;
+    })(),
     source: (h && (h.src || h.source || h.broker)) || ''
   };
 }

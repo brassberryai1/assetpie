@@ -98,6 +98,15 @@ function runStockAnalysis(raw, force) {
   }).catch(e => { return { pe: NaN, eps: [], error: e.message }; });
   fundamentals.then(f => {
     if (request !== stockAnalysisRequest) return;
+    // 7.133: a failed refresh never replaces what is already on screen. The last good fundamentals stay, with their
+    // date, and the failure is said out loud instead of turning a good page into an error page.
+    if (f && f.error && stockAnalysisFund && !stockAnalysisFund.error) {
+      stockAnalysisFundLoading = false;
+      toast('Could not refresh the fundamentals: showing the copy read ' + saDay((saGet(ticker) || {}).ts || Date.now()));
+      const o = $('#saResult'); if (o) o.innerHTML = stockAnalysisResultHtml(); bindStockAnalysisScore(); bindSaRefresh();
+      if (tab === 'fundamentals') render(true);
+      return;
+    }
     stockAnalysisFund = f; stockAnalysisFundLoading = false;
     if (saMem[ticker] && !f.error) saMem[ticker].f = f;
     if (stockAnalysisData) f.peHistory = StockAnalysis.historicalPeAverage(f, stockAnalysisData.bars, Date.now());

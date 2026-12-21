@@ -1728,8 +1728,18 @@ function ledHistory(force) {
   const d = (c && c.d) || {};
   const dd = (c && c.dd) || {};
   const nav = (c && c.nav) || {};
-  const batches = [];
-  for (let i = 0; i < syms.length; i += 20) batches.push(syms.slice(i, i + 20));
+  // 7.124: never ask again for a symbol the device already has, and never ask faster than the relay allows.
+  // The relay is the shared public one (about 28 requests a minute), so the batches go one at a time with a pause
+  // between them: a second open, or a press after a partial run, only fetches what is actually missing.
+  const needW = syms.filter(x => !d[x]);
+  const needD = syms.filter(x => !dd[x]);
+  const needNav = codes.filter(cd => !nav[cd]).slice(0, 200);
+  const batchesW = [], batchesD = [];
+  for (let i = 0; i < needW.length; i += 20) batchesW.push(needW.slice(i, i + 20));
+  for (let i = 0; i < needD.length; i += 20) batchesD.push(needD.slice(i, i + 20));
+  const RELAY_GAP = 2200;   // ms between relay requests: about 27 a minute, under the relay's ~28
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const seq = (list, fn) => list.reduce((chain, item) => chain.then(() => fn(item)).then(() => pause(RELAY_GAP)), Promise.resolve());
   const got = { n: 0 };
   const spark = (list, range, interval, into) => {
     return yahoo('/v7/finance/spark?symbols=' + list.map(encodeURIComponent).join(',') + '&range=' + range + '&interval=' + interval).then(txt => {
@@ -1739,12 +1749,12 @@ function ledHistory(force) {
     }).catch(() => { });
   };
   LED_H.job = Promise.resolve()
-    .then(() => pool(batches, 2, b => spark(b, '5y', '1wk', d)))
-    .then(() => pool(batches, 2, b => spark(b, '3mo', '1d', dd)))   // 6.74: a month is now a stop, so the daily series must reach past 30 days
+    .then(() => seq(batchesW, b => spark(b, '5y', '1wk', d)))
+    .then(() => seq(batchesD, b => spark(b, '3mo', '1d', dd)))   // 6.74: a month is now a stop, so the daily series must reach past 30 days
     // 7.89: every scheme code, not the first 15. With 46 fund holdings the cap left 26 codes never requested, so the
     // class return was computed on a quarter of the book while the value beside it was the whole book. All of his 41
     // distinct codes answer api.mfapi.in; the ceiling below only stops a pathological book from hammering a free service.
-    .then(() => pool(codes.slice(0, 200), 2, code => httpGet('https://api.mfapi.in/mf/' + encodeURIComponent(code)).then(txt => {
+    .then(() => seq(needNav, code => httpGet('https://api.mfapi.in/mf/' + encodeURIComponent(code)).then(txt => {
       const s = ledParseNav(txt);
       if (s) { nav[code] = s; got.n++; }
     }).catch(() => { })))

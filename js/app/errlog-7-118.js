@@ -55,7 +55,13 @@ var ErrLog = (function () {
       return (m ? m[0] : 'unknown device') + ' · ' + (n.language || '') + ' · ' + (screen ? screen.width + 'x' + screen.height : '') + ' · ' + (window.devicePixelRatio || 1) + 'x';
     } catch (e) { return ''; }
   }
+  // 7.138: a deliberate test in Settings is not a fault in the app. While a test runs, what it provokes is not
+  // recorded: a token without feed permission answering 401 is the test working, and it must not look like a failure
+  // in his report. Everything the app does on its own is still recorded exactly as before.
+  var muted = 0;
+  function mute(v) { muted = v ? (muted + 1) : Math.max(0, muted - 1); }
   function note(kind, message, extra) {
+    if (muted) return;
     if (!on()) return;
     try {
       var list = load();
@@ -130,6 +136,7 @@ var ErrLog = (function () {
   function fv(v) { return { stringValue: String(v == null ? '' : v) }; }
   function docFor(e) {
     return {
+    mute: mute,
       at: fv(new Date(e.t).toISOString()), version: fv(e.v), screen: fv(e.s), kind: fv(e.k),
       message: fv(e.m), where: fv(e.w), count: fv(e.n || 1), device: fv(e.d), app: fv('marketpulse-pro')
     };

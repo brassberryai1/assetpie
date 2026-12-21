@@ -759,7 +759,10 @@ function wireUpstox(el) {
   };
   if ($('#upxFeed', el)) $('#upxFeed', el).onclick = () => {
     const out = $('#upxOut', el); out.hidden = false; out.textContent = bi('Opening one connection to the Upstox feed…', 'Upstox फ़ीड से एक कनेक्शन खोल रहे हैं…');
-    Upstox.feedTest().then(r => { out.textContent = (r.state === 'live' ? '✅ ' : '⚠️ ') + Upstox.redact(r.text); }, e => { out.textContent = '❌ ' + Upstox.redact((e && e.message) || e); });
+    // 7.138: the test is deliberate, so what it provokes is not logged as an app fault (see ErrLog.mute)
+    try { if (window.ErrLog && ErrLog.mute) ErrLog.mute(true); } catch (e0) { }
+    const unmute = () => { try { if (window.ErrLog && ErrLog.mute) ErrLog.mute(false); } catch (e1) { } };
+    Upstox.feedTest().then(r => { unmute(); out.textContent = (r.state === 'live' ? '✅ ' : '⚠️ ') + Upstox.redact(r.text); }, e => { unmute(); out.textContent = '❌ ' + Upstox.redact((e && e.message) || e); });
   };
   if ($('#upxMiss', el)) $('#upxMiss', el).onclick = () => { showUpstoxMisses(); };
   if ($('#upxDel', el)) $('#upxDel', el).onclick = () => {

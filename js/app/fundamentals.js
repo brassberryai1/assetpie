@@ -28,6 +28,20 @@ function stockAnalysisVerdict(d, f, score) {
 }
 // 2.19.6: last analysis per share kept for this session: shown at once (badge "Cached") while fresh data loads
 var saMem = {}, stockAnalysisCached = false;
+// 7.132: the analysis he has already read is kept on the device, with the date it was read, and drawn from there. The
+// screen fetches only when he presses Refresh - once per share, kept, not once per open. Capped at 40 shares.
+var SA_KEY = 'fp_sa_v1';
+function saStore() { try { const j = JSON.parse(localStorage.getItem(SA_KEY) || '{}'); return (j && typeof j === 'object') ? j : {}; } catch (e) { return {}; } }
+function saGet(t) { const a = saStore(), r = a[t]; return (r && r.ts && r.d) ? r : null; }
+function saPut(t, d, f) {
+  try {
+    const a = saStore(); a[t] = { ts: Date.now(), d: d, f: f || null };
+    const keys = Object.keys(a).sort((x, y) => (a[y].ts || 0) - (a[x].ts || 0)).slice(0, 40), out = {};
+    keys.forEach(k => { out[k] = a[k]; });
+    localStorage.setItem(SA_KEY, JSON.stringify(out));
+  } catch (e) { }
+}
+function saDay(ts) { try { return new Date(ts).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
 function saAsOf(d) {
   const b = d.bars && d.bars[d.bars.length - 1];
   const t = d.time || (b && b.time);
@@ -59,20 +73,24 @@ function stockAnalysisResultHtml() {
     (f && isFinite(f.pe) ?
     `<div class="sa-metrics"><div><small>Current P/E · Screener</small><b>${C.fmtNum(f.pe, 1)}</b></div><div><small>5-year fiscal-year-end average</small><b>${(f.peHistory ? C.fmtNum(f.peHistory.average, 1) : 'Not enough history')}</b></div><div><small>Relative to average</small><b>${esc(peCmp)}</b></div></div>` :
     `<p class="muted">${(f && f.error ? `Screener data could not be loaded: ${esc(f.error)}. ` : 'Current P/E could not be read from the public Screener page. ')}Open the source to verify it.</p>`);
-  return `<div class="dgrid sa-results"><section class="card span2 sa-result-head"><div><p class="eyebrow">${(stockAnalysisCached ? 'SAVED EARLIER · REFRESHING' : 'LIVE MARKET DATA · YAHOO FINANCE')}</p><h2>${esc(d.name || d.symbol)}</h2><p class="muted">${esc(d.symbol)} · ${esc(d.currency || 'currency unavailable')} · data time ${esc(fetched)}</p><p class="chart-src"><span class="src-badge src-${(stockAnalysisCached ? 'cached' : 'yahoo')}">${(stockAnalysisCached ? 'Cached' : 'Yahoo')}</span> Data as of ${esc(saAsOf(d))}</p></div><b class="sa-price">${esc(C.fmtNum(d.price, 2))} ${esc(d.currency)}</b></section><section class="card span2"><h3>Trend · daily moving averages</h3><div class="sa-metrics"><div><small>20 DMA</small><b>${esc(C.fmtNum(d.ma20, 2))}</b></div><div><small>50 DMA</small><b>${esc(C.fmtNum(d.ma50, 2))}</b></div><div><small>200 DMA</small><b>${esc(C.fmtNum(d.ma200, 2))}</b></div><div><small>Alignment</small><b>${esc(d.alignment)}</b></div></div><p class="hint">${esc(d.cross || 'No 50 / 200 DMA cross detected in the last 20 trading sessions.')}</p></section><section class="card"><h3>Momentum · RSI</h3><div class="sa-metrics"><div><small>Daily RSI (14)</small><b>${esc(isFinite(d.dailyRsi) ? d.dailyRsi.toFixed(1) : '—')}</b><small>${esc(stockAnalysisRsiText(d.dailyRsi))}</small></div><div><small>Weekly RSI (14)</small><b>${esc(isFinite(d.weeklyRsi) ? d.weeklyRsi.toFixed(1) : '—')}</b><small>${esc(stockAnalysisRsiText(d.weeklyRsi))}</small></div></div><p class="hint">RSI is a momentum measure, not a promise of a reversal.</p></section><section class="card"><h3>Recent candles &amp; levels</h3>${saCandleHtml(d)}${patterns}<p class="hint">Recent 20-session range: support area ${esc(C.fmtNum(d.support, 2))} · resistance area ${esc(C.fmtNum(d.resistance, 2))}. These are approximate, not fixed levels.</p></section><section class="card span2"><h3>Fundamentals</h3>${fundamentals}<div class="sa-actions"><a class="btn sm ghost" href="${esc(screenerUrl)}" target="_blank" rel="noopener noreferrer">Open Screener · fundamentals &amp; peers ↗</a><a class="btn sm ghost" href="${esc(tvUrl)}" target="_blank" rel="noopener noreferrer">Open TradingView chart ↗</a></div><div class="sa-score"><label for="saFScore">Piotroski F-score (verified manually)</label><input id="saFScore" type="number" min="0" max="9" step="1" value="${esc(score)}" placeholder="0–9"><span id="saScoreLabel">${fscore}</span></div><p class="hint">The public data feed does not provide a verified Piotroski score or peer median. Enter a score after checking the source; it is not saved. Historical P/E uses annual EPS and the nearest available daily close around each March fiscal year-end.</p></section><section class="card span2"><h3>Signal summary · not investment advice</h3><p id="saVerdict">${esc(stockAnalysisVerdict(d, f, score))}</p><p class="hint">Signals describe historical price data only. They do not predict returns or account for your risk, taxes or investment goals.</p></section></div>`;
+  return `<div class="dgrid sa-results"><section class="card span2 sa-result-head"><div><p class="eyebrow">${(stockAnalysisCached ? 'SAVED EARLIER · PRESS REFRESH TO UPDATE' : 'JUST READ · YAHOO FINANCE')}</p><h2>${esc(d.name || d.symbol)}</h2><p class="muted">${esc(d.symbol)} · ${esc(d.currency || 'currency unavailable')} · data time ${esc(fetched)}</p><p class="chart-src"><span class="src-badge src-${(stockAnalysisCached ? 'cached' : 'yahoo')}">${(stockAnalysisCached ? 'Cached' : 'Yahoo')}</span> Data as of ${esc(saAsOf(d))}</p></div><b class="sa-price">${esc(C.fmtNum(d.price, 2))} ${esc(d.currency)}</b>${(() => { const st = saGet(stockAnalysisTicker); return '<div class="row mt" style="gap:8px;align-items:center"><button type="button" class="btn sm" id="saRefresh">\u21BB Refresh this share</button><small class="muted">' + (st ? 'read ' + esc(saDay(st.ts)) : 'reading now') + '</small></div>'; })()}</section><section class="card span2"><h3>Trend · daily moving averages</h3><div class="sa-metrics"><div><small>20 DMA</small><b>${esc(C.fmtNum(d.ma20, 2))}</b></div><div><small>50 DMA</small><b>${esc(C.fmtNum(d.ma50, 2))}</b></div><div><small>200 DMA</small><b>${esc(C.fmtNum(d.ma200, 2))}</b></div><div><small>Alignment</small><b>${esc(d.alignment)}</b></div></div><p class="hint">${esc(d.cross || 'No 50 / 200 DMA cross detected in the last 20 trading sessions.')}</p></section><section class="card"><h3>Momentum · RSI</h3><div class="sa-metrics"><div><small>Daily RSI (14)</small><b>${esc(isFinite(d.dailyRsi) ? d.dailyRsi.toFixed(1) : '—')}</b><small>${esc(stockAnalysisRsiText(d.dailyRsi))}</small></div><div><small>Weekly RSI (14)</small><b>${esc(isFinite(d.weeklyRsi) ? d.weeklyRsi.toFixed(1) : '—')}</b><small>${esc(stockAnalysisRsiText(d.weeklyRsi))}</small></div></div><p class="hint">RSI is a momentum measure, not a promise of a reversal.</p></section><section class="card"><h3>Recent candles &amp; levels</h3>${saCandleHtml(d)}${patterns}<p class="hint">Recent 20-session range: support area ${esc(C.fmtNum(d.support, 2))} · resistance area ${esc(C.fmtNum(d.resistance, 2))}. These are approximate, not fixed levels.</p></section><section class="card span2"><h3>Fundamentals</h3>${fundamentals}<div class="sa-actions"><a class="btn sm ghost" href="${esc(screenerUrl)}" target="_blank" rel="noopener noreferrer">Open Screener · fundamentals &amp; peers ↗</a><a class="btn sm ghost" href="${esc(tvUrl)}" target="_blank" rel="noopener noreferrer">Open TradingView chart ↗</a></div><div class="sa-score"><label for="saFScore">Piotroski F-score (verified manually)</label><input id="saFScore" type="number" min="0" max="9" step="1" value="${esc(score)}" placeholder="0–9"><span id="saScoreLabel">${fscore}</span></div><p class="hint">The public data feed does not provide a verified Piotroski score or peer median. Enter a score after checking the source; it is not saved. Historical P/E uses annual EPS and the nearest available daily close around each March fiscal year-end.</p></section><section class="card span2"><h3>Signal summary · not investment advice</h3><p id="saVerdict">${esc(stockAnalysisVerdict(d, f, score))}</p><p class="hint">Signals describe historical price data only. They do not predict returns or account for your risk, taxes or investment goals.</p></section></div>`;
 }
-function runStockAnalysis(raw) {
+function runStockAnalysis(raw, force) {
   const ticker = String(raw || '').trim();
   if (!stockAnalysisHoldings().some(h => { return h.symbol === ticker; })) {
     toast('Choose a share from your saved Stocks list.');
     return;
   }
-  const memo = saMem[ticker];
+  const stored = saGet(ticker);
+  const memo = saMem[ticker] || (stored ? { d: stored.d, f: stored.f } : null);
+  if (memo && !saMem[ticker]) saMem[ticker] = memo;
   stockAnalysisTicker = ticker;stockAnalysisData = memo ? memo.d : null;stockAnalysisFund = memo ? memo.f : null;stockAnalysisError = '';stockAnalysisLoading = !memo;stockAnalysisFundLoading = !memo;stockAnalysisCached = !!memo;
   const request = ++stockAnalysisRequest;
   const result = $('#saResult');
   if (result) result.innerHTML = stockAnalysisResultHtml();
   if (tab === 'fundamentals') render(true);
+  // 7.132: what is on the device is what he sees. Nothing is fetched until he presses Refresh.
+  if (memo && !force) { bindStockAnalysisScore(); bindSaRefresh(); return; }
   const chart = yahoo(`/v8/finance/chart/${encodeURIComponent(ticker)}?range=5y&interval=1d`, true).then(text => { return StockAnalysis.analyzeChart(text); });
   const code = ticker.replace(/\.(NS|BO)$/, '');
   const fundamentals = httpGet(`https://www.screener.in/company/${encodeURIComponent(code)}/`, null, { pri: true }).then(text => {
@@ -90,9 +108,10 @@ function runStockAnalysis(raw) {
     if (request !== stockAnalysisRequest) return;
     stockAnalysisData = data; stockAnalysisLoading = false; stockAnalysisCached = false;
     saMem[ticker] = { d: data, f: stockAnalysisFund };
+    saPut(ticker, data, stockAnalysisFund);
     if (stockAnalysisFund) stockAnalysisFund.peHistory = StockAnalysis.historicalPeAverage(stockAnalysisFund, data.bars, Date.now());
     const out = $('#saResult'); if (out) out.innerHTML = stockAnalysisResultHtml();
-    bindStockAnalysisScore();
+    bindStockAnalysisScore(); bindSaRefresh();
     if (tab === 'fundamentals') render(true);
   }).catch(e => {
     if (request !== stockAnalysisRequest) return;
@@ -102,6 +121,18 @@ function runStockAnalysis(raw) {
     const out = $('#saResult'); if (out) out.innerHTML = stockAnalysisResultHtml();
     if (tab === 'fundamentals') render(true);
   });
+}
+// 7.132: the one control that fetches on this screen. It says what it will do, and it does nothing while a read is
+// already running.
+function bindSaRefresh() {
+  const b = $('#saRefresh');
+  if (!b) return;
+  b.onclick = () => {
+    if (b.disabled) return;
+    b.disabled = true; b.textContent = 'Reading\u2026';
+    runStockAnalysis(stockAnalysisTicker, true);
+    setTimeout(() => { const x = $('#saRefresh'); if (x) { x.disabled = false; x.textContent = '\u21BB Refresh this share'; } }, 1500);
+  };
 }
 function bindStockAnalysisScore() {
   const input = $('#saFScore');

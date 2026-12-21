@@ -469,7 +469,7 @@ function renderDashboard(el) {
       const mt = x.t;
       fn++;
       fh += `<div class="list-item${tintCls(mt.pnlPct)}" data-report="${esc(m.id)}"${retTint(mt.pnlPct)}><div class="avatar" style="background:${esc(m.color || '#999')}">${esc(initials(m.name))}</div>`;
-      fh += `<div class="grow"><div class="li-title">${esc(m.name)}</div><div class="li-sub">${(personFilter ? '' : esc((person(m.personId) || {}).name || '') + ' · ')}${mt.rows.length} holdings · <span class="${cls(mt.dayChange)}">${sgn(mt.dayChange, C.fmtShort)} ${dayWord(true)}</span>${(mt.unpriced ? ` · <span class="warn-t">${mt.unpriced} at cost</span>` : '')}</div>`;
+      fh += `<div class="grow"><div class="li-title">${esc(m.name)}</div><div class="li-sub">${(personFilter ? '' : esc((person(m.personId) || {}).name || '') + ' · ')}${mt.rows.length} holdings · <span class="${cls(mt.dayChange)}">${sgn(mt.dayChange, C.fmtShort)} ${dayWord(true)}</span>${(mt.unpriced ? ` · <span class="warn-t">${mt.unpriced} without a price, out of the total</span>` : '')}</div>`;
       fh += `<div class="mini-bar"><i style="width:${(mt.value / (t.value || 1) * 100).toFixed(1)}%;background:${esc(m.color || '#999')}"></i></div></div>`;
       fh += `<div class="li-right"><b>${C.fmtShort(mt.value)}</b><span class="${cls(mt.pnl)}">${sgn(mt.pnl, C.fmtShort)} (${C.fmtPct(mt.pnlPct)})</span></div></div>`;
     });

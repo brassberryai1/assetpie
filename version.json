@@ -1,8 +1,7 @@
 {
- "version": "7.138",
+ "version": "7.139",
  "notes": [
-  "7.138: an Upstox 400 on a stock's intraday candles now tries the other exchange segment's key; when both are refused the Movers row shows a dash and the reason instead of an empty space.",
-  "7.138: the deliberate 'Live feed test' in Settings no longer writes an error record - a token without feed permission answering 401 is the test working, not a fault. Everything the app does on its own is still recorded."
+  "7.139: fixes 7.138's error-report module so the mute used by the deliberate feed test sits on the module and not inside a Firestore document. Same two fixes as 7.138: the candle key fallback with a dash and a reason in the Movers row, and no error record from the deliberate feed test."
  ],
  "history": [
   {

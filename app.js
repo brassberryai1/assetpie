@@ -6,7 +6,7 @@ var $ = (s, r) => { return (r || document).querySelector(s); };
 var $$ = (s, r) => { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 var STATE_KEY = 'fp_state_v1', CACHE_KEY = 'fp_cache_v1', AUTO_BACKUP_KEY = 'fp_state_v1_auto_backup';
-var APP_VERSION = '7.103';
+var APP_VERSION = '7.139';
 // 3.14: Home top holdings show the invested value (FD: principal); % change list, heatmap tiles and Stocks / Mutual funds rows show today's ₹ move per share / unit (LTP or NAV minus previous close)
 // 3.13: faster start: js/app.js is split into js/app/*.js; Home loads first, other screens, xlsx, pdf.js, signals and PDFs load on first use (js/app/lazy.js). 3.12: Home 'sorted by % change' rows show LTP (NAV for funds) and today's ₹ gain (overall ₹ P&L in Overall mode)
 // 3.11: the name and the line under it come from Settings › App name (js/appname.js); before the state loads (sign-in,
@@ -164,6 +164,36 @@ function mfSearchText(q) {
   const online = x => { return httpGet(`https://api.mfapi.in/mf/search?q=${encodeURIComponent(x)}`); };
   return window.MFLIST ? window.MFLIST.searchText(q, online) : online(q);
 }
+// 7.124: one behaviour for every screen that shows fetched data, so they cannot drift apart again.
+// Three states and nothing else: cached (draw it and show the date it was read), never fetched (say so in one line and
+// offer Refresh), failed (say it failed and keep whatever is cached, with its date). No spinner over a number, no dash,
+// no silent zero. One Refresh button per screen, disabled while its fetch runs.
+function cvRec(key) { try { const c = CACHE && CACHE[key]; return (c && c.ts) ? c : null; } catch (e) { return null; } }
+function cvPut(key, data) { try { CACHE[key] = { ts: Date.now(), data: data }; if (typeof saveCache === 'function') saveCache(); } catch (e) { } }
+function cvDay(ts) { try { return new Date(ts).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+// the one line that sits under a fetched block: what is on screen, when it was read, and the Refresh button
+function cvLine(key, what, btnId) {
+  const c = cvRec(key);
+  const when = c ? ('read ' + cvDay(c.ts)) : 'not read yet';
+  return '<div class="row between" style="align-items:center;gap:8px;flex-wrap:wrap"><small class="muted" data-cvnote="' + esc(key) + '">' + esc(what) + ' \u00B7 ' + esc(when) + '</small><button type="button" class="btn ghost sm" data-cvrefresh="' + esc(key) + '"' + (btnId ? ' id="' + esc(btnId) + '"' : '') + '>\u21BB Refresh</button></div>';
+}
+// wire every Refresh button inside root: it runs once, is disabled while it runs, and says what went wrong
+function cvBind(root, key, run) {
+  const b = (root || document).querySelector('[data-cvrefresh="' + key + '"]');
+  if (!b) return;
+  b.onclick = () => {
+    if (b.disabled) return;
+    b.disabled = true; b.textContent = 'Reading\u2026';
+    const note = (root || document).querySelector('[data-cvnote="' + key + '"]');
+    Promise.resolve().then(run).then(() => {
+      b.disabled = false; b.textContent = '\u21BB Refresh';
+      const c = cvRec(key); if (note && c) note.textContent = note.textContent.replace(/\u00B7.*$/, '\u00B7 read ' + cvDay(c.ts));
+    }, () => {
+      b.disabled = false; b.textContent = '\u21BB Try again';
+      if (note) note.textContent = 'could not be read' + (cvRec(key) ? ' \u00B7 showing the copy read ' + cvDay(cvRec(key).ts) : ' \u00B7 nothing cached yet');
+    });
+  };
+}
 function httpGet(url, headers, hopts) {
   headers = Object.assign({ 'User-Agent': UA, 'Accept': 'application/json,text/plain,application/xml,*/*', 'Accept-Language': 'en-IN,en;q=0.9' }, headers || {});
   if (Bridge && Bridge.httpGet) {
@@ -214,3 +244,5 @@ function pool(items, n, fn) {
 var dlScope = null, pdfLibP = null;
 var scriptP = {}; function loadScript(src) { if (!scriptP[src]) scriptP[src] = new Promise(function (res, rej) { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete scriptP[src]; if (s.parentNode) s.parentNode.removeChild(s); rej(new Error(`Could not load ${src}`)); }; document.head.appendChild(s); }); return scriptP[src]; } // 3.13: each script is injected once; a failed load can be retried
 
+
+// build marker 7139

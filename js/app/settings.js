@@ -14,10 +14,10 @@ function openErrLog() {
       const rows = l.map(e => {
         return `<div class="dv-ev"><span><b>${esc(e.m)}${(e.n > 1 ? ' <small class="muted">x' + e.n + '</small>' : '')}</b> <small class="muted">${esc(e.w || '')} · ${esc(e.s || '')} · v${esc(e.v || '')}</small></span><small class="muted">${esc(C.fmtDate(new Date(e.t)))}</small></div>`;
       }).join('');
-      body.innerHTML = `<div class="card"><div class="row between"><div><b>Record errors</b><div class="hint">Off by default. While it is on, the app records its own errors so you can copy a report and send it to us. Nothing is sent anywhere by itself.</div></div><button type="button" class="btn sm ${on ? '' : 'ghost'}" id="elTog" aria-pressed="${on}">${on ? '● On' : '○ Off'}</button></div>
+      body.innerHTML = `<div class="card"><div class="row between"><div><b>Record errors</b><div class="hint">Off by default. While it is on, the app records its own errors, sends them to our error log, and keeps a copy on this device so nothing is lost if sending fails.</div></div><button type="button" class="btn sm ${on ? '' : 'ghost'}" id="elTog" aria-pressed="${on}">${on ? '● On' : '○ Off'}</button></div>
         <p class="hint">Recorded: script errors with their file and line, failed calls with the address and status, and a screen that draws nothing. Never recorded: your holdings, amounts, names or any figure - addresses are cut at the ? before they are stored.</p></div>
         ${(l.length ? `<div class="card"><h3>Errors (${l.length})</h3>${rows}</div>` : '<div class="card"><div class="muted small">Nothing recorded yet.</div></div>')}
-        <div class="card"><b>Sending</b><div class="hint">${(window.ErrLog && ErrLog.signedIn()) ? ('Connected to Google · ' + ErrLog.pending() + ' waiting to be sent' + (ErrLog.pending() ? '' : ' · everything recorded has reached your sheet')) : 'Not connected. Errors stay on this device until you connect Google once; nothing is sent before that.'}</div>${(window.ErrLog && ErrLog.signedIn()) ? '' : '<button type="button" class="btn sm mt" id="elGo">🔗 Connect Google to send</button>'}</div>
+        <div class="card"><b>Sending</b><div class="hint">${(window.ErrLog && ErrLog.signedIn()) ? ('Signed in to the family cloud · ' + ErrLog.pending() + ' waiting to be sent' + (ErrLog.pending() ? '' : ' · everything recorded has reached the error log')) : 'Errors are kept on this device and retried. Sign in to the family cloud (Settings → Privacy, backup & restore) and they go to the error log automatically; nothing is sent before that.'}</div></div>
         <div class="row mt"><button type="button" class="btn" id="elCopy"${(l.length ? '' : ' disabled')}>📋 Copy report</button>${(l.length ? '<button type="button" class="btn ghost" id="elClear">Clear</button>' : '')}</div>
         <p class="hint">Paste the copied text to us. It is plain text: version, each error with its count and last time, the screen it happened on, and the device line.</p>`;
       const t = body.querySelector('#elTog');
@@ -40,7 +40,7 @@ function openErrLog() {
       const go = body.querySelector('#elGo');
       if (go) go.onclick = () => {
         go.disabled = true; go.textContent = 'Opening Google…';
-        ErrLog.connect().then(() => { toast('Connected - errors will be sent to your sheet'); ErrLog.flush(); draw(); },
+        ErrLog.connect().then(() => { toast('Connected - errors will be sent to the error log'); ErrLog.flush(); draw(); },
           e => { go.disabled = false; go.textContent = '🔗 Connect Google to send'; toast(e && e.message ? e.message : 'Google sign-in did not finish'); });
       };
       const cl = body.querySelector('#elClear');

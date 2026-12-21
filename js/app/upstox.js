@@ -733,9 +733,30 @@
     });
   }
 
+  // 7.138: a 400/404 on one segment's key is not the end of the story. A scrip Upstox lists only on BSE (or only on
+  // NSE) answers 400 for the other segment's key, so both keys are tried before the stock is called unpriced. When
+  // both are refused the error says so (kind 'nocandle') and the caller shows a dash with that reason, not an empty gap.
+  function candlesFor(keys) {
+    const list = (Array.isArray(keys) ? keys : [keys]).filter(Boolean);
+    if (!TOK) { const e = new Error(hasLock() ? 'The Upstox passcode has not been entered yet' : 'No Upstox token is saved on this device'); e.kind = 'token'; return Promise.reject(e); }
+    if (!list.length) { const e = new Error('No instrument key for this stock'); e.kind = 'key'; return Promise.reject(e); }
+    let i = 0;
+    const step = () => {
+      const k = list[i++];
+      return candles(k).catch(e => {
+        const tryNext = (e && (e.kind === 'http' || e.kind === 'key')) && i < list.length;
+        if (tryNext) return step();
+        if (e && (e.kind === 'http' || e.kind === 'key')) { const n = new Error('Upstox has no intraday data for this stock'); n.kind = 'nocandle'; n.status = e.status; throw n; }
+        throw e;
+      });
+    };
+    return step();
+  }
+
   window.Upstox = {
     host: HOST,
     candles: candles,
+    candlesFor: candlesFor,
     hasToken: hasToken,
     saved: hasLock,
     locked: locked,

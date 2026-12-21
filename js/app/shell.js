@@ -1009,7 +1009,7 @@ function treemapItems(rows, n) {
 function priceStatusHtml(t, compact) {
   let x = '';
   if (quoteProgress && Date.now() - (quoteProgress.t || 0) < 120000) x += `<div class="pstat">⏳ Loading prices ${quoteProgress.done} / ${quoteProgress.total}<div class="prog"><i style="width:${(quoteProgress.total ? quoteProgress.done / quoteProgress.total * 100 : 0).toFixed(0)}%"></i></div></div>`;
-  if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without a live price · left out of the total (${C.fmtShort(t.unpricedValue)} at cost) · tap to check them</button>`;
+  if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without a live price · left out of the total (${C.fmtShort(t.unpricedValue)} at cost) · tap to check ${(t.unpriced > 1 ? 'them' : 'it')}</button>`;
   // 7.69: after the close a failed refresh is not a failure worth that warning - the price these rows show is a finished
   // session's close, so the line names that instead of blaming a refresh he cannot do anything about.
   if (t.stale) x += `<button class="pstat" data-act="unpriced" type="button">${C.isMarketOpen() ? `🕘 ${t.stale} at last known price (latest refresh failed)` : `🕘 ${t.stale} at an earlier close (today's price not fetched)`}</button>`;
@@ -1119,7 +1119,13 @@ function showUnpriced() {
     // 7.32: with nothing missing the list printed "These 0 holdings are valued at cost..." above "Every holding has
     // a live price." Two answers to the same question; the paragraph now only appears when there is something in it.
     let x = '<div class="card">';
-    if (rows.length) x += '<p class="hint">' + esc('These ' + rows.length + (rows.length === 1 ? ' holding is' : ' holdings are') + ' out of the total, because the price sources did not return a live figure for them - most often a delisted or unlisted scrip. Nothing here changes a holding.') + '</p>';
+    // 7.131: one holding reads "This holding is ... for it", several read "These N holdings are ... for them"
+    if (rows.length) {
+      const one = rows.length === 1;
+      x += '<p class="hint">' + esc((one ? 'This holding is' : 'These ' + rows.length + ' holdings are')
+        + ' out of the total, because the price sources did not return a live figure for '
+        + (one ? 'it' : 'them') + ' - most often a delisted or unlisted scrip. Nothing here changes a holding.') + '</p>';
+    }
     x += '<style>.unp-row{padding:9px 0;border-top:1px solid var(--line)}.unp-row:first-of-type{border-top:0}'
       + '.unp-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.unp-top b{font-weight:750}'
       + '.unp-sym{font-size:11.5px;color:var(--muted);letter-spacing:.02em}'

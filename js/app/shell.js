@@ -792,7 +792,7 @@ function istDayKey(ms) { return new Date((ms || Date.now()) + 5.5 * 3600000).toI
 function fmtDay(ms) { return ms ? new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'; }
 function fmtTime(ms) { return ms ? new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '—'; }
 function memberDot(id) { const m = member(id); return `<i class="dot" style="background:${esc((m && m.color) || '#999')}"></i>`; }
-function priceTag(src) { if (src === 'manual') return ' <span class="badge" title="No market price: value per share set by you">YOUR VALUE</span>'; if (src === 'file') return ' <span class="badge" title="Price from the imported statement">STATEMENT PRICE</span>'; return src === 'cost' ? ' <span class="badge warn" title="No price from any source: left out of the total">NO PRICE</span>' : (src === 'stale' ? ' <span class="badge" title="Latest refresh failed: last known price">LAST KNOWN</span>' : ''); }
+function priceTag(src) { if (src === 'manual') return ' <span class="badge" title="No market price: value per share set by you">YOUR VALUE</span>'; if (src === 'file') return ' <span class="badge" title="Price from the imported statement">STATEMENT PRICE</span>'; return src === 'cost' ? ' <span class="badge warn" title="No live price has arrived: counted at what you paid">AT COST</span>' : (src === 'stale' ? ' <span class="badge" title="Latest refresh failed: last known price">LAST KNOWN</span>' : ''); }
 
 // Sortable table. cols: [{k, label, v(item) -> sort value, td(item) -> '<td>..</td>', hideSm}]
 var TSORT = {};
@@ -1009,7 +1009,7 @@ function treemapItems(rows, n) {
 function priceStatusHtml(t, compact) {
   let x = '';
   if (quoteProgress && Date.now() - (quoteProgress.t || 0) < 120000) x += `<div class="pstat">⏳ Loading prices ${quoteProgress.done} / ${quoteProgress.total}<div class="prog"><i style="width:${(quoteProgress.total ? quoteProgress.done / quoteProgress.total * 100 : 0).toFixed(0)}%"></i></div></div>`;
-  if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without a live price · left out of the total (${C.fmtShort(t.unpricedValue)} at cost) · tap to check ${(t.unpriced > 1 ? 'them' : 'it')}</button>`;
+  if (t.unpriced) x += `<button class="pstat warn" data-act="unpriced" type="button">⚠️ ${t.unpriced} holding${(t.unpriced > 1 ? 's' : '')} without a live price · counted at ${(t.unpriced > 1 ? 'their cost' : 'its cost')} (${C.fmtShort(t.unpricedValue)}) · tap to check ${(t.unpriced > 1 ? 'them' : 'it')}</button>`;
   // 7.69: after the close a failed refresh is not a failure worth that warning - the price these rows show is a finished
   // session's close, so the line names that instead of blaming a refresh he cannot do anything about.
   if (t.stale) x += `<button class="pstat" data-act="unpriced" type="button">${C.isMarketOpen() ? `🕘 ${t.stale} at last known price (latest refresh failed)` : `🕘 ${t.stale} at an earlier close (today's price not fetched)`}</button>`;
@@ -1031,7 +1031,7 @@ function priceStatusHtml(t, compact) {
     const pfT = (typeof priceNewest === 'function') ? priceNewest() : 0;
     const when = pfT ? fmtClock(pfT) : '';
     const parts = [nPriced + ' of ' + nAll + ' priced'];
-    if (t.unpriced) parts.push(t.unpriced + ' without a live price, left out (' + C.fmtShort(t.unpricedValue) + ' at cost)');
+    if (t.unpriced) parts.push(t.unpriced + ' without a live price, counted at cost (' + C.fmtShort(t.unpricedValue) + ')');
     if (t.stale) parts.push(t.stale + ' at last known');
     if (when) parts.push('prices as of ' + when);
     if (covPct < 95) parts.push('PARTIAL total');
@@ -1107,10 +1107,10 @@ function showUnpriced() {
     if (!sym) return 'No symbol is stored for this holding, so there was nothing to look up.';
     if (/^IN[A-Z0-9]{10}$/i.test(sym.replace(/\s/g, ''))) return 'Only an ISIN is stored, not an exchange symbol, so the price sources had nothing to look up.';
     if (/^\d{6}$/.test(sym) && String(h.exchange || '').toUpperCase() === 'BSE') return 'This is a BSE-only code, which the NSE and Yahoo lookups cannot price.';
-    if (r.m.priceSource === 'cost') return 'No price has ever arrived for ' + sym + tail + ', so it is left out of the total. Most often the scrip is delisted or unlisted.';
+    if (r.m.priceSource === 'cost') return 'No price has ever arrived for ' + sym + tail + ', so it is counted at what you paid. Most often the scrip is delisted or unlisted.';
     return 'The last refresh returned no price for ' + sym + tail + '; this is the last figure that did arrive.';
   };
-  const srcWord = src => { return src === 'cost' ? 'out of the total' : (src === 'stale' ? 'last known price' : (src === 'manual' ? 'your value' : (src === 'file' ? 'statement price' : 'no price'))); };
+  const srcWord = src => { return src === 'cost' ? 'counted at cost' : (src === 'stale' ? 'last known price' : (src === 'manual' ? 'your value' : (src === 'file' ? 'statement price' : 'no price'))); };
   const line = r => {
     const h = r.h || {};
     return [C.stockLabel(h) || h.symbol || '—', r.name || '', r.member || '', (isFinite(+r.m.price) && +r.m.price > 0 ? money(+r.m.price) : '—'), srcWord(r.m.priceSource), whyOf(r)].join(' | ');
@@ -1122,9 +1122,9 @@ function showUnpriced() {
     // 7.131: one holding reads "This holding is ... for it", several read "These N holdings are ... for them"
     if (rows.length) {
       const one = rows.length === 1;
-      x += '<p class="hint">' + esc((one ? 'This holding is' : 'These ' + rows.length + ' holdings are')
-        + ' out of the total, because the price sources did not return a live figure for '
-        + (one ? 'it' : 'them') + ' - most often a delisted or unlisted scrip. Nothing here changes a holding.') + '</p>';
+      x += '<p class="hint">' + esc((one ? 'This holding is counted at its cost, because no live price has arrived for it'
+        : 'These ' + rows.length + ' holdings are counted at their cost, because no live price has arrived for them')
+        + ' - most often a delisted or unlisted scrip. Nothing here changes a holding.') + '</p>';
     }
     x += '<style>.unp-row{padding:9px 0;border-top:1px solid var(--line)}.unp-row:first-of-type{border-top:0}'
       + '.unp-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.unp-top b{font-weight:750}'
@@ -1143,7 +1143,7 @@ function showUnpriced() {
     // 7.127: this is the ONLY place their prices are looked up. An ordinary refresh skips them, so the portfolio refresh
     // gets faster and quieter, and a deliberate check here is the only thing that asks the sources about them again.
     x += '<div class="row gap wrap mt"><button type="button" class="btn sm" data-unprefresh="1">' + (rows.length ? 'Check these ' + rows.length + ' again' : 'Check again') + '</button><button type="button" class="btn ghost sm" data-unpcopy="1">Copy this list</button></div>'
-      + '<p class="hint">An ordinary refresh leaves these out: their prices are looked up only when you press the button above. A holding that answers is priced again and comes back into the total; one that does not stays here.</p></div>';
+      + '<p class="hint">An ordinary refresh does not ask about these: their prices are looked up only when you press the button above. A holding that answers gets its live price; one that does not stays here, counted at its cost.</p></div>';
     body.innerHTML = x;
     const rf2 = $('[data-unprefresh]', body);
     if (rf2) rf2.onclick = () => {

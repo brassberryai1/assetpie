@@ -882,14 +882,20 @@
     const rows = (state.holdings || [])
       .filter(h => { return (opts.includeClosed || !holdingInactive(h)) && (!opts.memberId || h.memberId === opts.memberId) && (!idSet || idSet[h.memberId]) && (!opts.cls || viewClass(h) === opts.cls); })
       .map(h => { return holdingRow(h, c, opts.asOf); });
-    const t = { invested: 0, value: 0, pnl: 0, dayChange: 0, dayFlagged: 0, dayFlags: [], byClass: {}, byMember: {}, unpriced: 0, unpricedValue: 0, stale: 0, staleValue: 0, priced: 0 };
+    const t = { invested: 0, value: 0, pnl: 0, dayChange: 0, dayFlagged: 0, dayFlags: [], byClass: {}, byMember: {}, unpriced: 0, unpricedValue: 0, stale: 0, staleValue: 0, priced: 0, excluded: 0, excludedInvested: 0 };
     rows.forEach(r => {
       // 7.125: every priced class counts, not only stocks. A fund whose NAV did not arrive is valued at its cost, and
       // until now that never reached the unpriced count, so the total could move by lakhs with nothing on screen saying
       // why. Now a holding is priced only if it has a price of its own: live, last known, statement NAV or manual.
       const psrc = (r.m && r.m.priceSource) || 'cost';
-      if (psrc === 'cost') { t.unpriced++; t.unpricedValue += Math.max(0, +r.value || 0); }
-      else if (psrc === 'stale') { t.stale++; t.staleValue += Math.max(0, +r.value || 0); }
+      if (psrc === 'cost') {
+        // 7.127: his rule - a holding with no price from any source stays OUT of the total. It is counted, its cost is
+        // named, and it has its own list; it is never added at cost as if it were part of the portfolio's worth.
+        t.unpriced++; t.unpricedValue += Math.max(0, +r.value || 0); t.excludedInvested += Math.max(0, +r.invested || 0);
+        t.excluded = (t.excluded || 0) + 1;
+        return;
+      }
+      if (psrc === 'stale') { t.stale++; t.staleValue += Math.max(0, +r.value || 0); }
       else t.priced++;
       t.invested += r.invested; t.value += r.value; t.pnl += r.pnl; t.dayChange += r.dayChange;
       if (r.m && r.m.dayFlag) { t.dayFlagged++; t.dayFlags.push(r.name); }

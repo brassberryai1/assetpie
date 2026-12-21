@@ -728,6 +728,16 @@ function refreshAll(opts) {
   clearTimeout(refreshAll._pt);
   refreshAll._pt = setTimeout(() => { if (quoteProgress) { quoteProgress = null; if (window.render) render(true); } }, 25000);
   let syms = stockSymbols().concat(debtSymbols().filter(s => { return stockSymbols().indexOf(s) < 0; })); // 2.14.6: listed SGBs / bonds
+  // 7.127: his rule - a symbol the sources have already refused (delisted, unlisted, wrong code) is not asked about on
+  // an ordinary refresh. The only time those are looked up is the Refresh on the "Holdings without a live price" list,
+  // which clears their marks for one run and asks only for them.
+  if (opts.delisted) {
+    const marks = CACHE.noprice || {};
+    syms = Object.keys(marks).filter(s => { return syms.indexOf(s) >= 0 || true; });
+    Object.keys(marks).forEach(s => { delete marks[s]; });
+  } else if (CACHE.noprice) {
+    syms = syms.filter(s => !CACHE.noprice[s]);
+  }
   if (WEB) {
     // respect cache lifetimes: 5 min in market hours, 15 min otherwise; a manual refresh still skips quotes < 20 s old
     const ttl = opts.force ? 20000 : quoteTtl();

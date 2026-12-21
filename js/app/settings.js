@@ -90,7 +90,7 @@ function renderSettings(el) {
   // 4.01: the long Settings list is split into closed blocks (CLAUDE.md › UI rules)
   const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'cover', 'bg', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'famcloud', 'family', 'manage', 'check', 'brokers']],
     ['tools', '🧰 Holdings tools', ['shwatch', 'health', 'divcal', 'earnings', 'goals', 'wlnotes', 'tax', 'downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['push', 'prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
-    ['safe', '🔒 Security & backup', ['security', 'backup']], ['app', 'ℹ️ App', ['update', 'install', 'about']]];
+    ['safe', '🔒 Security & backup', ['security', 'backup']], ['app', 'ℹ️ App', ['update', 'install', 'errlog', 'about']]];
   const rowHtml1 = r => {
     const pd = SET_DEST[r[0]];
     return `<button type="button" class="menu-row" data-set="${r[0]}"><span class="mr-ic">${r[1]}</span><span class="grow"><b>${esc(r[2])}${newDot('set-' + r[0])}</b><small>${esc(r[3])}</small></span>${(pd ? pinHtml(pd) : '')}<span class="muted">›</span></button>`;

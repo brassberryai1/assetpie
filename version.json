@@ -1,9 +1,8 @@
 {
- "version": "7.136",
+ "version": "7.137",
  "notes": [
-  "7.136: a locked or failing price source now FREEZES the last price each holding had, with its date - it can no longer lower the headline total in silence. The total says on its face when Upstox is locked, how many holdings are on older prices, and how to unlock.",
-  "7.136: cost is only for a holding that has never had any price at all; those rows stay in the 'without a live price' list as before.",
-  "7.136: keeps 7.134/7.135: unpriced rows in the total at cost, funds in the no-price list, the delisted-only re-check."
+  "7.137: fixed deposits and face-value bonds are no longer called 'holdings without a live price'. They are stated on their own line as principal + interest to date, and 'N of M priced' now counts only rows that can have a market price.",
+  "7.137: keeps 7.136 (a locked or failed source freezes the last price; the total says on its face how many rows are on older prices) and 7.134/7.135."
  ],
  "history": [
   {

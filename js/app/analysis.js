@@ -18,6 +18,7 @@ function groupStocks(agg, key) {
 // 7.114: the CFO / Profit rows. Bands as in the video he watched: below 50% red, 50 to 100% amber, above 100% green.
 // Worst ratio first; the rows with no number sit at the end, out of the bands, each with its reason.
 function cfoLast(series) { return (series && series.length) ? series[series.length - 1] : null; }
+var CFO_JOB = { running: false, total: 0, done: 0, failed: 0, stopped: '', startedAt: 0, finishedAt: 0 };
 function fillCfo(el) {
   const box = el.querySelector ? el.querySelector('#anCfo') : document.getElementById('anCfo');
   if (!box) return;
@@ -30,31 +31,52 @@ function fillCfo(el) {
     return;
   }
   window.ScrCache.all().then(cache => {
-    // 7.115: this lives inside the cache callback so `cache` is in scope - it was declared outside it, and the
-    // button would have thrown a ReferenceError the first time anyone pressed it. 7.114: on a device where the Screener has never run, the cache is empty and every row would read "na". The tile
-  // offers to read the fundamentals itself, through the same Upstox path the Screener uses, three companies at a time
-  // and with the same quota guard, so the screen is usable without running a whole market scan first.
-  function fetchNow() {
-    const btn = box.querySelector('#anCfoGo');
-    if (btn) { btn.disabled = true; btn.textContent = 'Reading…'; }
-    const todo = rows.filter(r => { const c0 = cache[String(r.h.isin).toUpperCase()]; return !(c0 && c0.c); });
-    let i = 0, done = 0, failed = 0;
-    function step() {
-      if (i >= todo.length) { fillCfo(el); return; }
-      const batch = todo.slice(i, i + 3); i += 3;
-      return Promise.all(batch.map(r => {
-        const isin = String(r.h.isin).toUpperCase();
-        if (typeof scrScanOne !== 'function') return null;
-        return scrScanOne({ isin: isin, symbol: r.h.symbol }, ['cash-flow', 'income-statement'])
-          .then(rec => { if (rec && rec.c) { window.ScrCache.put(isin, rec); done++; } else failed++; },
-                e => { failed++; if (e && (e.kind === 'token' || e.kind === 'rate')) throw e; })
-          .catch(e => { throw e; });
-      })).then(step, e => {
-        box.querySelector('h3').insertAdjacentHTML('afterend', `<p class="hint loss">Stopped: ${esc(e && e.kind === 'token' ? 'the Upstox token in this app is not working' : 'Upstox is rate limiting')} · ${done} read, ${failed} not.</p>`);
-      });
+    // 7.116: 623 holdings at two Upstox calls each is about 1,250 calls. His token allows 50 a second, 500 a minute and
+    // 2,000 per 30 minutes, so this reads in batches of 40 companies (80 calls) with a pause between batches - roughly
+    // 440 calls a minute, comfortably under every one of those limits - and it keeps going through the whole list
+    // instead of stopping after one pass. What it reads is written to the Screener cache as it goes, so a second press
+    // resumes where it stopped rather than starting over, and the job survives leaving the screen because it lives
+    // outside the card.
+    function fetchNow() {
+      const todo = rows.filter(r => { const c0 = cache[String(r.h.isin).toUpperCase()]; return !(c0 && c0.c); });
+      if (!todo.length) { fillCfo(el); return; }
+      CFO_JOB.running = true; CFO_JOB.total = todo.length; CFO_JOB.done = 0; CFO_JOB.failed = 0;
+      CFO_JOB.stopped = ''; CFO_JOB.startedAt = Date.now();
+      const BATCH = 40, PAUSE = 8000;
+      let i = 0;
+      function step() {
+        if (!CFO_JOB.running) return;
+        if (i >= todo.length) { CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now(); fillCfo(el); return; }
+        const batch = todo.slice(i, i + BATCH); i += BATCH;
+        return Promise.all(batch.map(r => {
+          const isin = String(r.h.isin).toUpperCase();
+          if (typeof scrScanOne !== 'function') return null;
+          return scrScanOne({ isin: isin, symbol: r.h.symbol }, ['cash-flow', 'income-statement'])
+            .then(rec => { if (rec && rec.c) { window.ScrCache.put(isin, rec); CFO_JOB.done++; } else CFO_JOB.failed++; },
+                  e => { CFO_JOB.failed++; throw e; });
+        })).then(() => { fillCfo(el); return new Promise(r => setTimeout(r, PAUSE)); })
+          .then(step, e => {
+            CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now();
+            CFO_JOB.stopped = (e && e.kind === 'token') ? 'the Upstox token in this app is not working' : 'Upstox is rate limiting';
+            paintProgress();
+          });
+      }
+      paintProgress();
+      step();
     }
-    step();
-  }
+    // the line he watches: how many are read, how long it has been going, and what stopped it if anything did
+    function paintProgress() {
+      const j = CFO_JOB;
+      let line = box.querySelector('#anCfoProg');
+      if (!line) { line = document.createElement('p'); line.id = 'anCfoProg'; line.className = 'hint'; const h3 = box.querySelector('h3'); if (h3) h3.insertAdjacentElement('afterend', line); else box.insertBefore(line, box.firstChild); }
+      const mins = Math.max(0, Math.round((Date.now() - (j.startedAt || Date.now())) / 60000));
+      line.className = 'hint' + (j.stopped ? ' loss' : '');
+      line.textContent = j.stopped
+        ? 'Stopped: ' + j.stopped + ' · ' + j.done + ' read, ' + j.failed + ' not. Press again to carry on where it stopped.'
+        : (j.running ? 'Reading ' + j.done + ' of ' + j.total + ' · ' + (mins ? mins + ' min so far' : 'just started') + ' · rows fill in as they arrive' : '');
+      const btn = box.querySelector('#anCfoGo');
+      if (btn) { btn.disabled = !!j.running; btn.textContent = j.running ? 'Reading… ' + j.done + ' / ' + j.total : (j.stopped ? '📥 Carry on reading' : '📥 Read the fundamentals for my holdings'); }
+    }
     const got = [], na = [];
     rows.forEach(r => {
       const isin = String(r.h.isin).toUpperCase();
@@ -83,9 +105,10 @@ function fillCfo(el) {
       + `<p class="hint">${got.length} of ${rows.length} equity holdings have a number${(fetched ? ' · fundamentals fetched ' + esc(C.fmtDate(new Date(fetched))) : '')} · annual figures only (FY)${(got.length ? ' · ' + esc(got[0].fy || '') + ' or the latest year Upstox carries' : '')}</p>`
       + `<p class="hint">Below 50% is shown red, 50 to 100% amber, above 100% green: a company earning profit it does not collect in cash sits low.</p>`
       + body + naHtml
-      + ((got.length < rows.length) ? `<div class="row mt"><button type="button" class="btn ghost sm" id="anCfoGo">📥 Read the fundamentals for my holdings</button><span class="muted small">${(rows.length - got.length)} without a number</span></div>` : '');
+      + ((got.length < rows.length) ? `<div class="row mt"><button type="button" class="btn ghost sm" id="anCfoGo"${(CFO_JOB.running ? ' disabled' : '')}>${(CFO_JOB.running ? 'Reading… ' + CFO_JOB.done + ' / ' + CFO_JOB.total : '📥 Read the fundamentals for my holdings')}</button><span class="muted small">${(rows.length - got.length)} without a number${(CFO_JOB.running ? '' : ' · about ' + Math.max(1, Math.round((rows.length - got.length) * 2 / 440)) + ' min at two Upstox calls each')}</span></div>` : '');
     const go = box.querySelector('#anCfoGo');
     if (go) go.onclick = fetchNow;
+    if (CFO_JOB.running || CFO_JOB.stopped) paintProgress();
   }).catch(() => { box.innerHTML = head + '<p class="hint">The screener cache could not be read.</p>'; });
 }
 function renderAnalysis(el) {

@@ -121,7 +121,7 @@
  * 4.05: import fix (js/app/import.js).
  * 4.04: import fix only (js/app/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
-var VERSION = 'b2-web-v7.121';
+var VERSION = 'b2-web-v7.122';
 var STATIC = 'mp-static-1'; // images and libraries: kept across updates. Change this name when one of them changes.
 var isStatic = u => /^(\.\/)?(lib|img|icons)\//.test(u);
 var SHELL = ['css/all.css', 

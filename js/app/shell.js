@@ -1107,10 +1107,10 @@ function showUnpriced() {
     if (!sym) return 'No symbol is stored for this holding, so there was nothing to look up.';
     if (/^IN[A-Z0-9]{10}$/i.test(sym.replace(/\s/g, ''))) return 'Only an ISIN is stored, not an exchange symbol, so the price sources had nothing to look up.';
     if (/^\d{6}$/.test(sym) && String(h.exchange || '').toUpperCase() === 'BSE') return 'This is a BSE-only code, which the NSE and Yahoo lookups cannot price.';
-    if (r.m.priceSource === 'cost') return 'No price has ever arrived for ' + sym + tail + ', so it is counted at what you paid.';
+    if (r.m.priceSource === 'cost') return 'No price has ever arrived for ' + sym + tail + ', so it is left out of the total. Most often the scrip is delisted or unlisted.';
     return 'The last refresh returned no price for ' + sym + tail + '; this is the last figure that did arrive.';
   };
-  const srcWord = src => { return src === 'cost' ? 'counted at cost' : (src === 'stale' ? 'last known price' : (src === 'manual' ? 'your value' : (src === 'file' ? 'statement price' : 'no price'))); };
+  const srcWord = src => { return src === 'cost' ? 'out of the total' : (src === 'stale' ? 'last known price' : (src === 'manual' ? 'your value' : (src === 'file' ? 'statement price' : 'no price'))); };
   const line = r => {
     const h = r.h || {};
     return [C.stockLabel(h) || h.symbol || '—', r.name || '', r.member || '', (isFinite(+r.m.price) && +r.m.price > 0 ? money(+r.m.price) : '—'), srcWord(r.m.priceSource), whyOf(r)].join(' | ');

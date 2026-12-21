@@ -896,26 +896,34 @@
     const rows = (state.holdings || [])
       .filter(h => { return (opts.includeClosed || !holdingInactive(h)) && (!opts.memberId || h.memberId === opts.memberId) && (!idSet || idSet[h.memberId]) && (!opts.cls || viewClass(h) === opts.cls); })
       .map(h => { return holdingRow(h, c, opts.asOf); });
-    const t = { invested: 0, value: 0, pnl: 0, dayChange: 0, dayFlagged: 0, dayFlags: [], byClass: {}, byMember: {}, unpriced: 0, unpricedValue: 0, stale: 0, staleValue: 0, priced: 0, excluded: 0, excludedInvested: 0 };
+    const t = { invested: 0, value: 0, pnl: 0, dayChange: 0, dayFlagged: 0, dayFlags: [], byClass: {}, byMember: {}, unpriced: 0, unpricedValue: 0, stale: 0, staleValue: 0, priced: 0, excluded: 0, excludedInvested: 0, byNature: 0, byNatureValue: 0, priceable: 0 };
     rows.forEach(r => {
       // 7.125: every priced class counts, not only stocks. A fund whose NAV did not arrive is valued at its cost, and
       // until now that never reached the unpriced count, so the total could move by lakhs with nothing on screen saying
       // why. Now a holding is priced only if it has a price of its own: live, last known, statement NAV or manual.
-      const psrc = (r.m && r.m.priceSource) || 'cost';
+      // 7.137: a fixed deposit has no market price by nature - its value is principal plus interest to date - and a
+      // bond or SGB valued at face value is the same kind of row. Those are not "without a live price"; they are
+      // valued the way they are meant to be valued, and counting them as missing a price made his coverage line read
+      // 687 of 705 when part of that 705 could never have a price at all.
+      const psrc = (r.m && r.m.priceSource) || '';
+      const byNature = !psrc || psrc === 'face';
       // 7.134: back to counting a holding with no price at what he paid for it. He has said the total he wants on
       // screen is the one that includes them, and that is how his book read before. They are counted, named and
       // listed, so the total is never silent about them - but they are IN it, not out.
-      if (psrc === 'cost') {
+      if (byNature) {
+        t.byNature++; t.byNatureValue += Math.max(0, +r.value || 0);
+      } else if (psrc === 'cost') {
         t.unpriced++; t.unpricedValue += Math.max(0, +r.value || 0); t.excludedInvested += Math.max(0, +r.invested || 0);
         t.excluded = (t.excluded || 0) + 1;
-      }
-      if (psrc === 'stale') { t.stale++; t.staleValue += Math.max(0, +r.value || 0); }
+      } else if (psrc === 'stale') { t.stale++; t.staleValue += Math.max(0, +r.value || 0); t.priced++; }
       else t.priced++;
       t.invested += r.invested; t.value += r.value; t.pnl += r.pnl; t.dayChange += r.dayChange;
       if (r.m && r.m.dayFlag) { t.dayFlagged++; t.dayFlags.push(r.name); }
       t.byClass[r.cls] = (t.byClass[r.cls] || 0) + Math.max(0, r.value);
       t.byMember[r.member] = (t.byMember[r.member] || 0) + Math.max(0, r.value);
     });
+    // 7.137: the denominator for "N of M priced" is only the rows that can have a price
+    t.priceable = Math.max(0, rows.length - t.byNature);
     t.pnlPct = t.invested ? t.pnl / t.invested * 100 : 0;
     const prevValue = t.value - t.dayChange;
     t.dayChangePct = prevValue ? t.dayChange / prevValue * 100 : 0;

@@ -105,7 +105,11 @@
   }
   function signOut() { sess = null; storeClear(); }
   function email() { return (root.GDrive && root.GDrive.token && (root.GDrive.token() || {}).email) || (store() || {}).email || ''; }
-  const FStore = { configured: configured, hasSession: () => !!store(), signIn: signIn, findFile: findFile, download: download, upload: upload, getDoc: getDoc, patchDoc: patchDoc, signOut: signOut, email: email, PART: PART };
+  // 7.120: a plain document write, used by the error report: POST to a collection path with string fields only
+  function putDoc(path, fields) {
+    return api(path, { method: 'POST', body: JSON.stringify({ fields: fields }) });
+  }
+  const FStore = { putDoc: putDoc, configured: configured, hasSession: () => !!store(), signIn: signIn, findFile: findFile, download: download, upload: upload, getDoc: getDoc, patchDoc: patchDoc, signOut: signOut, email: email, PART: PART };
   if (typeof module !== 'undefined' && module.exports) module.exports = FStore;
   else root.FStore = FStore;
 }))(typeof window !== 'undefined' ? window : globalThis);

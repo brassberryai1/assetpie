@@ -126,9 +126,11 @@ function fetchQuotesWeb(syms, onProgress) {
 function fetchNav(code) {
   const u = `https://api.mfapi.in/mf/${encodeURIComponent(code)}`;
   const now = Date.now();
-  return httpGet(u + '?startDate=' + istDayKey(now - 14 * 86400000) + '&endDate=' + istDayKey(now)).then(t => { return C.parseMfLatest(t); })
+  // 7.123: a fund NAV outranks background work - it jumps the network queue ahead of the history batches, so his
+  // Rs 45.66 L fund leg is never the thing that waits while a 652-stock history crawl uses up the relay
+  return httpGet(u + '?startDate=' + istDayKey(now - 14 * 86400000) + '&endDate=' + istDayKey(now), null, { pri: true }).then(t => { return C.parseMfLatest(t); })
     .catch(() => {
-      return httpGet(u + '/latest').then(t => {
+      return httpGet(u + '/latest', null, { pri: true }).then(t => {
         const n = C.parseMfLatest(t); n.prevNav = amfiPrevNav(CACHE.navs[code], n); return n;
       });
     })
@@ -146,7 +148,7 @@ function processMfSips(notify) {
   let added = 0;
   const failed = [];
   sipUpdatePromise = pool(codes, 4, code => {
-    return httpGet(`https://api.mfapi.in/mf/${encodeURIComponent(code)}`).then(text => {
+    return httpGet(`https://api.mfapi.in/mf/${encodeURIComponent(code)}`, null, { pri: true }).then(text => {
       const response = JSON.parse(text);
       const history = response && response.data;
       if (!Array.isArray(history)) throw new Error('No historical NAV data returned');

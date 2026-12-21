@@ -784,6 +784,16 @@ function refreshAll(opts) {
     return refreshExchange(opts.force).catch(() => { });
   }).then(exchangeUpdated => {
     clearTimeout(refreshAll._pt); quoteProgress = null;   // 6.22: the counter always ends with the refresh
+    // 7.127: remember, after every refresh, which symbols the sources refused. From then on an ordinary refresh does not
+    // ask about them at all; only the check on the "Holdings without a live price" list does, and it clears these marks.
+    try {
+      const np = CACHE.noprice || (CACHE.noprice = {});
+      stockSymbols().concat(debtSymbols()).forEach(s => {
+        const q = CACHE.quotes[s];
+        if (!q || !(+q.price > 0)) np[s] = { t: Date.now(), why: 'no price from any source' };
+        else if (np[s]) delete np[s];
+      });
+    } catch (e) { }
     CACHE.lastRefresh = Date.now(); saveCache();
     if (exchangeUpdated) render(true);
     if (window.checkPriceAlerts) checkPriceAlerts();

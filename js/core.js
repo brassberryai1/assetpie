@@ -884,11 +884,13 @@
       .map(h => { return holdingRow(h, c, opts.asOf); });
     const t = { invested: 0, value: 0, pnl: 0, dayChange: 0, dayFlagged: 0, dayFlags: [], byClass: {}, byMember: {}, unpriced: 0, unpricedValue: 0, stale: 0, staleValue: 0, priced: 0 };
     rows.forEach(r => {
-      if (r.type === 'stock') {
-        if (r.m.priceSource === 'cost') { t.unpriced++; t.unpricedValue += r.value; }
-        else if (r.m.priceSource === 'stale') { t.stale++; t.staleValue += r.value; }
-        else t.priced++;
-      }
+      // 7.125: every priced class counts, not only stocks. A fund whose NAV did not arrive is valued at its cost, and
+      // until now that never reached the unpriced count, so the total could move by lakhs with nothing on screen saying
+      // why. Now a holding is priced only if it has a price of its own: live, last known, statement NAV or manual.
+      const psrc = (r.m && r.m.priceSource) || 'cost';
+      if (psrc === 'cost') { t.unpriced++; t.unpricedValue += Math.max(0, +r.value || 0); }
+      else if (psrc === 'stale') { t.stale++; t.staleValue += Math.max(0, +r.value || 0); }
+      else t.priced++;
       t.invested += r.invested; t.value += r.value; t.pnl += r.pnl; t.dayChange += r.dayChange;
       if (r.m && r.m.dayFlag) { t.dayFlagged++; t.dayFlags.push(r.name); }
       t.byClass[r.cls] = (t.byClass[r.cls] || 0) + Math.max(0, r.value);

@@ -373,6 +373,11 @@
     return { change: qty * (price - prev) * sign, pct: raw * sign, known: true };
   }
 
+  // 7.136: the last price a row actually had, kept on the device. A source that is locked or failing freezes the price
+  // here; it never falls back to cost, and never to an older statement price while a real market price exists.
+  function lastPxOf(ys) { try { const L = (typeof window !== 'undefined' && window.CACHE) ? window.CACHE.lastPx : null; const r = L && ys ? L[ys] : null; return (r && +r.p > 0) ? r : null; } catch (e) { return null; } }
+  function lastNavOf(code) { try { const L = (typeof window !== 'undefined' && window.CACHE) ? window.CACHE.lastNav : null; const r = L && code ? L[code] : null; return (r && +r.n > 0) ? r : null; } catch (e) { return null; } }
+
   function stockMetrics(h, q, now) {
     const qty = +h.qty || 0;
     const avg = +h.avgPrice || 0;
@@ -382,6 +387,11 @@
     let fromFile = false;
     let manual = false;
     if (isNaN(price) && +h.manualPrice > 0) { price = +h.manualPrice; manual = true; } // 2.7.9: value per share set by the user (no market price)
+    // 7.136: no quote this time (locked token, failed fetch, relay busy) is not a reason to change the number: the row
+    // keeps the last price it actually had, on this device, and says how old it is. Cost is only for a row that has
+    // never had any price at all.
+    let frozen = null;
+    if (isNaN(price)) { frozen = lastPxOf(yahooSymbol(h.symbol, h.exchange)); if (frozen) price = frozen.p; }
     if (isNaN(price) && +h.lastPrice > 0) { price = +h.lastPrice; fromFile = true; } // price from the imported statement
     const cost = qty * avg;
     const short = h.position === 'short';
@@ -389,14 +399,14 @@
     const mv = hasPrice ? qty * price : cost;
     const pnl = hasPrice ? (short ? cost - mv : mv - cost) : 0;
     // today's change: only a market price from a current (today's session, not stale) quote with a real previous close
-    const dm = (hasPrice && !manual && !fromFile && quoteIsCurrent(q, now)) ? dayMove(qty, price, prev, short ? -1 : 1, DAY_PCT_MAX) : { change: 0, pct: 0, known: false };
+    const dm = (hasPrice && !manual && !fromFile && !frozen && quoteIsCurrent(q, now)) ? dayMove(qty, price, prev, short ? -1 : 1, DAY_PCT_MAX) : { change: 0, pct: 0, known: false };
     // 6.31: why today's move is unknown, so a card can say it in words instead of leaving a silent gap. The entry
     // price is never a stand-in for the previous close: 'noPrev' means there is no previous close, full stop.
     let dayWhy = '';
     if (!dm.known) {
       if (!hasPrice) dayWhy = 'noPrice';
       else if (!(qty > 0)) dayWhy = 'noQty';
-      else if (manual || fromFile) dayWhy = 'noQuote';
+      else if (manual || fromFile || frozen) dayWhy = 'noQuote';
       else if (!quoteIsCurrent(q, now)) dayWhy = 'notToday';
       else if (!(prev > 0)) dayWhy = 'noPrev';
       else if (dm.why === 'big') dayWhy = 'big';
@@ -405,9 +415,9 @@
     // priceSource: 'live' (fresh quote), 'stale' (last known price; latest refresh failed), 'cost' (no price ever -> valued at cost)
     // 6.31: 'live' means the price belongs to today's session. A price from an earlier session is 'stale' even when the
     // last refresh succeeded: the source label and the date must agree, or a screen can call a six-day-old price live.
-    const src = manual ? 'manual' : (fromFile ? 'file' : (hasPrice ? ((q.stale || !quoteIsCurrent(q, now)) ? 'stale' : 'live') : 'cost'));
+    const src = manual ? 'manual' : (frozen ? 'stale' : (fromFile ? 'file' : (hasPrice ? ((q.stale || !quoteIsCurrent(q, now)) ? 'stale' : 'live') : 'cost')));
     return {
-      price: price, prevClose: prev, hasPrice: hasPrice, priceSource: src, priceTime: q && q.time,
+      price: price, prevClose: prev, hasPrice: hasPrice, priceSource: src, priceTime: (frozen ? frozen.t : (q && q.time)),
       // 7.08: the 52-week high / low a quote carries, for the sort menu's High and Low orders (NaN when the quote has none)
       high52: q ? realNum(q.high52) : NaN, low52: q ? realNum(q.low52) : NaN,
       exposure: cost, marketValue: mv,
@@ -430,13 +440,17 @@
     let n = nav ? realNum(nav.nav) : NaN;
     if (!(n > 0)) n = NaN;
     // 2.10.0: a fund with no AMFI NAV yet (e.g. moved from stocks, scheme still being looked up) uses the statement price
+    // 7.136: same rule for a fund - a NAV that did not arrive freezes the last NAV the row had, it never drops the
+    // holding to what he paid for it while a real NAV exists on this device.
+    let frozenNav = null;
+    if (!(n > 0)) { frozenNav = lastNavOf(h.schemeCode); if (frozenNav) n = frozenNav.n; }
     const fileNav = !(n > 0) && +h.lastNav > 0 ? +h.lastNav : NaN;
     const value = isNaN(n) ? (fileNav > 0 ? units * fileNav : invested) : units * n;
     const prev = nav ? realNum(nav.prevNav) : NaN;
     const dm = (!isNaN(n) && navIsCurrent(nav, now)) ? dayMove(units, n, prev, 1, MF_DAY_PCT_MAX) : { change: 0, pct: 0, known: false };
     return {
       price: isNaN(n) ? fileNav : n, prevClose: prev > 0 ? prev : NaN, // 3.14: previous NAV (today's per-unit move = price - prevClose when dayKnown)
-      hasPrice: !isNaN(n), priceSource: isNaN(n) ? (fileNav > 0 ? 'file' : 'cost') : 'nav', invested: invested, value: value,
+      hasPrice: !isNaN(n), priceSource: isNaN(n) ? (frozenNav ? 'stale' : (fileNav > 0 ? 'file' : 'cost')) : 'nav', invested: invested, value: value, priceTime: frozenNav ? frozenNav.t : NaN,
       pnl: value - invested, pnlPct: invested ? ((value - invested) / invested) * 100 : 0,
       dayChange: dm.change,
       dayChangePct: dm.pct,

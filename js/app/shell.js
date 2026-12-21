@@ -1022,6 +1022,21 @@ function priceStatusHtml(t, compact) {
   if (pf && pf.warn) x += `<button class="pstat warn" data-act="refreshnow" type="button">🕘 ${esc(pf.warn)} · ${bi('tap to refresh', 'रीफ़्रेश करने के लिए टैप करें')}</button>`;
   if (upxS && upxS.locked) x += '<button class="pstat" data-act="unlockupstox" type="button">🔓 Upstox token locked: tap to open it for Upstox prices</button>';
   else if (upxS && upxS.err) x += `<button class="pstat warn" data-act="upstoxretry" type="button">⚠️ Upstox gave no prices: ${esc(upxS.err)} · tap to retry</button>`;
+  // 7.125: the total carries its own coverage and the time of the prices it used, on the face of it and always -
+  // not only when something failed. A total built from part of the book must never look like a total built from all of it.
+  {
+    const nAll = (t.rows || []).length || 0;
+    const nPriced = Math.max(0, nAll - (t.unpriced || 0));
+    const covPct = nAll ? (nPriced / nAll) * 100 : 100;
+    const pfT = (typeof priceNewest === 'function') ? priceNewest() : 0;
+    const when = pfT ? fmtClock(pfT) : '';
+    const parts = [nPriced + ' of ' + nAll + ' priced'];
+    if (t.unpriced) parts.push(t.unpriced + ' at cost (' + C.fmtShort(t.unpricedValue) + ')');
+    if (t.stale) parts.push(t.stale + ' at last known');
+    if (when) parts.push('prices as of ' + when);
+    if (covPct < 95) parts.push('PARTIAL total');
+    x += `<div class="pstat${covPct < 95 ? ' warn' : ' muted'}">${esc(parts.join(' \u00B7 '))}</div>`;
+  }
   if (!compact) {
     const pf2 = (typeof priceFresh === 'function') ? priceFresh() : null;
     x += `<div class="pstat muted">${priceMixText()}${(pf2 && pf2.line ? ` · ${pf2.line}` : '')}</div>`;

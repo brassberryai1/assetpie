@@ -1094,7 +1094,10 @@ function showUnpriced() {
   // that figure came from, then one plain sentence saying why no live price arrived. Read only - nothing here changes a
   // holding - and one button copies the whole list so he can send it in a tap if he wants a name chased.
   const t = C.summarize(S, ctx(), scopeOpts());
-  const rows = t.rows.filter(r => { return r.type === 'stock' && r.m.priceSource !== 'live'; })
+  // 7.135: every holding with no live price, not only stocks. A fund whose NAV did not arrive is counted at its cost
+  // in the total, and until now it was counted there without ever appearing here - which is why a total could move by
+  // lakhs while this list showed only a few small scrips.
+  const rows = t.rows.filter(r => { return r.m.priceSource !== 'live' && r.m.priceSource !== 'nav' && r.type !== 'fd' && r.type !== 'sgb' && r.type !== 'bond'; })
     .sort((a, b) => { return (b.value || 0) - (a.value || 0); });
   let miss = {};
   try { (typeof upstoxMisses === 'function' ? upstoxMisses() : []).forEach(m => { miss[m.ys] = m.why; }); } catch (e) { miss = {}; }
@@ -1104,6 +1107,7 @@ function showUnpriced() {
     const ys = sym ? C.yahooSymbol(sym, h.exchange) : '';
     const rec = (ys && CACHE.noprice && CACHE.noprice[ys] && CACHE.noprice[ys].why) || (ys && miss[ys]) || '';
     const tail = rec ? ' (' + rec + ')' : '';
+    if (r.type === 'mf') return 'No NAV has arrived for scheme ' + String(h.schemeCode || '?') + tail + ', so it is counted at what you paid.';
     if (!sym) return 'No symbol is stored for this holding, so there was nothing to look up.';
     if (/^IN[A-Z0-9]{10}$/i.test(sym.replace(/\s/g, ''))) return 'Only an ISIN is stored, not an exchange symbol, so the price sources had nothing to look up.';
     if (/^\d{6}$/.test(sym) && String(h.exchange || '').toUpperCase() === 'BSE') return 'This is a BSE-only code, which the NSE and Yahoo lookups cannot price.';

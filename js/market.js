@@ -432,8 +432,26 @@
     if (s === 'IN:GOLD' || s === 'IN:SILVER') return !!CX.err.ibja && !(Q[s] && Q[s].approx);
     return false;
   }
+  // 7.140: the Live market card kept its own live quote for an index while the strip on the same screen showed the
+  // official close, so SENSEX read two different levels and two different changes side by side. For the six indices the
+  // card now takes the same CACHE.indices quote the strip and Home use; every other symbol is untouched.
+  function idxCanon(s) {
+    if (!INDEX.some(x => { return x[0] === s; })) return null;
+    const c = (typeof CACHE !== 'undefined' && CACHE) ? CACHE.indices : null;
+    const q = c && c.q && c.q[s];
+    return (q && isNum(q.price)) ? q : null;
+  }
   function paintEl(el) {
-    const s = el.getAttribute('data-lq'); const q = Q[s];
+    const s = el.getAttribute('data-lq');
+    let q = Q[s];
+    const cq = idxCanon(s);
+    if (cq) {
+      const prev = (isNum(cq.prevClose) && cq.prevClose > 0) ? cq.prevClose : (q ? q.prev : NaN);
+      q = Object.assign({}, q || {}, { price: cq.price, prev: prev,
+        chg: isNum(prev) ? cq.price - prev : (q ? q.chg : NaN),
+        pct: isNum(prev) ? (cq.price - prev) / prev * 100 : (q ? q.pct : NaN),
+        time: cq.time || (q ? q.time : 0), src: cq.src || (q ? q.src : '') });
+    }
     if (!q) return;
     const up = q.pct > 0, dn = q.pct < 0;
     const vix = s === '^INDIAVIX';
@@ -721,4 +739,3 @@
   window.Market = { init, renderTab, search, openQuote, openMf, paint, ENGINES, WEB, links, onTab, tick, setQuote, state: () => ({ cfg, Q, lastOk, lastErr, CX, MQ }), pin,
     openTickerSettings, applyCx, cxTick, barItems, mqStep, mqWrap, SPEEDS, CX_ITEMS, loadCfg };
 })();
-

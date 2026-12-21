@@ -42,45 +42,78 @@ function fillCfo(el) {
       if (!todo.length) { fillCfo(el); return; }
       CFO_JOB.running = true; CFO_JOB.total = todo.length; CFO_JOB.done = 0; CFO_JOB.failed = 0;
       CFO_JOB.stopped = ''; CFO_JOB.startedAt = Date.now();
-      // 7.116: two Upstox calls per company. His token allows 50 a second, 500 a minute and 2,000 per 30 minutes, so a
-      // token bucket spends at most 450 calls a minute - under every limit with room for the rest of the app - and four
-      // companies run at a time so the bucket, not the network, is what sets the pace. 623 holdings is about 1,250
-      // calls, so roughly three minutes.
-      const PER_MIN = 450, PER_COMPANY = 2, CONC = 4;
-      let budgetStart = Date.now(), budgetUsed = 0;
-      function take(n) {
-        const now = Date.now();
-        if (now - budgetStart > 60000) { budgetStart = now; budgetUsed = 0; }
-        if (budgetUsed + n > PER_MIN) {
-          const wait = Math.max(250, budgetStart + 60000 - now);
-          return new Promise(r => setTimeout(r, wait)).then(() => take(n));
-        }
-        budgetUsed += n;
+      // 7.123: one request at a time, a fixed gap between companies, and the reader stands back whenever the price
+      // ticker is fetching. No concurrency and no burst, so it is safe under any published limit. A full pass can take
+      // as long as it takes: nobody is watching it, because the card draws from what is already on the device.
+      const GAP = 400;                 // ms between companies; two calls each, so about one call every 200 ms
+      const RETRY_CAP = 15 * 60000;    // never wait more than a quarter of an hour for one reset
+      const MAX_RATE = 12;             // this many rate limits in a row means something is wrong, not just busy
+      let i = 0, sincePaint = 0, rateHits = 0;
+      const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+      function waitTicker() {
+        // lowest priority in the app: if the ticker is refreshing, the reader waits for it
+        if (typeof refreshing !== 'undefined' && refreshing) return sleep(700).then(waitTicker);
         return Promise.resolve();
       }
-      let i = 0, sincePaint = 0;
-      function worker() {
+      // honour retry-after / reset exactly when Upstox sends them; back off further on a second 429 in a row
+      function rateWaitMs(e) {
+        let ms = 0;
+        const ra = +(e && e.retryAfter);
+        if (isFinite(ra) && ra > 0) ms = ra * 1000;
+        if (!ms) {
+          const rs = +(e && e.rlReset);
+          if (isFinite(rs) && rs > 0) ms = (rs > 1e12 ? rs : (rs > 1e9 ? rs * 1000 : Date.now() + rs * 1000)) - Date.now();
+        }
+        if (!ms || ms < 1000) ms = 60000;
+        rateHits++;
+        if (rateHits > 1) ms = ms * Math.min(4, rateHits);
+        return Math.min(RETRY_CAP, Math.max(1000, ms));
+      }
+      function step() {
         if (!CFO_JOB.running || i >= todo.length) return Promise.resolve();
         const r = todo[i++];
         const isin = String(r.h.isin).toUpperCase();
-        if (typeof scrScanOne !== 'function') { CFO_JOB.failed++; return worker(); }
-        return take(PER_COMPANY).then(() => {
-          return scrScanOne({ isin: isin, symbol: r.h.symbol }, ['cash-flow', 'income-statement']);
-        }).then(rec => {
-          if (rec && rec.c) { window.ScrCache.put(isin, rec); CFO_JOB.done++; } else CFO_JOB.failed++;
-        }, e => { CFO_JOB.failed++; throw e; }).then(() => {
-          sincePaint++;
-          if (sincePaint >= 8) { sincePaint = 0; fillCfo(el); }
-          return worker();
-        });
+        if (typeof scrScanOne !== 'function') { CFO_JOB.failed++; return step(); }
+        return waitTicker()
+          .then(() => sleep(GAP))
+          .then(() => scrScanOne({ isin: isin, symbol: r.h.symbol }, ['cash-flow', 'income-statement']))
+          .then(rec => {
+            rateHits = 0;
+            if (rec && rec.c) { window.ScrCache.put(isin, rec); CFO_JOB.done++; } else CFO_JOB.failed++;
+          }, e => {
+            // 7.123: a rate limit is a wait, not a stop. Only a real refusal ends the pass, and it says which.
+            if (e && e.kind === 'rate') {
+              i--;                                    // this company is not read yet; try it again after the wait
+              if (rateHits >= MAX_RATE) {
+                CFO_JOB.stopped = 'Upstox kept rate limiting after ' + rateHits + ' waits in a row';
+                CFO_JOB.running = false;
+                return Promise.reject(Object.assign(new Error('rate'), { kind: 'stop' }));
+              }
+              const ms = rateWaitMs(e);
+              CFO_JOB.waitingUntil = Date.now() + ms;
+              paintProgress();
+              return sleep(ms).then(() => { CFO_JOB.waitingUntil = 0; });
+            }
+            if (e && (e.kind === 'token' || e.kind === 'http' || e.kind === 'stop')) throw e;
+            CFO_JOB.failed++;
+          })
+          .then(() => {
+            sincePaint++;
+            if (sincePaint >= 4) { sincePaint = 0; fillCfo(el); }
+            return step();
+          });
       }
       paintProgress();
-      Promise.all(Array.from({ length: CONC }, worker)).then(() => {
-        CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now();
+      step().then(() => {
+        CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now(); CFO_JOB.waitingUntil = 0;
         fillCfo(el);
       }, e => {
-        CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now();
-        CFO_JOB.stopped = (e && e.kind === 'token') ? 'the Upstox token in this app is not working' : 'Upstox is rate limiting';
+        CFO_JOB.running = false; CFO_JOB.finishedAt = Date.now(); CFO_JOB.waitingUntil = 0;
+        if (!CFO_JOB.stopped) {
+          CFO_JOB.stopped = (e && e.kind === 'token') ? 'the Upstox token in this app is not working'
+            : (e && e.status === 403 ? 'Upstox did not allow this account to read the fundamentals'
+              : 'Upstox returned an error (' + ((e && e.kind) || 'unknown') + ')');
+        }
         paintProgress();
       });
     }
@@ -91,9 +124,13 @@ function fillCfo(el) {
       if (!line) { line = document.createElement('p'); line.id = 'anCfoProg'; line.className = 'hint'; const h3 = box.querySelector('h3'); if (h3) h3.insertAdjacentElement('afterend', line); else box.insertBefore(line, box.firstChild); }
       const mins = Math.max(0, Math.round((Date.now() - (j.startedAt || Date.now())) / 60000));
       line.className = 'hint' + (j.stopped ? ' loss' : '');
+      const waitS = j.waitingUntil ? Math.max(1, Math.round((j.waitingUntil - Date.now()) / 1000)) : 0;
       line.textContent = j.stopped
-        ? 'Stopped: ' + j.stopped + ' · ' + j.done + ' read, ' + j.failed + ' not. Press again to carry on where it stopped.'
-        : (j.running ? 'Reading ' + j.done + ' of ' + j.total + ' · ' + (mins ? mins + ' min so far' : 'just started') + ' · rows fill in as they arrive' : '');
+        ? 'Stopped: ' + j.stopped + ' \u00B7 ' + j.done + ' read, ' + j.failed + ' not. Press again to carry on where it stopped.'
+        : (j.running
+          ? (waitS ? 'Waiting ' + waitS + 's for Upstox\u2019s limit to reset \u00B7 ' + j.done + ' of ' + j.total + ' read'
+            : 'Reading in the background, ' + j.done + ' of ' + j.total + ' \u00B7 rows fill in as they arrive' + (mins ? ' \u00B7 ' + mins + ' min so far' : ''))
+          : '');
       const btn = box.querySelector('#anCfoGo');
       if (btn) { btn.disabled = !!j.running; btn.textContent = j.running ? 'Reading… ' + j.done + ' / ' + j.total : (j.stopped ? '📥 Carry on reading' : '📥 Read the fundamentals for my holdings'); }
     }
@@ -125,7 +162,7 @@ function fillCfo(el) {
       + `<p class="hint">${got.length} of ${rows.length} equity holdings have a number${(fetched ? ' · fundamentals fetched ' + esc(C.fmtDate(new Date(fetched))) : '')} · annual figures only (FY)${(got.length ? ' · ' + esc(got[0].fy || '') + ' or the latest year Upstox carries' : '')}</p>`
       + `<p class="hint">Below 50% is shown red, 50 to 100% amber, above 100% green: a company earning profit it does not collect in cash sits low.</p>`
       + body + naHtml
-      + ((got.length < rows.length) ? `<div class="row mt"><button type="button" class="btn ghost sm" id="anCfoGo"${(CFO_JOB.running ? ' disabled' : '')}>${(CFO_JOB.running ? 'Reading… ' + CFO_JOB.done + ' / ' + CFO_JOB.total : '📥 Read the fundamentals for my holdings')}</button><span class="muted small">${(rows.length - got.length)} without a number${(CFO_JOB.running ? '' : ' · about ' + Math.max(1, Math.round((rows.length - got.length) * 2 / 450)) + ' min at two Upstox calls each')}</span></div>` : '');
+      + ((got.length < rows.length) ? `<div class="row mt"><button type="button" class="btn ghost sm" id="anCfoGo"${(CFO_JOB.running ? ' disabled' : '')}>${(CFO_JOB.running ? 'Reading… ' + CFO_JOB.done + ' / ' + CFO_JOB.total : '📥 Read the fundamentals for my holdings')}</button><span class="muted small">${(rows.length - got.length)} without a number${(CFO_JOB.running ? ' \u00B7 reading in the background, rows fill in as they arrive' : '')}</span></div>` : '');
     const go = box.querySelector('#anCfoGo');
     if (go) go.onclick = fetchNow;
     if (CFO_JOB.running || CFO_JOB.stopped) paintProgress();

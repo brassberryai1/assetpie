@@ -117,6 +117,7 @@ function mvStripOnScreen() {
   var r = el.getBoundingClientRect();
   return r.width > 0 && r.top < (window.innerHeight || 800) * 2;
 }
+var MV_NOCANDLE = {};   // 7.138: symbol -> why it has no intraday bars, so the row can say it instead of vanishing
 function mvWarmUp() {
   if (MV_WARMED) return Promise.resolve(0);
   if (!window.Upstox || !Upstox.candles) return Promise.resolve(0);
@@ -133,12 +134,16 @@ function mvWarmUp() {
     var ys = C.yahooSymbol(h.symbol, h.exchange || 'NSE');
     var ks = (Upstox.keysFor ? Upstox.keysFor(h) : []) || [];
     if (!ys || !ks.length) return mvDelay(60).then(step);
-    return Upstox.candles(ks[0]).then(function (bars) {
+    // 7.138: both segment keys are tried (Upstox answers 400 for the segment a scrip is not listed on). If both are
+    // refused the stock is remembered with that reason and the strip shows a dash and the reason, not an empty space.
+    return (Upstox.candlesFor ? Upstox.candlesFor(ks) : Upstox.candles(ks[0])).then(function (bars) {
+      delete MV_NOCANDLE[ys];
       added += mvSeedFromCandles(ys, bars);
       return mvDelay(150).then(step);           // at most ~7 requests a second: far under 50/s and 500/min
     }, function (e) {
       // a refused token or a rate limit stops the warm-up there and then: no retry, no hammering
       if (e && (e.kind === 'token' || e.kind === 'rate')) { MV_WARM_ERR = { kind: e.kind }; stop = true; }
+      else if (e && (e.kind === 'nocandle' || e.kind === 'key')) MV_NOCANDLE[ys] = 'no intraday data from Upstox for this stock';
       return mvDelay(120).then(step);
     });
   }
@@ -149,7 +154,7 @@ function mvWarmUp() {
 }
 
 // every holding that has a price now AND a point near the start of this window
-function mvRows(win) {
+function mvRows(win, withGaps) {
   var rows = [];
   mvSyms().forEach(function (ys) {
     var q = (CACHE.quotes || {})[ys];
@@ -160,6 +165,18 @@ function mvRows(win) {
     rows.push({ sym: ys, name: mvName(ys), from: from[1], to: +q.price, pct: (q.price - from[1]) / from[1] * 100, at: from[0], src: q.src || '' });
   });
   rows.sort(function (a, b) { return Math.abs(b.pct) - Math.abs(a.pct); });
+  // 7.138: a stock the exchange refused candle data for is listed with a dash and the reason, at the end, rather than
+  // leaving a gap he cannot explain. Only the drawing path asks for these (withGaps), never the "is the window empty"
+  // test, so a gap row can never make an empty window look full.
+  if (withGaps) {
+    var have = {};
+    rows.forEach(function (r) { have[r.sym] = 1; });
+    Object.keys(MV_NOCANDLE).forEach(function (ys) {
+      if (have[ys]) return;
+      if (mvSyms().indexOf(ys) < 0) return;
+      rows.push({ sym: ys, name: mvName(ys), nocandle: true, pct: NaN, reason: MV_NOCANDLE[ys] });
+    });
+  }
   return rows;
 }
 function mvThinText(win) {
@@ -191,6 +208,11 @@ function mvWhen(ms) {
 }
 // one row of detail: name, the price it came from, the price now, and the move (signed: a faller is shown, not hidden)
 function mvRowHtml(r, asDiv) {
+  if (r && r.nocandle) {
+    // 7.138: a dash with a reason. The row still names the stock, so a missing chart is never a mystery.
+    var gap = '<span class="mv-nm">' + esc(r.name) + '</span><span class="mv-px muted">\u2014</span><span class="mv-pct muted" style="font-size:11px">' + esc(r.reason || 'no intraday data') + '</span>';
+    return asDiv ? '<div class="mv-row">' + gap + '</div>' : '<div class="mv-row">' + gap + '</div>';
+  }
   var up = r.pct >= 0;
   var inner = '<span class="mv-nm">' + esc(r.name) + '</span>' +
     '<span class="mv-px">' + C.fmtNum(r.from, 2) + ' \u2192 <b>' + C.fmtNum(r.to, 2) + '</b></span>' +
@@ -201,7 +223,7 @@ function mvRowHtml(r, asDiv) {
 // 6.35: the biggest move of EITHER sign is the top row, and when the other sign also moved that row is shown under it.
 // Until 6.34 the strip showed one row, so a day when the biggest move was a gainer hid every faller.
 function mvTopRows(win) {
-  var rows = mvRows(win);                       // already sorted by size of move, biggest first
+  var rows = mvRows(win, true);                 // already sorted by size of move, biggest first
   if (!rows.length) return [];
   var top = rows[0], out = [top];
   var other = rows.filter(function (r) { return (r.pct >= 0) !== (top.pct >= 0); })[0];
@@ -209,7 +231,7 @@ function mvTopRows(win) {
   return out;
 }
 function moversStripHtml() {
-  var rows = mvRows(MV_WIN);
+  var rows = mvRows(MV_WIN, true);
   var shown = mvTopRows(MV_WIN);
   var held = mvSyms().length;
   var seg = '<span class="mv-seg" role="group" aria-label="' + esc(bi('Mover window', 'मूवर अवधि')) + '">' +
@@ -246,7 +268,7 @@ function mvWire() {
   if (typeof mvWarmUp === 'function') setTimeout(function () { mvWarmUp(); }, 900);
 }
 function mvOpenList() {
-  var rows = mvRows(MV_WIN);
+  var rows = mvRows(MV_WIN, true);
   var upN = rows.filter(function (r) { return r.pct >= 0; }).length, dnN = rows.length - upN;
   openSheet(bi('Movers · last ' + MV_WIN + ' min', 'मूवर · पिछले ' + MV_WIN + ' मिनट'), function (body) {
     if (!rows.length) { body.innerHTML = '<div class="hint">' + esc(mvEmptyText(MV_WIN)) + '</div>'; return; }

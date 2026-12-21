@@ -1,7 +1,9 @@
 {
- "version": "7.139",
+ "version": "7.140",
  "notes": [
-  "7.139: fixes 7.138's error-report module so the mute used by the deliberate feed test sits on the module and not inside a Firestore document. Same two fixes as 7.138: the candle key fallback with a dash and a reason in the Movers row, and no error record from the deliberate feed test."
+  "7.140: one number per index on every screen. Home's dial and ticker now read the same index quote as the strip and Live market (they had their own previous close, so NIFTY showed -246.50 on the dial and -166.00 on the strip of the same screen).",
+  "7.140: the Live market Indian indices card reads that same quote too, so SENSEX no longer shows a live level on the card and the official close on the strip beside it.",
+  "7.140: Data check shows a holding's real cost (quantity x average price) when the imported row carries no invested amount, instead of Rs 0."
  ],
  "history": [
   {

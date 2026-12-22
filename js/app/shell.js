@@ -1026,7 +1026,14 @@ function priceStatusHtml(t, compact) {
   if (t.byNature) x += `<div class="pstat muted">🏦 ${t.byNature} fixed deposit${(t.byNature > 1 ? 's' : '')} / face-value row${(t.byNature > 1 ? 's' : '')} · ${C.fmtShort(t.byNatureValue)} · principal + interest to date · no market price exists for these</div>`;
   // 7.69: after the close a failed refresh is not a failure worth that warning - the price these rows show is a finished
   // session's close, so the line names that instead of blaming a refresh he cannot do anything about.
-  if (t.stale) x += `<button class="pstat" data-act="unpriced" type="button">${C.isMarketOpen() ? `🕘 ${t.stale} at last known price (latest refresh failed)` : `🕘 ${t.stale} at an earlier close (today's price not fetched)`}</button>`;
+  if (t.stale) {
+    // 7.141: say which source failed and why, and put the date of the price on the line itself. "Latest refresh failed"
+    // told him nothing; "the price relay refused this device (429)" tells him what to wait for.
+    const lf = (CACHE && CACHE.lastFail && (Date.now() - (+CACHE.lastFail.at || 0) < 45 * 60000)) ? CACHE.lastFail.why : '';
+    const old = (typeof priceOldest === 'function') ? priceOldest() : 0;
+    const dated = (old && istDayKey(old) !== istDayKey(Date.now())) ? (' from ' + fmtDay(old).replace(/\s+\d{4}$/, '')) : '';
+    x += `<button class="pstat warn" data-act="refreshnow" type="button">🕘 ${t.stale} at last known price${dated}${(lf ? ' · ' + esc(lf) : (C.isMarketOpen() ? ' · latest refresh failed' : ' · today\u2019s price not fetched'))} · tap to retry</button>`;
+  }
   if (EX.running || LIVE.running) x += `<div class="pstat">⚡ Fetching live NSE / BSE prices${(LIVE.running ? ' with your API keys' : '')}…</div>`;
   else if (window.Secure && Secure.vault.exists() && !Secure.vault.isUnlocked() && S.settings.liveKeysHint !== false) x += '<button class="pstat" data-act="unlockkeys" type="button">🔑 API keys locked: tap to unlock for live prices</button>';
   // 6.20: a saved Upstox token that is locked, or that came back with no prices, is said out loud here
@@ -1071,6 +1078,16 @@ function priceNewest() {
     if (h.type !== 'stock' || !h.symbol) return;
     const q = CACHE.quotes[C.yahooSymbol(h.symbol, h.exchange)];
     if (q && isFinite(q.price)) { const x = +q.ts || 0; if (x > t) t = x; }
+  });
+  return t;
+}
+// 7.141: the oldest price still doing duty on screen, so a line can say the date a stale figure comes from
+function priceOldest() {
+  let t = 0;
+  S.holdings.forEach(h => {
+    if (h.type !== 'stock' || !h.symbol) return;
+    const q = CACHE.quotes[C.yahooSymbol(h.symbol, h.exchange)];
+    if (q && isFinite(q.price)) { const x = +q.ts || 0; if (x && (!t || x < t)) t = x; }
   });
   return t;
 }
@@ -1417,4 +1434,3 @@ function applyCustomBrokers() { C.setCustomBrokers(S.customBrokers || []); C.set
 // ---------------- Stocks / Mutual funds menus (own list + totals + charts) ----------------
 var stockFilter = { cls: 'stock', q: '', pnl: '', position: '', cap: 'all' };
 var mfFilter = { cls: 'mf', q: '', pnl: '', position: '', plat: '' };
-

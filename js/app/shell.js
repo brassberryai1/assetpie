@@ -1173,14 +1173,41 @@ function showUnpriced() {
       + '.unp-meta{font-size:11.5px;color:var(--muted);margin-top:2px}'
       + '.unp-px{font-weight:700}.unp-why{font-size:12px;margin-top:3px;color:var(--text)}</style>';
     if (!rows.length) x += '<p class="muted">Every holding has a live price.</p>';
-    rows.forEach(r => {
+    // 7.147: the list is grouped by why, with a count per group, so a wall of rows becomes four answers: how many are
+    // one unlock away, how many can never be priced and stay here, and what is genuinely new this time.
+    {
+      let G = null;
+      try { G = (typeof pxGapSummary === 'function') ? pxGapSummary() : null; } catch (e) { G = null; }
+      if (G && G.total) {
+        const bits = [G.total + ' without a live price'];
+        if (G.unlock) bits.push(G.unlock + ' waiting on the Upstox passcode');
+        if (G.permanent) bits.push(G.permanent + ' with no exchange price to get');
+        if (G.new) bits.push(G.new + ' new this run');
+        x += '<p class="hint" style="font-weight:650">' + esc(bits.join(' \u00b7 ')) + '</p>';
+        const grp = k => rows.filter(r => { try { return pxGapClass(r) === k; } catch (e) { return false; } });
+        const head = (label, n) => n ? '<div class="unp-grp">' + esc(label + ' \u00b7 ' + n) + '</div>' : '';
+        const order = [['unlock', 'Waiting on the Upstox passcode'], ['new', 'New this run'], ['permanent', 'No exchange price exists for these']];
+        order.forEach(o => {
+          const g = grp(o[0]);
+          if (!g.length) return;
+          x += head(o[1], g.length);
+          g.forEach(r => { x += rowHtml(r); });
+        });
+        x += '</div><div class="card">';
+      }
+    }
+    // 7.147: one row builder, so the grouped list and the plain list cannot drift apart
+    function rowHtml(r) {
       const h = r.h || {};
-      x += '<div class="unp-row">'
+      return '<div class="unp-row">'
         + '<div class="unp-top"><b>' + esc(r.name || '—') + '</b><span class="unp-sym">' + esc((C.stockLabel(h) || h.symbol || '') + (h.exchange ? ' · ' + h.exchange : '')) + '</span></div>'
         + '<div class="unp-meta">' + esc(r.member || 'Unassigned') + ' · <span class="unp-px">' + (isFinite(+r.m.price) && +r.m.price > 0 ? money(+r.m.price) : '—') + '</span> · ' + esc(srcWord(r.m.priceSource)) + (r.m.priceTime ? ' · ' + esc(fmtTime(r.m.priceTime)) : '') + '</div>'
         + '<div class="unp-why">' + esc(whyOf(r)) + '</div>'
         + '</div>';
-    });
+    }
+    let grouped = false;
+    try { grouped = !!(typeof pxGapSummary === 'function' && pxGapSummary().total); } catch (e) { grouped = false; }
+    if (!grouped) rows.forEach(r => { x += rowHtml(r); });
     // 7.127: this is the ONLY place their prices are looked up. An ordinary refresh skips them, so the portfolio refresh
     // gets faster and quieter, and a deliberate check here is the only thing that asks the sources about them again.
     x += '<div class="row gap wrap mt"><button type="button" class="btn sm" data-unprefresh="1">' + (rows.length ? 'Check these ' + rows.length + ' again' : 'Check again') + '</button><button type="button" class="btn ghost sm" data-unpcopy="1">Copy this list</button></div>'

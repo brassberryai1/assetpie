@@ -1,8 +1,8 @@
 {
- "version": "7.141",
+ "version": "7.143",
  "notes": [
-  "7.141: the panel is never empty on a cold open. The 65 app scripts are now deferred, so the page paints at once, and a tiny first-paint script draws the last figures this device saved, with the time they were saved, before the rest of the app has arrived. boot() replaces it a moment later.",
-  "7.141: a stale price now names its source and its date in the screen's own words - for example '3 at last known price from 21 Dec - the price relay refused this device (429, too many requests) - tap to retry' - instead of 'latest refresh failed'."
+  "7.143: the dashboard he last saw is saved on the device and drawn at once on the next open - the whole screen, net worth, day move and percent, the class split, the tiles - with one line saying the figures are the saved ones and today's prices are on their way. The app's own first render replaces it a moment later, so nothing is waited on with an empty or half-drawn screen.",
+  "7.143: keeps 7.142 - the first-paint card when there is no saved screen, with the percent always shown or plainly marked as not saved."
  ],
  "history": [
   {

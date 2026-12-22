@@ -375,6 +375,10 @@ function astBgHtml() {
 }
 function renderDashboard(el) {
   const t = summarizeForRender(scopeOpts());
+  // 7.141: the last figures this device drew, kept so the panel can show them at once on the next open instead of
+  // staying empty while 1.7 MB of scripts arrive (js/first-paint.js paints them). Nothing is invented: it is the
+  // number this screen last showed, with the time it was saved.
+  try { localStorage.setItem('fp_first', JSON.stringify({ t: Math.round(t.value), d: Math.round(t.dayChange), pct: t.dayChangePct, at: Date.now() })); } catch (e) { }
   const sc = scopeColor();
   const ledLayout = (layoutName() === 'led'); // 6.56: the Hardware LED panel layout draws its own top block
   let h = `<div class="dgrid">${(ledLayout ? ledPanelHtml(t) : '')}${dialHeroHtml(t)}${heroBannerHtml()}`;

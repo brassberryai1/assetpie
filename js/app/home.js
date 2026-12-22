@@ -2298,7 +2298,11 @@ function ledSharePct(t) {
 function ledCountTotal(rows) {
   const v = {};
   (rows || []).forEach(r => { const k = C.viewClass(r.h); v[k] = (v[k] || 0) + Math.max(0, +r.value || 0); });
-  return LED_CLS.filter(c => { return (v[c[0]] || 0) >= 1; }).length;
+  // 7.146: the count in the header has to agree with the rows under it. A class with holdings but no price is a row now,
+  // so it is an item too - otherwise the header read "4 ITEMS" over five rows.
+  const cnt = {};
+  (rows || []).forEach(r => { const k = C.viewClass(r.h); cnt[k] = (cnt[k] || 0) + 1; });
+  return LED_CLS.filter(c => { return (v[c[0]] || 0) >= 1 || (cnt[c[0]] || 0) > 0; }).length;
 }
 // repaint only what the window changes, so dragging a handle stays smooth and keeps focus
 function ledPaintWin(root) {

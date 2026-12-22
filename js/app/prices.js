@@ -686,6 +686,44 @@ function logMiss(ys, h, why) {
   }
 }
 function clearMiss(ys) { if (S.pxMiss && S.pxMiss[ys]) delete S.pxMiss[ys]; }
+// 7.147: why a holding has no live price, in the four groups a message or a screen can print. Display only - nothing
+// here moves a row, changes a cost, a symbol or a price, and "permanent" is a label computed at display time, never a
+// flag written onto his holding. It is only ever applied where the evidence says so: an ISIN with no exchange symbol, a
+// source that itself said delisted/suspended/renamed, or a fund with no scheme code. A scrip that simply failed this
+// run is "waiting", not dead.
+function pxGapWhy(r) {
+  const h = (r && r.h) || {};
+  const sym = String(h.symbol || '').trim();
+  const ys = sym ? C.yahooSymbol(sym, h.exchange) : '';
+  let why = '';
+  try { why = (ys && CACHE.noprice && CACHE.noprice[ys] && CACHE.noprice[ys].why) || ''; } catch (e) { }
+  return { sym: sym, ys: ys, why: why };
+}
+function pxGapClass(r) {
+  const h = (r && r.h) || {};
+  const w = pxGapWhy(r);
+  const isIsin = /^IN[A-Z0-9]{9}\d$/i.test(w.sym.replace(/\s/g, ''));
+  if (h.type === 'mf' && !h.schemeCode) return 'permanent';
+  if (h.type === 'stock' && (!w.sym || isIsin)) return 'permanent';
+  if (/delist|suspend|renam/i.test(w.why)) return 'permanent';
+  const locked = !!(window.Upstox && Upstox.saved && Upstox.saved() && Upstox.locked && Upstox.locked());
+  if (/passcode|upstox/i.test(w.why)) return 'unlock';
+  if (locked && !w.why) return 'unlock';
+  return 'new';
+}
+function pxGapSummary() {
+  const t = C.summarize(S, ctx(), scopeOpts());
+  const rows = t.rows.filter(r => { return r.m && r.m.priceSource !== 'live' && r.m.priceSource !== 'nav' && ['fd', 'sgb', 'bond'].indexOf(r.type) < 0; });
+  const out = { total: rows.length, unlock: 0, permanent: 0, new: 0, groups: { unlock: [], permanent: [], new: [] } };
+  rows.forEach(r => {
+    const k = pxGapClass(r);
+    out[k]++;
+    out.groups[k].push({ name: r.name || '', sym: (r.h && r.h.symbol) || '', value: Math.round(+r.value || 0) });
+  });
+  out.quiet = (out.total === 0 || (out.new === 0 && out.unlock === 0));
+  return out;
+}
+if (typeof window !== 'undefined') { window.pxGapSummary = pxGapSummary; window.pxGapClass = pxGapClass; }
 function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; rememberPx(ys); if (typeof mvTapeRecord === 'function') mvTapeRecord(); }   // 6.30: the movers tape
 // 7.136: every price that actually arrived is kept, with its time, under CACHE.lastPx. It is the freeze: when a source
 // is locked or a fetch fails, the row keeps this price and the total does not move; only a new price changes a number.

@@ -1,7 +1,7 @@
 {
- "version": "7.146",
+ "version": "7.147",
  "notes": [
-  "7.146: the Portfolio Breakdown header count matches its rows - a class with holdings but no price is a row, so it is counted as an item too (it read '4 ITEMS' over five rows)."
+  "7.147: the 'holdings without a live price' list is grouped by why, with a count per group: waiting on the Upstox passcode, new this run, and rows no exchange price exists for (an ISIN with no exchange symbol, a source that said delisted or renamed, a fund with no scheme code). A summary line gives the four numbers, and pxGapSummary() exposes them for any report."
  ],
  "history": [
   {

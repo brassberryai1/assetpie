@@ -76,8 +76,19 @@ function fetchQuotesWeb(syms, onProgress) {
       return sparkBatch(b).then(m => {
         b.forEach(s => { seen[s] = 1; if (m[s]) { applySparkQuote(s, m[s]); got[s] = 1; } });
         tick();
-      }, () => {
+      }, (e) => {
+        // 7.141: the reason a refresh failed is kept in words, so the screen can name the source instead of saying
+        // only "latest refresh failed" while the console knows the status.
         failed.push(b);
+        try {
+          const st = (e && e.status) || 0;
+          const why = st === 429 ? 'the price relay refused this device (429, too many requests)'
+            : st === 403 ? 'the price relay refused this device (403)'
+            : /timeout/i.test(String((e && e.message) || '')) ? 'the price relay did not answer in time'
+            : st ? ('the price relay answered HTTP ' + st)
+            : 'the price relay could not be reached';
+          CACHE.lastFail = { why: why, at: Date.now(), status: st };
+        } catch (x) { }
         if (finalRound) { b.forEach(s => { seen[s] = 1; }); tick(); }
       });
     }).then(() => { return failed; });
@@ -915,4 +926,3 @@ function resolveIsinTickers() {
   }, () => { isinJob = null; return found; });
   return isinJob;
 }
-

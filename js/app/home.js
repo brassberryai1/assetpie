@@ -516,6 +516,12 @@ function renderDashboard(el) {
     h += '</div>';
   }
   h += '</div>';
+  // 7.143: the finished dashboard is kept, markup and all, so the next open can draw the screen he expects instead of
+  // a placeholder or a blank panel while 1.7 MB of scripts arrive. It is this device's own screen, written by this
+  // device, and js/first-paint.js only ever draws it into an empty panel.
+  try {
+    if (h.length < 300000) localStorage.setItem('fp_dash_html', JSON.stringify({ h: h, at: Date.now(), tab: 'dashboard' }));
+  } catch (e) { }
   el.innerHTML = h;
   // 6.34: the movers strip is wired here, on every render that draws it, not inside the indices refresh - that is
   // why its 5 / 10 min chips did nothing on a cold open

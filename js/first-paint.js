@@ -35,6 +35,17 @@
   function paint() {
     var m = document.getElementById('main');
     if (!m || m.children.length) return false;         // the real screen is already there: never draw over it
+    // 7.143: the whole dashboard he last saw, drawn from this device's own saved markup, so the screen he expects is
+    // there at once instead of a card or a blank panel. One line at the top says the numbers are the saved ones and
+    // that today's prices are on their way; the app's own first render replaces the lot a moment later.
+    var dash = null;
+    try { dash = JSON.parse(localStorage.getItem('fp_dash_html') || 'null'); } catch (e) { dash = null; }
+    if (dash && typeof dash.h === 'string' && dash.h.length > 200) {
+      var when = clock(dash.at);
+      m.innerHTML = '<div class="pstat warn" id="fpNote" style="margin:0 0 8px">\u23f3 Showing the figures saved at ' + when +
+        ' \u00b7 loading today\u2019s prices\u2026</div>' + dash.h;
+      return true;
+    }
     var s = null;
     try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
     // 7.142: no saved figure, or a saved one from an older build that will not parse, must still leave something on

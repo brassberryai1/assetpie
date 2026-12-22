@@ -73,8 +73,26 @@
   } catch (e) { }
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    // 7.144: an update has to reach the phone on the open it lands on, not the one after. Three things do that:
+    // the registration is asked to check for a new worker every time the app is opened and every time it comes back
+    // to the foreground; and when a new worker takes control of this page - which means the files on disk have just
+    // been replaced - the page reloads itself once so the new bundle is what he is looking at, instead of a page
+    // running yesterday's scripts against today's service worker.
+    var swReloaded = false;
+    try { swReloaded = sessionStorage.getItem('fp_sw_reloaded') === '1'; } catch (e) { }
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (swReloaded) return;
+      swReloaded = true;
+      try { sessionStorage.setItem('fp_sw_reloaded', '1'); } catch (e) { }
+      setTimeout(function () { try { location.replace(location.pathname + '?u=' + Date.now()); } catch (e) { } }, 1200);
+    });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function (e) {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
+        try { reg.update(); } catch (e) { }
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) { try { reg.update(); } catch (e) { } }
+        });
+      }).catch(function (e) {
         console.warn('SW registration failed', e);
       });
     });

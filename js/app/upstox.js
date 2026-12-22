@@ -333,6 +333,11 @@
   }
 
   // ---------- replies ----------
+  // 7.142: an Upstox Analytics Token is a JWT: three base64url parts separated by dots. If what came out of the
+  // decryption does not look like that, the problem is on this device (the key, or the stored copy), not at Upstox.
+  function looksToken(v) {
+    return /^[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}$/.test(String(v || '').trim());
+  }
   function apiMsg(text) {
     try {
       const j = JSON.parse(String(text || ''));
@@ -455,7 +460,17 @@
     }).then(r => {
       return r.text().then(t => {
         clearTimeout(to);
-        if (r.status === 401 || r.status === 403) { const e = new Error('Upstox did not accept the token (expired or revoked?)'); e.kind = 'token'; throw e; }
+        // 7.142: Upstox checks the token before it looks at the route, so a 401 here is always about the token - but
+        // "expired or revoked?" was our guess, not its answer. Its own errorCode and message are printed now, and a
+        // token that does not even look like a token is named as a read failure on this device instead.
+        if (r.status === 401 || r.status === 403) {
+          const unreadable = !!(TOK && !looksToken(TOK));
+          const e = new Error(unreadable
+            ? 'The Upstox token saved on this device could not be read (it is not a token string); enter it again in Settings'
+            : ('Upstox refused the token' + apiMsg(t) + ' (HTTP ' + r.status + ')'));
+          e.kind = 'token'; e.status = r.status; e.body = String(t || '').slice(0, 300); e.unreadable = unreadable;
+          throw e;
+        }
         // 7.123: keep what Upstox actually said about the limit, so the reader can wait exactly as long as it asks
         if (r.status === 429) {
           const e = new Error('Upstox rate limit reached; it will retry on the next refresh'); e.kind = 'rate'; e.status = 429;

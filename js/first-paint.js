@@ -37,14 +37,31 @@
     if (!m || m.children.length) return false;         // the real screen is already there: never draw over it
     var s = null;
     try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
-    if (!s || !isFinite(+s.t)) return false;
-    var day = +s.d || 0, pct = +s.pct || 0;
-    var cls = day > 0 ? 'gain' : (day < 0 ? 'loss' : '');
-    var sign = day > 0 ? '+' : (day < 0 ? '\u2212' : '');
+    // 7.142: no saved figure, or a saved one from an older build that will not parse, must still leave something on
+    // screen. A first ever open and a repaired device both land here, and neither may show an empty panel.
+    if (!s || !isFinite(+s.t)) {
+      m.innerHTML = '<div class="card hero span2"><div class="lbl">' + 'Loading your portfolio' + '</div>' +
+        '<div class="big">\u2014</div>' +
+        '<div class="grid3"><div><small>Saved figures</small><b>' + 'none on this device yet' + '</b></div>' +
+        '<div><small>Now</small><b>' + 'Reading what is stored\u2026' + '</b></div>' +
+        '<div><small>Then</small><b>' + 'Prices start loading' + '</b></div></div></div>';
+      return true;
+    }
+    // 7.142: the day move and the percent are shown together or not at all. A total with no percent is the thing he
+    // just complained about, so a snapshot that carries no percent gets one derived from its own two numbers (the same
+    // arithmetic the dashboard uses), and when even that is impossible the card says so instead of showing a figure alone.
+    var day = +s.d, pct = +s.pct, total = +s.t;
+    var hasDay = isFinite(day);
+    if (!isFinite(pct) && hasDay && isFinite(total) && (total - day) !== 0) pct = day / (total - day) * 100;
+    var cls = hasDay ? (day > 0 ? 'gain' : (day < 0 ? 'loss' : '')) : '';
+    var sign = hasDay ? (day > 0 ? '+' : (day < 0 ? '\u2212' : '')) : '';
+    var dayCell = hasDay
+      ? (sign + short(Math.abs(day)) + (isFinite(pct) ? '<small>' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%</small>' : '<small>percent not saved</small>'))
+      : '\u2014<small>day move not saved</small>';
     m.innerHTML = '<div class="card hero span2"><div class="lbl">Last saved figures</div>' +
-      '<div class="big">' + inr(s.t) + '</div>' +
+      '<div class="big">' + inr(total) + '</div>' +
       '<div class="grid3"><div><small>Saved</small><b>' + clock(s.at) + '</b></div>' +
-      '<div><small>That day</small><b class="' + cls + '">' + sign + short(Math.abs(day)) + '</b><small>' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%</small></div>' +
+      '<div><small>That day</small><b class="' + cls + '">' + dayCell + '</b></div>' +
       '<div><small>Now</small><b>Loading today\u2019s prices\u2026</b><small>this card is replaced as soon as they land</small></div></div></div>';
     return true;
   }

@@ -1,9 +1,8 @@
 {
- "version": "7.140",
+ "version": "7.141",
  "notes": [
-  "7.140: one number per index on every screen. Home's dial and ticker now read the same index quote as the strip and Live market (they had their own previous close, so NIFTY showed -246.50 on the dial and -166.00 on the strip of the same screen).",
-  "7.140: the Live market Indian indices card reads that same quote too, so SENSEX no longer shows a live level on the card and the official close on the strip beside it.",
-  "7.140: Data check shows a holding's real cost (quantity x average price) when the imported row carries no invested amount, instead of Rs 0."
+  "7.141: the panel is never empty on a cold open. The 65 app scripts are now deferred, so the page paints at once, and a tiny first-paint script draws the last figures this device saved, with the time they were saved, before the rest of the app has arrived. boot() replaces it a moment later.",
+  "7.141: a stale price now names its source and its date in the screen's own words - for example '3 at last known price from 21 Dec - the price relay refused this device (429, too many requests) - tap to retry' - instead of 'latest refresh failed'."
  ],
  "history": [
   {

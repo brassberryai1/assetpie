@@ -1986,7 +1986,11 @@ function ledBreakRowsHtml(W) {
   if (WB && (!WB.needHist || ledHistCache())) ledLastSet(WB.classes);
   const value = {};
   rows.forEach(r => { const k = C.viewClass(r.h); value[k] = (value[k] || 0) + Math.max(0, +r.value || 0); });
-  const list = LED_CLS.filter(c => { return (value[c[0]] || 0) >= 1; });
+  // 7.145: a class that HAS holdings is listed even when its value is zero or could not be priced. Until now a row was
+  // dropped as soon as its value rounded below a rupee, so a holding whose price never arrived simply disappeared from
+  // the breakdown - the one outcome he has said he will not accept. The row now stays, carries its holding count, and
+  // says the price is not available instead of pretending the class is empty.
+  const list = LED_CLS.filter(c => { return (value[c[0]] || 0) >= 1 || ledCount(c[0], rows) > 0; });
   if (!list.length) return '<p class="hint">Nothing in view.</p>';
   const inView = clsApplies() ? clsFilter : '';
   return list.map(c => {
@@ -1999,7 +2003,8 @@ function ledBreakRowsHtml(W) {
     let staleAt = 0;
     if (pend) { const last = ledLastGet(k); if (last) { pct = last.p; staleAt = last.t; } }
     const n = ledCount(k, rows);
-    return '<button type="button" class="led-row' + (k === inView ? ' in-view' : '') + '" data-ledk="' + k + '" aria-label="' + esc(c[1] + ', ' + C.fmtShort(value[k]) + ', open the holdings') + '"><i class="led-dot" aria-hidden="true"></i><div class="led-row-mid"><b>' + esc(c[1]) + '</b><small>' + esc(ledSubLine(k, rows, n) + (k === inView ? ' \u00B7 in view' : '')) + '</small></div><div class="led-row-val"><b data-amt>' + C.fmtShort(value[k]) + '</b><small class="' + (isFinite(pct) ? cls(pct) : 'muted') + '" data-amt' + (staleAt ? ' title="last known figure, ' + esc(ledDayLabel(staleAt)) + ' - the price history for this window is still loading"' : (isFinite(pct) ? '' : ' title="no price history for this window yet"')) + '>' + (isFinite(pct) ? (C.fmtPct(pct) + (staleAt ? ' <span class="muted">\u00B7 ' + esc(ledDayLabel(staleAt)) + '</span>' : '')) : '\u2026') + '</small></div><i class="led-go" aria-hidden="true">\u203A</i></button>';
+    const noVal = !((value[k] || 0) >= 1);   // 7.145: holdings, but no price for them
+    return '<button type="button" class="led-row' + (k === inView ? ' in-view' : '') + '" data-ledk="' + k + '" aria-label="' + esc(c[1] + ', ' + (noVal ? 'price not available, ' + n + ' holdings' : C.fmtShort(value[k])) + ', open the holdings') + '"><i class="led-dot" aria-hidden="true"></i><div class="led-row-mid"><b>' + esc(c[1]) + '</b><small>' + esc((noVal ? ledSubLine(k, rows, n) + ' \u00B7 price not available' : ledSubLine(k, rows, n)) + (k === inView ? ' \u00B7 in view' : '')) + '</small></div><div class="led-row-val"><b data-amt>' + (noVal ? '\u2014' : C.fmtShort(value[k])) + '</b><small class="' + (isFinite(pct) ? cls(pct) : 'muted') + '" data-amt' + (staleAt ? ' title="last known figure, ' + esc(ledDayLabel(staleAt)) + ' - the price history for this window is still loading"' : (isFinite(pct) ? '' : ' title="no price history for this window yet"')) + '>' + (isFinite(pct) ? (C.fmtPct(pct) + (staleAt ? ' <span class="muted">\u00B7 ' + esc(ledDayLabel(staleAt)) + '</span>' : '')) : '\u2026') + '</small></div><i class="led-go" aria-hidden="true">\u203A</i></button>';
   }).join('');
 }
 // 6.65: one holding's change over the same window the panel is showing

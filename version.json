@@ -1,7 +1,7 @@
 {
- "version": "7.145",
+ "version": "7.146",
  "notes": [
-  "7.145: Portfolio Breakdown lists every class that has holdings, even when it could not be priced - the row keeps its holding count and says 'price not available' instead of disappearing. A class was dropped as soon as its value rounded below a rupee."
+  "7.146: the Portfolio Breakdown header count matches its rows - a class with holdings but no price is a row, so it is counted as an item too (it read '4 ITEMS' over five rows)."
  ],
  "history": [
   {

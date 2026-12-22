@@ -1,7 +1,7 @@
 {
- "version": "7.144",
+ "version": "7.145",
  "notes": [
-  "7.144: an update now lands on the open it arrives on. The app asks the service worker to check for a new version every time it opens and every time it comes back to the foreground, and when a new worker takes control of the page the page reloads itself once so the new files are what he is looking at - instead of a page running the old scripts against the new worker."
+  "7.145: Portfolio Breakdown lists every class that has holdings, even when it could not be priced - the row keeps its holding count and says 'price not available' instead of disappearing. A class was dropped as soon as its value rounded below a rupee."
  ],
  "history": [
   {

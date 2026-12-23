@@ -714,7 +714,7 @@ function ensureStats(force) {
     return pool(list, 2, b => {
       return yahoo(`/v7/finance/spark?symbols=${b.map(encodeURIComponent).join(',')}&range=max&interval=1mo`).then(t => {
         const m = A.parseSparkStats(t);
-        b.forEach(s => { const st = m[s]; if (st) { CACHE.stats[s] = { ts: Date.now(), ath: st.ath, atl: st.atl, athClose: st.athClose, atlClose: st.atlClose, athDate: st.athDate, atlDate: st.atlDate, high52: st.high52, low52: st.low52, yeClose: st.yeClose, qeClose: st.qeClose, yeKey: st.yeKey, qeKey: st.qeKey, firstTrade: st.firstTrade || 0, listClose: st.listClose, m1Close: st.m1Close }; } });
+        b.forEach(s => { const st = m[s]; if (st) { CACHE.stats[s] = { ts: Date.now(), ath: st.ath, atl: st.atl, athClose: st.athClose, atlClose: st.atlClose, athDate: st.athDate, atlDate: st.atlDate, athSince: st.athSince, high52: st.high52, low52: st.low52, yeClose: st.yeClose, qeClose: st.qeClose, yeKey: st.yeKey, qeKey: st.qeKey, firstTrade: st.firstTrade || 0, listClose: st.listClose, m1Close: st.m1Close }; } });
         done += b.length; statsProgress.done = Math.min(done, syms.length); upd();
       }, () => { failed.push(b); });
     }).then(() => { return failed; });

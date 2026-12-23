@@ -161,7 +161,7 @@ function holdersHtml(g, useScope) {
   });
   x += `<div class="bk-row bk-tot"><div class="bk-f"><b>Total</b><small>${esc(useScope ? scopeName() : 'Whole family')}</small></div><div class="bk-c" data-l="Qty">${C.fmtNum(g.longQty, dec)}${(g.shortQty ? `<small>−${C.fmtNum(g.shortQty, dec)} short</small>` : '')}</div><div class="bk-c" data-l="Avg price">${(isFinite(g.avg) ? C.fmtNum(g.avg, isMf ? 4 : 2) : (isFinite(g.shortAvg) ? C.fmtNum(g.shortAvg, isMf ? 4 : 2) + '<small>sell</small>' : '—'))}</div><div class="bk-c" data-l="Invested">${money(g.exposure)}</div><div class="bk-c" data-l="Value">${money((g.mv || 0) + (g.shortMv || 0))}${(g.shortQty ? '<small>at market</small>' : '')}</div><div class="bk-c ${cls(g.pnl)}" data-l="P&amp;L">${moneyS(g.pnl)}<small>${C.fmtPct(g.pnlPct)}</small></div><div class="bk-c" data-l="% of total">100%</div></div>`;
   x += `<p class="hint">Each folder is valued at its own exchange price; the headline price is ${(isMf ? 'the latest NAV.' : esc(srcLabel(g.quote) || 'the best available quote') + '.')}${(g.shortQty ? ' Short positions add only their unrealised P&amp;L to total value; a short row\'s Value is its market exposure.' : '')}</p>`;
-  x += `<button class="btn ghost block" type="button" data-gtab-go="1">📊 Chart, news, corporate events${(isMf ? '' : ', 52-week &amp; ATH')} ›</button>`;
+  x += `<button class="btn ghost block" type="button" data-gtab-go="1">📊 Chart, news, corporate events${(isMf ? '' : ', 52-week &amp; highest')} ›</button>`;
   x += '</div>';
   return x;
 }
@@ -239,14 +239,19 @@ function stockDetailInto(body, entry, h, o) {
       if (q) {
         x += '<div class="card"><h3>Market data</h3><div class="stats">';
         x += `<div><small>Prev close</small><b>${C.fmtINR(q.prevClose)}</b></div><div><small>Day range</small><b>${C.fmtNum(q.dayLow)} – ${C.fmtNum(q.dayHigh)}</b></div>`;
-        x += `<div><small>52W high</small><b>${C.fmtINR(q.high52)}</b></div><div><small>52W low</small><b>${C.fmtINR(q.low52)}</b></div>`;
+        // 7.148: the exchange's own 52-week range, and never a high below today's own high
+        const r52 = (typeof px52Show === 'function') ? px52Show(h, q) : { hi: q.high52, lo: q.low52, src: '', date: '', atLeastHi: false, atLeastLo: false };
+        const v52 = v => { return (isFinite(+v) && +v > 0) ? C.fmtINR(+v) : '—'; };
+        x += `<div><small>52W high</small><b>${v52(r52.hi)}${(r52.atLeastHi ? ' <span class="muted small">at least</span>' : '')}</b></div><div><small>52W low</small><b>${v52(r52.lo)}${(r52.atLeastLo ? ' <span class="muted small">at most</span>' : '')}</b></div>`;
         x += `<div><small>Volume</small><b>${C.fmtNum(q.volume, 0)}</b></div><div><small>Last trade</small><b>${new Date(q.time).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b></div>`;
+        // 7.148: a monthly-close maximum is not an all-time high, so the label says how far back the data goes
         const st = (CACHE.stats || {})[ys];
-        if (st) {
-          x += `<div><small>All-time high</small><b>${C.fmtINR(st.ath)}</b></div><div><small>From ATH</small><b class="${cls(q.price - st.ath)}">${C.fmtPct((q.price - st.ath) / st.ath * 100)}</b></div>`;
-          x += `<div><small>All-time low</small><b>${C.fmtINR(st.atl)}</b></div><div><small>From ATL</small><b class="${cls(q.price - st.atl)}">${C.fmtPct((q.price - st.atl) / st.atl * 100)}</b></div>`;
+        const A = (st && typeof pxAthShow === 'function') ? pxAthShow(st) : null;
+        if (A) {
+          x += `<div><small>${esc(A.hiLabel)}</small><b>${C.fmtINR(A.hi)}</b></div><div><small>${esc(A.fromHi)}</small><b class="${cls(q.price - A.hi)}">${C.fmtPct((q.price - A.hi) / A.hi * 100)}</b></div>`;
+          if (isFinite(A.lo) && A.lo > 0) x += `<div><small>${esc(A.loLabel)}</small><b>${C.fmtINR(A.lo)}</b></div><div><small>${esc(A.fromLo)}</small><b class="${cls(q.price - A.lo)}">${C.fmtPct((q.price - A.lo) / A.lo * 100)}</b></div>`;
         }
-        x += `</div><p class="hint">Price: ${esc(srcLabel(q))}. Day range / 52-week / volume: exchange where available, else Yahoo Finance (unofficial).${(st ? ' All-time high/low on monthly closes plus the 52-week range.' : '')}</p></div>`;
+        x += `</div><p class="hint">Price: ${esc(srcLabel(q))}. Day range / volume: exchange where available, else Yahoo Finance (unofficial). 52-week range: ${esc(r52.src || 'not available')}${(r52.date ? ' ' + esc(r52.date) : '')}${((r52.atLeastHi || r52.atLeastLo) ? ', widened to today\'s own range where the stored figure sat inside it' : '')}.${(A ? ' ' + esc(A.note) : '')}</p></div>`;
       }
       const evs = evList().filter(e => { return e.sym === String(h.symbol).toUpperCase() && e.date >= Date.now() - 400 * 86400000; });
       if (evs.length || (h.exchange || 'NSE') === 'NSE') {

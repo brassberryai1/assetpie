@@ -243,7 +243,7 @@ function stockDetailInto(body, entry, h, o) {
         const r52 = (typeof px52Show === 'function') ? px52Show(h, q) : { hi: q.high52, lo: q.low52, src: '', date: '', atLeastHi: false, atLeastLo: false };
         const v52 = v => { return (isFinite(+v) && +v > 0) ? C.fmtINR(+v) : '—'; };
         x += `<div><small>52W high</small><b>${v52(r52.hi)}${(r52.atLeastHi ? ' <span class="muted small">at least</span>' : '')}</b></div><div><small>52W low</small><b>${v52(r52.lo)}${(r52.atLeastLo ? ' <span class="muted small">at most</span>' : '')}</b></div>`;
-        x += `<div><small>Volume</small><b>${C.fmtNum(q.volume, 0)}</b></div><div><small>Last trade</small><b>${new Date(q.time).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b></div>`;
+        x += `<div><small>Volume</small><b>${C.fmtNum(q.volume, 0)}</b></div><div><small>Last trade</small><b>${esc((typeof pxDayClock === 'function') ? pxDayClock(q.time) : ((+q.time > 0) ? new Date(q.time).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'not known'))}</b></div>`;
         // 7.148: a monthly-close maximum is not an all-time high, so the label says how far back the data goes
         const st = (CACHE.stats || {})[ys];
         const A = (st && typeof pxAthShow === 'function') ? pxAthShow(st) : null;
@@ -662,4 +662,4 @@ function fillCandleCard(box, ys, h) {
     }).join('') + '</ul><p class="hint">Rule-based reading of price action, not advice. The track record counts how often the price moved the pattern\'s way 5 sessions later.</p>';
     box.classList.remove('muted', 'small'); box.innerHTML = x;
   }).catch(() => { if (document.body.contains(box)) box.textContent = 'Candles could not be loaded right now.'; });
-          }
+}

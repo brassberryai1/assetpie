@@ -723,7 +723,44 @@ function pxGapSummary() {
   out.quiet = (out.total === 0 || (out.new === 0 && out.unlock === 0));
   return out;
 }
-if (typeof window !== 'undefined') { window.pxGapSummary = pxGapSummary; window.pxGapClass = pxGapClass; }
+// 7.148: the 52-week high and low come from the exchange's own fields in the NSE file, read on every open, and they can
+// never print a value that today's own high or price contradicts. The all-time figures stop calling a monthly close an
+// all-time high: the label says how far back the data goes. Display only - nothing here touches a holding.
+function px52Of(h) {
+  const sym = String((h && h.symbol) || '').toUpperCase().trim();
+  const L = (CACHE.nse && CACHE.nse.live) || null, E = (CACHE.nse && CACHE.nse.eod) || null;
+  if (L && L.q && L.q[sym]) { const r = L.q[sym]; if (+r[4] > 0) return { hi: +r[4], lo: +r[5], src: 'NSE live', date: L.date || '' }; }
+  if (E && E.q && E.q[sym]) { const r = E.q[sym]; if (+r[6] > 0) return { hi: +r[6], lo: +r[7], src: 'NSE', date: E.date || '' }; }
+  return { hi: NaN, lo: NaN, src: '', date: '' };
+}
+function px52Show(h, q) {
+  q = q || {};
+  const f = px52Of(h);
+  let hi = f.hi, lo = f.lo, src = f.src, date = f.date, atLeastHi = false, atLeastLo = false;
+  if (!(hi > 0)) { hi = +q.high52; if (hi > 0) { src = 'an earlier quote'; date = q.time ? istDayKey(q.time) : ''; } }
+  if (!(lo > 0)) { lo = +q.low52; if (lo > 0) { src = src || 'an earlier quote'; date = date || (q.time ? istDayKey(q.time) : ''); } }
+  const px = +q.price, dh = +q.dayHigh, dl = +q.dayLow;
+  const top = Math.max(isFinite(dh) && dh > 0 ? dh : 0, isFinite(px) && px > 0 ? px : 0);
+  if (hi > 0 && top > hi) { hi = top; atLeastHi = true; }
+  const bot = Math.min(isFinite(dl) && dl > 0 ? dl : Infinity, isFinite(px) && px > 0 ? px : Infinity);
+  if (lo > 0 && isFinite(bot) && bot < lo) { lo = bot; atLeastLo = true; }
+  return { hi: hi, lo: lo, src: src, date: date, atLeastHi: atLeastHi, atLeastLo: atLeastLo };
+}
+function pxMonthYear(ms) { try { return new Date(+ms).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+// a monthly-close maximum is not an all-time high: the label may only claim the range the data actually covers
+function pxAthShow(st) {
+  if (!st || !isFinite(+st.ath) || !(+st.ath > 0)) return null;
+  const since = +st.athSince > 0 ? +st.athSince : 0;
+  const sinceTxt = since ? pxMonthYear(since) : '';
+  return {
+    hi: +st.ath, lo: isFinite(+st.atl) && +st.atl > 0 ? +st.atl : NaN,
+    hiLabel: sinceTxt ? ('Highest since ' + sinceTxt) : 'Highest in the data',
+    loLabel: sinceTxt ? ('Lowest since ' + sinceTxt) : 'Lowest in the data',
+    fromHi: 'From that high', fromLo: 'From that low',
+    note: 'Highest and lowest are monthly closes, so a peak inside a month can be higher' + (sinceTxt ? '; the data starts ' + sinceTxt : '') + '.'
+  };
+}
+if (typeof window !== 'undefined') { window.pxGapSummary = pxGapSummary; window.pxGapClass = pxGapClass; window.px52Of = px52Of; window.px52Show = px52Show; window.pxAthShow = pxAthShow; }
 function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; rememberPx(ys); if (typeof mvTapeRecord === 'function') mvTapeRecord(); }   // 6.30: the movers tape
 // 7.136: every price that actually arrived is kept, with its time, under CACHE.lastPx. It is the freeze: when a source
 // is locked or a fetch fails, the row keeps this price and the total does not move; only a new price changes a number.

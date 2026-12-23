@@ -117,7 +117,7 @@ var NEW_IDS = NEW_THEMES.map(t => { return `th-${t}`; }).concat(['carved', 'buy'
 // 6.24: unlisted, not deleted. The oldest flat colour-swap themes (the same layout in different hex values, which he
 // called "old look" on 7 Dec) are hidden from the picker. Their CSS and their THEME_KITS / THEMES entries stay in the
 // build, so any of them can come back by deleting one id here, and a phone already using one keeps it.
-var THEME_HIDDEN = ['mint', 'navy', 'atom', 'carbon', 'blossom', 'cobalt', 'harbor', 'sakura', 'nordic', 'slate', 'coral', 'sage', 'vcream', 'terminal', 'forest', 'ledger'];
+var THEME_HIDDEN = ['slate', 'coral', 'sage', 'vcream', 'forest', 'ledger'];
 var SEEN_KEY = 'fp_seen_new';
 function seenNew() { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch (e) { return {}; } }
 function newDot(id) { return NEW_IDS.indexOf(id) >= 0 && !seenNew()[id] ? `<i class="new-dot" data-newdot="${id}" role="img" aria-label="New" title="New"></i>` : ''; }

@@ -745,6 +745,17 @@ function px52Show(h, q) {
   const q52 = +q.high52, l52 = +q.low52;
   if (q52 > 0 && (!(hi > 0) || q52 > hi)) { hi = q52; src = f.src ? (f.src + ' and an earlier quote') : 'an earlier quote'; if (!f.date) date = q.time ? istDayKey(q.time) : ''; if (f.src) atLeastHi = true; }
   if (l52 > 0 && (!(lo > 0) || l52 < lo)) { lo = l52; src = src || 'an earlier quote'; if (!date) date = q.time ? istDayKey(q.time) : ''; if (f.src) atLeastLo = true; }
+  // 7.150: the third observation is the one the all-time figures are built from - Yahoo's own 52-week range, which for
+  // TRENT carries the 4,338.40 high that NSE's bhavcopy of 26 Dec 2025 also records while the exchange's field says 3,465
+  try {
+    const ys = C.yahooSymbol(h && h.symbol, h && h.exchange);
+    const st = ys && CACHE.stats && CACHE.stats[ys];
+    if (st) {
+      const s52 = +st.high52, sl52 = +st.low52;
+      if (s52 > 0 && (!(hi > 0) || s52 > hi)) { hi = s52; src = 'Yahoo'; if (f.src) atLeastHi = true; }
+      if (sl52 > 0 && (!(lo > 0) || sl52 < lo)) { lo = sl52; src = src || 'Yahoo'; if (f.src) atLeastLo = true; }
+    }
+  } catch (e) { }
   const px = +q.price, dh = +q.dayHigh, dl = +q.dayLow;
   const top = Math.max(isFinite(dh) && dh > 0 ? dh : 0, isFinite(px) && px > 0 ? px : 0);
   if (hi > 0 && top > hi) { hi = top; atLeastHi = true; }

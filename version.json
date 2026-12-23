@@ -1,6 +1,7 @@
 {
- "version": "7.154",
+ "version": "7.155",
  "notes": [
+  "7.155: the lazy screen list can no longer break the app. Every name in it is looked up instead of named directly, so a screen that is removed later leaves a console warning naming it rather than a ReferenceError that stops js/app/lazy.js half-way and leaves every screen after it unmarked. A new test, tests/lazy-names.test.js, reads that list and fails if a name in it is no longer defined, so this class of fault is caught before a publish.",
   "7.154: removed a leftover call to the cover picker in js/app/lazy.js. The picker was removed on his instruction, but its name stayed in the list of screens lazy.js exposes, so that list threw a ReferenceError part-way through and every name after it - Home extras, goals, watchlist notes, earnings, tax helper, background picker, health - was never exposed. Home now loads with a clean console.",
   "7.153: a tidier screen. Each screen now scrolls inside its own area between the top bar and the bottom menu, so cards no longer slide under the bars, the ticker or the data strip. The data strip and ticker line up with the sidebar and the phone icon rail instead of running under them, the last card scrolls clear of the + button, only one menu is open at a time (+, the three-dot menu, the navigation menu, the side panel, the drawer), and the Switch menu to Light/Dark row in the three-dot menu no longer runs over the rows around it."
  ],

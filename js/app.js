@@ -6,7 +6,7 @@ var $ = (s, r) => { return (r || document).querySelector(s); };
 var $$ = (s, r) => { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 var STATE_KEY = 'fp_state_v1', CACHE_KEY = 'fp_cache_v1', AUTO_BACKUP_KEY = 'fp_state_v1_auto_backup';
-var APP_VERSION = '7.151';
+var APP_VERSION = '7.152';
 // 3.14: Home top holdings show the invested value (FD: principal); % change list, heatmap tiles and Stocks / Mutual funds rows show today's ₹ move per share / unit (LTP or NAV minus previous close)
 // 3.13: faster start: js/app.js is split into js/app/*.js; Home loads first, other screens, xlsx, pdf.js, signals and PDFs load on first use (js/app/lazy.js). 3.12: Home 'sorted by % change' rows show LTP (NAV for funds) and today's ₹ gain (overall ₹ P&L in Overall mode)
 // 3.11: the name and the line under it come from Settings › App name (js/appname.js); before the state loads (sign-in,
@@ -27,9 +27,74 @@ function sgn(n, f) { return (n > 0 ? '+' : '') + f(n); }
 
 // ---------------- storage ----------------
 var S, CACHE;
+// 7.151: saved data that cannot be read is never overwritten: save() stays off and boot() shows the recovery screen
+var loadFailed = false, damagedRaw = '';
+var BK_DB = 'mp_backups', BK_KEEP = 3, bkDb = null;
+function bkStore(mode, fn) {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  bkDb = bkDb || new Promise((res, rej) => {
+    const r = indexedDB.open(BK_DB, 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('b', { keyPath: 'createdAt' }); };
+    r.onsuccess = () => { res(r.result); }; r.onerror = () => { rej(r.error); };
+  });
+  return bkDb.then(db => new Promise((res, rej) => {
+    const tx = db.transaction('b', mode), q = fn(tx.objectStore('b'));
+    tx.oncomplete = () => { res(q && q.result); }; tx.onerror = tx.onabort = () => { rej(tx.error); };
+  }));
+}
+function logFail(what, e) { try { ErrLog.note('storage', what + ': ' + ((e && e.message) || e)); } catch (x) { } }
+// keeps the newest BK_KEEP snapshots, a second place beside localStorage
+function bkPut(snapshot) {
+  bkStore('readwrite', st => {
+    st.put(JSON.parse(JSON.stringify(snapshot)));
+    const k = st.getAllKeys();
+    k.onsuccess = () => { k.result.slice(0, -BK_KEEP).forEach(x => { st.delete(x); }); };
+  }).catch(e => { logFail('backup copy', e); });
+}
+function bkList() { return bkStore('readonly', st => st.getAll()).then(l => (l || []).reverse()).catch(() => []); }
+function bkClear() { bkStore('readwrite', st => st.clear()).catch(e => { logFail('backup delete', e); }); }
+function showRecovery() {
+  const box = document.createElement('div');
+  box.setAttribute('role', 'alertdialog');
+  box.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:#10131a;color:#fff;padding:32px 20px;font:16px/1.5 system-ui,sans-serif';
+  const add = (tag, text, fn) => {
+    const n = document.createElement(tag); n.textContent = text;
+    if (fn) { n.style.cssText = 'display:block;width:100%;margin:12px 0;padding:14px;border:0;border-radius:12px;font:inherit;background:#e8eaf0;color:#111'; n.onclick = fn; }
+    box.appendChild(n); return n;
+  };
+  add('h2', 'सेव किया हुआ डेटा पढ़ा नहीं जा सका');
+  add('p', 'आपके डेटा पर कुछ भी दोबारा नहीं लिखा गया है। नीचे से बैकअप वापस लाएँ।');
+  const restore = snap => {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(snap.state)); location.reload(); }
+    catch (e) { alert('Restore failed: ' + e.message); }
+  };
+  const seen = {};
+  const offer = snap => {
+    if (!snap || !snap.state || !snap.state.members || seen[snap.createdAt]) return;
+    seen[snap.createdAt] = 1;
+    add('button', 'बैकअप लाएँ: ' + new Date(snap.createdAt).toLocaleString('en-IN'), () => { restore(snap); });
+  };
+  try { offer(JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY))); } catch (e) { }
+  bkList().then(l => { l.forEach(offer); });
+  add('button', 'खराब डेटा की फ़ाइल डाउनलोड करें', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([damagedRaw], { type: 'text/plain' })); a.download = 'marketpulse-damaged-data.txt'; a.click();
+  });
+  add('button', 'नए सिरे से शुरू करें (बैकअप फ़ाइल से Restore के लिए)', () => {
+    if (!confirm('खाली ऐप से शुरू करें? पहले खराब डेटा की फ़ाइल डाउनलोड कर लें।')) return;
+    try { localStorage.removeItem(STATE_KEY); location.reload(); } catch (e) { alert(e.message); }
+  });
+  const sp = document.getElementById('splash'); if (sp) sp.remove();
+  document.body.appendChild(box);
+  window.__mpReady = true;
+}
 function load() {
   let raw = null;
   try { raw = localStorage.getItem(STATE_KEY); S = JSON.parse(raw); } catch (e) { S = null; }
+  if (raw && (!S || !S.members)) {
+    loadFailed = true; damagedRaw = raw;
+    try { localStorage.setItem(STATE_KEY + '_damaged', raw); } catch (e) { }
+  }
   if (!S || !S.members) S = C.emptyState();
   if ((S.version || 1) < 2 && raw) {
     // one-time safety copy of the pre-2.0 data before migrating (persons, folder kinds, holding sources)
@@ -103,8 +168,9 @@ function load() {
   mfReclassify(raw);
 }
 function save() {
+  if (loadFailed) return;
   try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); }
-  catch (e) { toast('Could not save: device storage is full'); }
+  catch (e) { logFail('save', e); toast('Could not save: device storage is full'); }
   try { if (typeof snapStamp === 'function') snapStamp(Date.now()); } catch (e) { } // 7.72: when this device's book last changed
   maybeAutoBackup();
   acctChanged(); // 2.9.0: queue an encrypted upload to Google Drive
@@ -116,7 +182,7 @@ function autoBackupPrefs() {
   return { enabled: !p || p.enabled !== false, frequency: p && p.frequency === 'daily' ? 'daily' : 'weekly' };
 }
 function maybeAutoBackup() {
-  if (!S || autoBackupFailed) return;
+  if (!S || loadFailed || autoBackupFailed || !((S.holdings || []).length)) return;
   const prefs = autoBackupPrefs();
   if (!prefs.enabled) return;
   let prior = null;
@@ -125,8 +191,9 @@ function maybeAutoBackup() {
   if (prior && isFinite(prior.createdAt) && Date.now() - prior.createdAt < interval) return;
   const d = new Date();
   const snapshot = { app: 'DugarPortfolio', version: C.STATE_VERSION, appVersion: APP_VERSION, exportedAt: d.toISOString(), createdAt: d.getTime(), sections: ['portfolio', 'settings'], state: S };
+  bkPut(snapshot);
   try { localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(snapshot)); }
-  catch (e2) { autoBackupFailed = true; toast('Automatic local backup failed: device storage is full'); }
+  catch (e2) { logFail('auto backup', e2); autoBackupFailed = true; toast('Automatic local backup failed: device storage is full'); }
 }
 var cacheTimer;
 function saveCache() {
@@ -141,7 +208,7 @@ function saveCache() {
         const ks = Object.keys(L).sort();
         while (ks.length > 10) delete L[ks.shift()];
       });
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(CACHE)); } catch (e2) { try { console.warn('cache not saved: storage full'); } catch (e3) { } }
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(CACHE)); } catch (e2) { try { console.warn('cache not saved: storage full'); logFail('price cache', e2); } catch (e3) { } }
     }
   }, 300);
 }
@@ -243,4 +310,3 @@ function pool(items, n, fn) {
 // ---------------- script loader; Downloads state (the Downloads screen itself is js/app/downloads.js since 3.13) ----------------
 var dlScope = null, pdfLibP = null;
 var scriptP = {}; function loadScript(src) { if (!scriptP[src]) scriptP[src] = new Promise(function (res, rej) { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete scriptP[src]; if (s.parentNode) s.parentNode.removeChild(s); rej(new Error(`Could not load ${src}`)); }; document.head.appendChild(s); }); return scriptP[src]; } // 3.13: each script is injected once; a failed load can be retried
-

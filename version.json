@@ -1,7 +1,7 @@
 {
- "version": "7.147",
+ "version": "7.148",
  "notes": [
-  "7.147: the 'holdings without a live price' list is grouped by why, with a count per group: waiting on the Upstox passcode, new this run, and rows no exchange price exists for (an ISIN with no exchange symbol, a source that said delisted or renamed, a fund with no scheme code). A summary line gives the four numbers, and pxGapSummary() exposes them for any report."
+  "7.148: the 52-week high and low come from the exchange's own fields in the NSE file, read on every open, and a 52-week high can never be shown below today's own high (nor a low above today's low) - where a stored figure fails that test the screen shows the wider one and says 'at least'. The all-time figures stop claiming more than the data supports: a monthly-close maximum is now labelled 'Highest since <Mon YYYY>', with the date the data starts and a note that a peak inside a month can be higher. Display only: no holding, quantity, cost, symbol or price is touched."
  ],
  "history": [
   {

@@ -3,10 +3,10 @@
  * the other js/app/*.js files (load order is in index.html; screens marked "on demand" are loaded by js/app/lazy.js). */
 'use strict';
 // ================= Themes screen (opened from Settings) =================
-var THEME_KITS = [['auto', 'Default', 'Classic look, light or dark with your phone'], ['mint', 'Mint', 'Light fintech: mint-to-teal cards, charcoal top bar'], ['navy', 'Midnight', 'Navy side menu, green cards, orange chips'], ['atom', 'Atom', 'Charcoal top, white rounded cards, mint-to-teal buttons'], ['aurora', 'Aurora Glass', 'Deep blue glass, cyan-violet accents and rounded controls'], ['carbon', 'Carbon Lime', 'Dark minimal shell with lime highlights and geometric type'], ['blossom', 'Blossom', 'Soft pink paper cards, coral actions and Poppins type'], ['cobalt', 'Cobalt Paper', 'Clean blue editorial cards, cyan accents and Montserrat type'], ['harbor', 'Harbor', 'Green and blue, rounded cards and Poppins type (restored)'],
-  ['ledger', 'Ledger Paper', 'Cream paper, serif type, ink rules: an old-school ledger'], ['terminal', 'Terminal', 'Green phosphor on black, monospace, blinking cursor'],
-  ['royal', 'Royal Gold', 'Deep navy, gold hairlines, elegant serif headings'], ['sakura', 'Sakura Pop', 'Pastel pink, round and bouncy, friendly type'], ['cyber', 'Cyber Edge', 'Neon yellow and cyan, cut corners, condensed caps'],
-  ['nordic', 'Nordic Frost', 'Calm frosty blues, quiet shadows, easy on the eyes'], ['solar', 'Solar Flare', 'Bold orange, thick outlines, hard shadows that press in'],
+var THEME_KITS = [['auto', 'Default', 'Classic look, light or dark with your phone'], ['aurora', 'Aurora Glass', 'Deep blue glass, cyan-violet accents and rounded controls'], 
+  ['ledger', 'Ledger Paper', 'Cream paper, serif type, ink rules: an old-school ledger'], 
+  ['royal', 'Royal Gold', 'Deep navy, gold hairlines, elegant serif headings'], ['cyber', 'Cyber Edge', 'Neon yellow and cyan, cut corners, condensed caps'],
+  ['solar', 'Solar Flare', 'Bold orange, thick outlines, hard shadows that press in'],
   ['saffron', 'Saffron Ivory', 'Warm ivory, saffron + maroon, Hindi-friendly Mukta type'], ['slate', 'Monsoon Slate', 'Flat dark blue-grey, teal + amber, easy night reading'], ['access', 'High Contrast', 'Black / white / yellow, big type, thick outlines, no animation'],
   ['wallet', 'Wallet Night', 'Slate-navy stacked cards, vivid orange glow, bold caps'], ['coral', 'Coral Teal', 'Coral header sheet, white cards, teal buttons, amber badges'],
   ['lavsoft', 'Lavender Soft', 'Soft neumorphic lavender, purple cards, coral round buttons'], ['graphite', 'Graphite Neon', 'Charcoal raised panels, mint + amber glowing lines, techno type'],

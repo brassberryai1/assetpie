@@ -320,7 +320,8 @@ function applyExchangeQuote(ys, q) {
   if (isFinite(q.dayHigh)) { nq.dayHigh = q.dayHigh; nq.dayLow = q.dayLow; }
   if (isFinite(q.open) && q.open > 0) nq.open = q.open; else if (!(old.time && q.time && istDayKey(old.time) === istDayKey(q.time))) nq.open = NaN;
   if (isFinite(q.volume) && q.volume > 0) nq.volume = q.volume;
-  if (isFinite(q.high52)) { nq.high52 = q.high52; nq.low52 = q.low52; }
+  // 7.149: the range only widens - a high never replaces a higher one already on the row, a low never replaces a lower one
+  if (isFinite(q.high52) && q.high52 > 0) { nq.high52 = (isFinite(old.high52) && old.high52 > q.high52) ? old.high52 : q.high52; nq.low52 = (isFinite(q.low52) && q.low52 > 0) ? ((isFinite(old.low52) && old.low52 > 0 && old.low52 < q.low52) ? old.low52 : q.low52) : old.low52; }
   if (!nq.name && q.name) nq.name = q.name;
   if (q.isin) nq.isin = q.isin;
   delete nq.stale;
@@ -736,9 +737,14 @@ function px52Of(h) {
 function px52Show(h, q) {
   q = q || {};
   const f = px52Of(h);
+  // 7.149: a 52-week high is a maximum, so the honest figure is the highest observation we hold - the exchange's own
+  // field, any earlier quote, today's high or the price. Taking the maximum can only correct a field that is too low;
+  // it never invents a high. TRENT proved the point: NSE's own bhavcopy shows a high of 4,338.40 on 26 Dec 2025 while
+  // the feed's 52-week field says 3,465, so the field alone cannot be trusted in either direction.
   let hi = f.hi, lo = f.lo, src = f.src, date = f.date, atLeastHi = false, atLeastLo = false;
-  if (!(hi > 0)) { hi = +q.high52; if (hi > 0) { src = 'an earlier quote'; date = q.time ? istDayKey(q.time) : ''; } }
-  if (!(lo > 0)) { lo = +q.low52; if (lo > 0) { src = src || 'an earlier quote'; date = date || (q.time ? istDayKey(q.time) : ''); } }
+  const q52 = +q.high52, l52 = +q.low52;
+  if (q52 > 0 && (!(hi > 0) || q52 > hi)) { hi = q52; src = f.src ? (f.src + ' and an earlier quote') : 'an earlier quote'; if (!f.date) date = q.time ? istDayKey(q.time) : ''; if (f.src) atLeastHi = true; }
+  if (l52 > 0 && (!(lo > 0) || l52 < lo)) { lo = l52; src = src || 'an earlier quote'; if (!date) date = q.time ? istDayKey(q.time) : ''; if (f.src) atLeastLo = true; }
   const px = +q.price, dh = +q.dayHigh, dl = +q.dayLow;
   const top = Math.max(isFinite(dh) && dh > 0 ? dh : 0, isFinite(px) && px > 0 ? px : 0);
   if (hi > 0 && top > hi) { hi = top; atLeastHi = true; }

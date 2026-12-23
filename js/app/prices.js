@@ -777,7 +777,7 @@ function pxAthShow(st) {
     note: 'Highest and lowest are monthly closes, so a peak inside a month can be higher' + (sinceTxt ? '; the data starts ' + sinceTxt : '') + '.'
   };
 }
-if (typeof window !== 'undefined') { window.pxGapSummary = pxGapSummary; window.pxGapClass = pxGapClass; window.px52Of = px52Of; window.px52Show = px52Show; window.pxAthShow = pxAthShow; }
+if (typeof window !== 'undefined') { window.pxGapSummary = pxGapSummary; window.pxGapClass = pxGapClass; window.px52Of = px52Of; window.px52Show = px52Show; window.pxAthShow = pxAthShow; window.pxClock = pxClock; window.pxDayClock = pxDayClock; }
 function gotPrice(ys) { if (CACHE.noprice && CACHE.noprice[ys]) delete CACHE.noprice[ys]; rememberPx(ys); if (typeof mvTapeRecord === 'function') mvTapeRecord(); }   // 6.30: the movers tape
 // 7.136: every price that actually arrived is kept, with its time, under CACHE.lastPx. It is the freeze: when a source
 // is locked or a fetch fails, the row keeps this price and the total does not move; only a new price changes a number.
@@ -817,11 +817,22 @@ function pxOldMs() { return Math.max(60000, (typeof refreshMinutes === 'function
 function pxSlow() { return (typeof refreshMinutes === 'function' ? refreshMinutes() : 1) >= 5; }
 // what a row says under its price: which source gave it, when, and how old it is, or why there is no price today.
 // A price from an earlier session keeps its own date, so yesterday's number is never passed off as today's.
+// 7.151: a quote with no usable timestamp must say so. "Invalid Date" is what the sheet printed for a holding whose
+// price arrived without a time; a missing fact gets words, never a broken one.
+function pxClock(ms) { return (+ms > 0) ? clockIST(+ms) : bi('not known', 'पता नहीं'); }
+function pxDayClock(ms) {
+  if (!(+ms > 0)) return bi('not known', 'पता नहीं');
+  try { return new Date(+ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return bi('not known', 'पता नहीं'); }
+}
 function priceStamp(q, ys) {
   const hasP = !!(q && +q.price > 0);
   if (!hasP) {
     const np = CACHE.noprice && CACHE.noprice[ys];
     return { ok: false, today: false, old: false, slow: pxSlow(), age: NaN, src: '', text: (np ? bi('No price today', 'आज भाव नहीं आया') : bi('No price yet', 'अभी भाव नहीं आया')), why: np ? np.why : '' };
+  }
+  if (!(+q.time > 0)) {
+    return { ok: false, today: false, old: true, slow: pxSlow(), age: NaN, src: srcName(q),
+      text: srcName(q) + ' · ' + bi('time not known', 'समय पता नहीं'), why: bi('The price arrived without a timestamp, so its age cannot be stated', 'भाव बिना समय के आया, इसलिए उसकी उम्र नहीं बताई जा सकती') };
   }
   const today = istDayKey(q.time) === istDayKey(Date.now());
   const src = srcName(q);

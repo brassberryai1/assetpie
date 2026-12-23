@@ -80,7 +80,6 @@ function renderSettings(el) {
     ['earnings', '📊', 'Results calendar', 'When your companies announce quarterly results'],
     ['tax', '🧾', 'Capital gains (tax estimate)', 'Short and long term gains on stocks you sold, by financial year'],
     ['bg', '🌃', 'App background', 'BSE at night, with a bull and a bear'],
-    ['cover', '🖼️', 'Opening cover', 'Pick the picture shown when the app opens, or use your own photo'],
     ['update', '🔄', 'Check for updates', updateInfo ? `Version ${updateInfo.version} available · tap to update` : `Installed ${APP_VERSION}`],
     ['backup', '💾', 'Privacy, backup & restore', `Encrypted backup file · Dropbox (your own app folder)${(dbxConnected() ? ' · connected' : '')}`],
     ['errlog', '🩺', 'Error report', ((() => { const n = (window.ErrLog ? ErrLog.list().length : 0); return (S.settings.errReport ? 'On' : 'Off') + (n ? ` · ${n} error${n === 1 ? '' : 's'} held · tap to see` : ' · turn on to record errors and copy a report for us'); })())],
@@ -88,7 +87,7 @@ function renderSettings(el) {
     ['about', 'ℹ️', 'About', APP_NAME + ' ' + APP_VERSION]
   ];
   // 4.01: the long Settings list is split into closed blocks (CLAUDE.md › UI rules)
-  const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'cover', 'bg', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'famcloud', 'family', 'manage', 'check', 'brokers']],
+  const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'bg', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'famcloud', 'family', 'manage', 'check', 'brokers']],
     ['tools', '🧰 Holdings tools', ['shwatch', 'health', 'divcal', 'earnings', 'goals', 'wlnotes', 'tax', 'downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['push', 'prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
     ['safe', '🔒 Security & backup', ['security', 'backup']], ['app', 'ℹ️ App', ['update', 'install', 'errlog', 'about']]];
   const rowHtml1 = r => {
@@ -129,7 +128,6 @@ function renderSettings(el) {
       else if (k === 'appearance') openAppearance();
       else if (k === 'appname') openAppNameSettings();
       else if (k === 'backup') openBackup();
-      else if (k === 'cover') openCoverPicker();
       else if (k === 'shwatch') openShWatch();
       else if (k === 'goals') openGoals();
       else if (k === 'wlnotes') openWlNotes();
@@ -453,7 +451,7 @@ function wipeAllData() {
       S = C.emptyState(); CACHE = { quotes: {}, navs: {}, news: {} }; memberFilter = ''; personFilter = ''; unlockedUntil = 0;
       if (window.Vault) Vault.clearDocs().catch(e => { toast(`Could not delete documents: ${e.message}`); });
       if (window.Secure) { Secure.vault.reset(); Secure.bio.remove(); } if (window.Account) { Account.clear(); Account.bioForget(); ACC = null; DEK = null; } try { localStorage.removeItem('fp_dbx_on'); } catch (e) { } clsFilter = '';
-      save(); try { localStorage.removeItem(AUTO_BACKUP_KEY); } catch (e2) { toast('Could not delete the automatic backup'); }
+      save(); try { localStorage.removeItem(AUTO_BACKUP_KEY); localStorage.removeItem(STATE_KEY + '_damaged'); bkClear(); } catch (e2) { toast('Could not delete the automatic backup'); }
       while (sheetStack.length) closeTop(); saveCache(); applyTheme(); render(); renderDrawerScope(); toast('All data deleted');
     });
   });

@@ -183,7 +183,10 @@ var NseData = (function () {
       cur.prevClose = q.prevClose;
     }
     // NSE's 52-week range is the official one: it is used whatever priced the holding
-    if (q.high52 > 0) { cur.high52 = q.high52; if (q.low52 > 0) cur.low52 = q.low52; }
+    // 7.149: a 52-week high is a maximum and a low is a minimum, so NSE's field only widens what the row already holds
+    // instead of replacing it. TRENT is why: NSE's own bhavcopy has a high of 4,338.40 on 26 Dec 2025 while the feed's
+    // 52-week field says 3,465, and printing the lower one is the same fault this screen was reported for.
+    if (q.high52 > 0) { cur.high52 = (num(cur.high52) > 0) ? Math.max(num(cur.high52), q.high52) : q.high52; if (q.low52 > 0) cur.low52 = (num(cur.low52) > 0) ? Math.min(num(cur.low52), q.low52) : q.low52; }
     if (wrote) { try { if (typeof gotPrice === 'function') gotPrice(ys); } catch (e) { } try { if (typeof logCandle === 'function') logCandle(ys); } catch (e) { } }
     return wrote || (q.high52 > 0 ? 2 : 0);
   }

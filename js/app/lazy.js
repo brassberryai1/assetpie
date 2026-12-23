@@ -34,7 +34,6 @@ var LAZY = {
   candle: { files: ["js/signals.js", "js/candlescan.js", "js/app/candle.js"] },
   acctui: { files: ["js/app/acctui.js"] },
   downloads: { files: ["js/health.js", "js/pdfdocs.js", "js/app/downloads.js"] },
-  cover: { files: ["js/app/cover.js"] },
   plus: { files: ["js/health.js", "js/app/plus.js"] },
   v5: { deps: ["plus"], files: ["js/v5.js", "js/app/v5.js"] }
 };
@@ -97,7 +96,6 @@ function openEarnings() { return lazyCall('v5', 'openEarnings', this, arguments)
 function openTaxHelper() { return lazyCall('v5', 'openTaxHelper', this, arguments); }
 function openBgPicker() { return lazyCall('v5', 'openBgPicker', this, arguments); }
 // cover
-function openCoverPicker() { return lazyCall('cover', 'openCoverPicker', this, arguments); }
 // debt
 function openDebtForm() { return lazyCall('debt', 'openDebtForm', this, arguments); }
 function renderDebt() { return lazyCall('debt', 'renderDebt', this, arguments); }

@@ -1,10 +1,7 @@
 {
- "version": "7.151",
+ "version": "7.152",
  "notes": [
-  "7.151: a price that arrives without a timestamp now says 'time not known' instead of 'Invalid Date' on the stock sheet, and the stamp line says the age cannot be stated rather than printing a broken date.",
-  "7.150: the 52-week range now takes the widest of three observations - the exchange's field, any earlier quote, and Yahoo's own 52-week range - so a field that is too low cannot hide a real high. TRENT: NSE's field says 3,465 while NSE's own bhavcopy of 26 Dec 2025 records a high of 4,338.40, and the screen now shows 4,338.40.",
-  "7.149: a 52-week high is a maximum, so the figure shown is the highest observation we hold - the exchange's own field, any earlier quote, today's high or the price - and a low is the lowest. 7.148 trusted the exchange's 52-week field alone; TRENT showed why that is not enough (NSE's own bhavcopy has a high of 4,338.40 on 26 Dec 2025 while the feed's field says 3,465).",
-  "7.148: the 52-week high and low come from the exchange's own fields in the NSE file, read on every open, and a 52-week high can never be shown below today's own high (nor a low above today's low) - where a stored figure fails that test the screen shows the wider one and says 'at least'. The all-time figures stop claiming more than the data supports: a monthly-close maximum is now labelled 'Highest since <Mon YYYY>', with the date the data starts and a note that a peak inside a month can be higher. Display only: no holding, quantity, cost, symbol or price is touched."
+  "7.152: his theme fixes (saved theme applied at start-up, Ocean Glass and Forest Leaf readable), price requests stop after two tries, a failed refresh no longer locks the button, and saved data that cannot be read is never overwritten - a recovery screen offers the last good copies. Plus today's 52-week work: the exchange's range widened against every other observation, the third observation from Yahoo's own range, 'at least'/'at most' wording, and Highest/Lowest since <Mon YYYY> instead of an all-time claim. Also closes the missing </script> on js/first-paint.js that has kept js/boot-pre.js from loading since 7.141."
  ],
  "history": [
   {

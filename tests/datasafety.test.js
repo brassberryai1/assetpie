@@ -1,0 +1,10 @@
+const fs = require('fs'), assert = require('assert'), vm = require('vm');
+const src = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
+const writes = [];
+const ctx = { loadFailed: true, localStorage: { setItem: k => writes.push(k) }, S: {}, STATE_KEY: 's' };
+vm.runInNewContext(cut('function save() {', 'var autoBackupFailed'), ctx);
+ctx.save();
+assert.deepStrictEqual(writes, [], 'damaged data is never overwritten');
+assert.ok(/if \(loadFailed\) \{ showRecovery\(\); return; \}/.test(fs.readFileSync(__dirname + '/../js/app/boot.js', 'utf8')));
+console.log('all checks passed');

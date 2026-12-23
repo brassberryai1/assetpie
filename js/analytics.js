@@ -114,7 +114,10 @@
       try {
         if (root.px52Of) {
           const f = root.px52Of({ symbol: a.symbol, exchange: a.exchange });
-          if (fin(f.hi)) { a.high52 = f.hi; if (fin(f.lo)) a.low52 = f.lo; a.r52src = f.src; a.r52date = f.date; }
+          // 7.149: the exchange's field and the figure already on the row are both observations of the same extreme,
+          // so the high is the higher of them and the low is the lower; a field that is too low cannot hide a real high
+          if (fin(f.hi)) { a.high52 = fin(a.high52) ? Math.max(a.high52, f.hi) : f.hi; a.r52src = f.src; a.r52date = f.date; }
+          if (fin(f.lo)) { a.low52 = fin(a.low52) ? Math.min(a.low52, f.lo) : f.lo; a.r52src = f.src; a.r52date = f.date; }
         }
       } catch (e) { }
       {

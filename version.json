@@ -1,9 +1,16 @@
 {
- "version": "7.152",
+ "version": "7.154",
  "notes": [
-  "7.152: his theme fixes (saved theme applied at start-up, Ocean Glass and Forest Leaf readable), price requests stop after two tries, a failed refresh no longer locks the button, and saved data that cannot be read is never overwritten - a recovery screen offers the last good copies. Plus today's 52-week work: the exchange's range widened against every other observation, the third observation from Yahoo's own range, 'at least'/'at most' wording, and Highest/Lowest since <Mon YYYY> instead of an all-time claim. Also closes the missing </script> on js/first-paint.js that has kept js/boot-pre.js from loading since 7.141."
+  "7.154: removed a leftover call to the cover picker in js/app/lazy.js. The picker was removed on his instruction, but its name stayed in the list of screens lazy.js exposes, so that list threw a ReferenceError part-way through and every name after it - Home extras, goals, watchlist notes, earnings, tax helper, background picker, health - was never exposed. Home now loads with a clean console.",
+  "7.153: a tidier screen. Each screen now scrolls inside its own area between the top bar and the bottom menu, so cards no longer slide under the bars, the ticker or the data strip. The data strip and ticker line up with the sidebar and the phone icon rail instead of running under them, the last card scrolls clear of the + button, only one menu is open at a time (+, the three-dot menu, the navigation menu, the side panel, the drawer), and the Switch menu to Light/Dark row in the three-dot menu no longer runs over the rows around it."
  ],
  "history": [
+  {
+   "version": "7.152",
+   "notes": [
+    "7.152: his theme fixes (saved theme applied at start-up, Ocean Glass and Forest Leaf readable), price requests stop after two tries, a failed refresh no longer locks the button, and saved data that cannot be read is never overwritten - a recovery screen offers the last good copies. Plus today's 52-week work: the exchange's range widened against every other observation, the third observation from Yahoo's own range, 'at least'/'at most' wording, and Highest/Lowest since <Mon YYYY> instead of an all-time claim. Also closes the missing </script> on js/first-paint.js that has kept js/boot-pre.js from loading since 7.141."
+   ]
+  },
   {
    "version": "7.119",
    "notes": [

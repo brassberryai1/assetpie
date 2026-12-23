@@ -74,7 +74,9 @@ function exposeBridge() {
 }
 
 function boot() {
-  load();menuModeMigrate612();maybeAutoBackup();applyTheme();applyLayout();bindFab();bindOverflowMenu();
+  load();
+  if (loadFailed) { showRecovery(); return; }
+  menuModeMigrate612();maybeAutoBackup();applyTheme();applyLayout();bindFab();bindOverflowMenu();
   window.addEventListener('pagehide', flushUi);document.addEventListener('visibilitychange', () => { if (document.hidden) flushUi(); });setTimeout(purgeTrash, 5000);setTimeout(() => { ensureMfCodes(); }, 2500);
   // 6.21: a press held on a picture must not open the browser's "Download image" menu. Every picture in the app is
   // decoration and none of them takes a touch (css/layout-dial.css), so this is the second lock on the same door: the

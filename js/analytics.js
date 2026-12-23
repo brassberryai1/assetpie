@@ -49,6 +49,7 @@
         symbol: r.symbol, high52: m.fiftyTwoWeekHigh, low52: m.fiftyTwoWeekLow,
         athClose: hi > -Infinity ? hi : NaN, atlClose: lo < Infinity ? lo : NaN,
         athDate: hiT ? hiT * 1000 : 0, atlDate: loT ? loT * 1000 : 0,
+        athSince: (() => { for (let i2 = 0; i2 < cl.length; i2++) { if (fin(cl[i2]) && cl[i2] > 0 && ts[i2]) return ts[i2] * 1000; } return 0; })(),
         firstTrade: m.firstTradeDate ? m.firstTradeDate * 1000 : 0, price: m.regularMarketPrice
       };
       // monthly closes miss intraday extremes: widen with the 52-week range
@@ -94,7 +95,7 @@
           dayPct: r.m.hasPrice && r.m.dayKnown !== false ? r.dayChangePct : NaN, // 2.14.5: no previous close / implausible move -> unknown (not an advance, decline or unchanged)
           dayHigh: q.dayHigh, dayLow: q.dayLow, volume: q.volume,
           high52: fin(q.high52) ? q.high52 : st.high52, low52: fin(q.low52) ? q.low52 : st.low52,
-          ath: st.ath, atl: st.atl, athDate: st.athDate, atlDate: st.atlDate, athClose: st.athClose,
+          ath: st.ath, atl: st.atl, athDate: st.athDate, atlDate: st.atlDate, athSince: st.athSince, athClose: st.athClose,
           members: [], memberIds: [], rowIds: [], short: false
         };
         list.push(a);
@@ -108,6 +109,20 @@
     list.forEach(a => {
       a.pnlPct = a.cost ? a.pnl / a.cost * 100 : 0;
       const p = a.price;
+      // 7.148: the exchange's own 52-week range wins over any cached value, and a 52-week high can never sit below
+      // today's high (nor a low above today's low): where the stored pair fails that test the wider figure is shown
+      try {
+        if (root.px52Of) {
+          const f = root.px52Of({ symbol: a.symbol, exchange: a.exchange });
+          if (fin(f.hi)) { a.high52 = f.hi; if (fin(f.lo)) a.low52 = f.lo; a.r52src = f.src; a.r52date = f.date; }
+        }
+      } catch (e) { }
+      {
+        const top52 = Math.max(fin(a.dayHigh) ? a.dayHigh : 0, fin(p) ? p : 0);
+        if (fin(a.high52) && top52 > a.high52) { a.high52 = top52; a.r52atLeast = true; }
+        const bot52 = Math.min(fin(a.dayLow) && a.dayLow > 0 ? a.dayLow : Infinity, fin(p) && p > 0 ? p : Infinity);
+        if (fin(a.low52) && isFinite(bot52) && bot52 < a.low52) { a.low52 = bot52; a.r52atLeastLow = true; }
+      }
       // 7.26: the day range has to belong to the same symbol, the same exchange and the same trading date as the price.
       // It was taken from whatever the cached quote carried, which could be yesterday's session (a bhavcopy range, or a
       // Yahoo range from the previous close) while the price on the row was a live BSE or NSE figure from today. Now the

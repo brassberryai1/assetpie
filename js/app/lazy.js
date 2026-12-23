@@ -288,7 +288,6 @@ markStubs([
   finishDropboxAuth,
   openAppearance,
   openBackup,
-  openCoverPicker,
   homePlus,
   homeV5,
   openShWatch,

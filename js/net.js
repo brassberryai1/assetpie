@@ -215,10 +215,13 @@
     const list = strategies(url);
     let i = 0;
     let lastErr = null;
+    let tries = 0; // 7.152: two real requests per address at most; routes that are cooling down do not count
     function next() {
-      if (i >= list.length) return Promise.reject(lastErr || new Error('No route'));
+      if (i >= list.length || tries >= 2) return Promise.reject(lastErr || new Error('No route'));
       const s = list[i++];
       curUrl = url;
+      const k = blockKey(s), now = Date.now();
+      if (Math.max(LANES[s.lane].coolUntil, coolHosts[k] || 0) <= now && !(hostBlocks[k] > now)) tries++;
       return attempt(s, opts.pri).then(t => { if (opts.check) opts.check(t); return t; }).catch(e => { lastErr = e; return next(); }); // 2.16.0: opts.check(text) throws -> try the next route
     }
     const p = next().then(t => {

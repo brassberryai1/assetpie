@@ -514,7 +514,7 @@
       top.parentNode.insertBefore(bar, top.nextSibling);
     }
     const items = barItems();
-    const html = items.map(chipHtml).join('');
+    const my = window.MyShares, html = (my && my.view() === 'mine' ? '' : items.map(chipHtml).join('')) + (my ? my.html() : '');
     mqStop();
     // 6.20: the phone's "reduce motion" setting freezes the ticker by default. He can override it explicitly,
     // and the bar says so in Settings > Live ticker, instead of looking broken.
@@ -527,7 +527,7 @@
     const track = $('.lb-track', bar);
     if (MQ.on) { mqCopies(track, html); mqBind(track, html); }
     // one delegated handler: covers the repeated copies too
-    track.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.lb-chip'); if (b) openQuote(b.getAttribute('data-open')); });
+    track.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.lb-chip'); if (b && b.getAttribute('data-open')) openQuote(b.getAttribute('data-open')); });
     paint(); setStatus();
     if (MQ.on) { mqMeasure(); mqApply(); mqStart(); }
   }
@@ -736,6 +736,6 @@
   }
   function onTab(t) { if (t === 'market') { /* the tab renders itself */ } }
 
-  window.Market = { init, renderTab, search, openQuote, openMf, paint, ENGINES, WEB, links, onTab, tick, setQuote, state: () => ({ cfg, Q, lastOk, lastErr, CX, MQ }), pin,
+  window.Market = { remount: () => { mountBar(); }, measure: () => { if (MQ.on) mqMeasure(); }, init, renderTab, search, openQuote, openMf, paint, ENGINES, WEB, links, onTab, tick, setQuote, state: () => ({ cfg, Q, lastOk, lastErr, CX, MQ }), pin,
     openTickerSettings, applyCx, cxTick, barItems, mqStep, mqWrap, SPEEDS, CX_ITEMS, loadCfg };
 })();

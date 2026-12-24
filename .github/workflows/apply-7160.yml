@@ -1,0 +1,46 @@
+# One-shot: the two things the GitHub web editor cannot do in one commit.
+#   1. css/all.css is 1.17 MB, over the editor's replace limit; the 7.159 block is appended from css/strip-7159.css.
+#   2. 133 old opening-cover pictures and videos are deleted in one commit.
+# It removes itself, and the snippet file, in the same commit, so it can never run twice.
+name: Apply 7.160 files
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-7160.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apply-7160
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Append the 7.159 price-strip CSS
+        run: |
+          if grep -q 'my-strip' css/all.css; then
+            echo "the strip CSS is already there"
+          else
+            cat css/strip-7159.css >> css/all.css
+            echo "appended"
+          fi
+          tail -3 css/all.css
+      - name: Remove the old opening-cover pictures and videos
+        run: |
+          git ls-files 'img/cover-*' | grep -v -e '^img/cover\.jpg$' -e '^img/cover-ast1-bg\.mp4$' > /tmp/rm.txt || true
+          echo "removing $(wc -l < /tmp/rm.txt) files"
+          xargs -a /tmp/rm.txt git rm -q --
+          ls img/
+      - name: Commit and remove this workflow
+        run: |
+          git config user.name "MarketPulse data"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -q .github/workflows/apply-7160.yml css/strip-7159.css
+          git add -A
+          git commit -m "7.160: price-strip CSS and the old opening-cover pictures and videos removed"
+          git fetch origin main
+          git rebase -X theirs origin/main
+          git push origin HEAD:main

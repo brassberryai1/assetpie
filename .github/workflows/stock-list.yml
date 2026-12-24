@@ -1,0 +1,45 @@
+# MarketPulse Pro 7.156: the exchange list the app searches, rebuilt where the download works.
+#
+# The app used to download Upstox's instrument master itself (3.8 MB gzipped, 65 MB of text). In the browser that
+# request never completes - a plain CORS fetch of it ends in "Failed to fetch" while an opaque no-cors request to the
+# same URL succeeds and the server does send access-control-allow-origin: * - so the list stayed at whatever shipped
+# on 10 Dec and every company listed after that was missing from search and had no ISIN for its Upstox key.
+#
+# Here, on a runner, the download works. tools/build-stock-list.mjs keeps only the equity rows and writes the five
+# fields the app reads: NSE symbol, name, ISIN, BSE scrip code, BSE ticker. A failed run changes nothing: the file
+# already committed stays, and the app keeps reading it.
+name: Exchange stock list
+on:
+  schedule:
+    - cron: '20 3 * * 1'   # Mondays 08:50 IST
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stock-list
+  cancel-in-progress: false
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build data/stock-list.json from the Upstox master
+        run: node tools/build-stock-list.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Commit
+        run: |
+          git config user.name "MarketPulse data"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/stock-list.json
+          if git diff --staged --quiet; then echo "The list is unchanged; nothing to commit."; exit 0; fi
+          git commit -m "list: exchange stock list $(date -u +%Y-%m-%d)"
+          git fetch origin main
+          git rebase -X theirs origin/main
+          git push origin HEAD:main || {
+            git fetch origin main
+            git rebase -X theirs origin/main
+            git push origin HEAD:main
+          }

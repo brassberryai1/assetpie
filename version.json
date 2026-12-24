@@ -1,6 +1,7 @@
 {
- "version": "7.160",
+ "version": "7.161",
  "notes": [
+  "7.161: your top 30, top 10 gainers and top 10 losers now run inside the live strip; the separate share strip is removed. The live strip is light with dark text.",
   "7.160: Settings > Price strips lets you show both strips, one or none. The my shares strip now shows your top 30 by value, today's top 10 gainers and top 10 losers.",
   "7.159: live share prices from Upstox while the market is open, and a new strip of your shares under the NSE / BSE ticker.",
   "7.158: fixes for the storage-full errors (bulky price data and the automatic backup now use the larger on-device database), a clearer message when Upstox refuses the token, and the error report now records Upstox's error code.",
@@ -11,6 +12,12 @@
   "7.153: a tidier screen. Each screen now scrolls inside its own area between the top bar and the bottom menu, so cards no longer slide under the bars, the ticker or the data strip. The data strip and ticker line up with the sidebar and the phone icon rail instead of running under them, the last card scrolls clear of the + button, only one menu is open at a time (+, the three-dot menu, the navigation menu, the side panel, the drawer), and the Switch menu to Light/Dark row in the three-dot menu no longer runs over the rows around it."
  ],
  "history": [
+  {
+   "version": "7.161",
+   "notes": [
+    "7.161: your top 30, top 10 gainers and top 10 losers now run inside the live strip; the separate share strip is removed. The live strip is light with dark text."
+   ]
+  },
   {
    "version": "7.160",
    "notes": [

@@ -9,21 +9,26 @@
  *
  * How it is kept fresh, in the order that keeps search instant:
  *   1. a copy ships with the app (data/stock-list.json) - search answers from it with no network at all;
- *   2. a refresh writes a newer copy to this device and every later open reads that copy first;
+ *   2. a refresh re-reads that file from the app's own origin and keeps a copy on this device; every later open
+ *      reads the copy on the device first;
  *   3. a refresh runs by itself once a week, and once on demand when a search finds nothing;
  *   4. a refresh that fails keeps the copy that already works - the old list is only replaced by a good one.
+ *
+ * 7.156: this file used to download Upstox's master itself (3.8 MB gzipped, 65 MB of text) and build the list in the
+ * browser. That request never completed: a plain CORS fetch of it ends in "Failed to fetch" (an opaque no-cors
+ * request to the same URL succeeds, and the server does send access-control-allow-origin: *), so the list on this
+ * device stayed at the copy shipped on 10 Dec and every new listing was missing from search. The master is now
+ * rebuilt into data/stock-list.json by .github/workflows/stock-list.yml, server-side, once a week, and the app only
+ * ever reads its own origin. That also takes a 65 MB parse off his phone.
  */
 (function (root) {
   'use strict';
   const FILE = 'data/stock-list.json';
-  const MASTER = 'https://assets.upstox.com/market-quote/instruments/exchange/complete.json.gz';
   const LS_LIST = 'fp_stocklist_v1';
   const LS_OK = 'fp_stocklist_ok';     // when a refresh last succeeded
   const LS_TRY = 'fp_stocklist_try';   // when a refresh was last attempted
   const WEEK = 7 * 86400000;
   const GAP = 10 * 60 * 1000;          // an on-demand refresh waits this long after the last attempt
-  const NSE_OK = { EQ: 1, BE: 1, BZ: 1, SM: 1, ST: 1 };
-  const BSE_OK = { A: 1, B: 1, X: 1, XT: 1, T: 1, Z: 1, M: 1, P: 1, E: 1, MT: 1, TS: 1, MS: 1, R: 1, IF: 1, ZP: 1 };
 
   let rows = [];          // [nseSymbol, name, isin, bseCode, bseOnlyTicker]
   let meta = null;        // { v, asOf, src, nse, bse, from: 'bundled' | 'refreshed' }
@@ -109,70 +114,17 @@
   function allRows() { return rows; }
   function status() { return { ready: ready, count: rows.length, meta: meta, lastOk: num(LS_OK), lastTry: num(LS_TRY) }; }
 
-  // one row of the master -> our five fields, or null when the row is not an exchange-traded equity
-  function take(obj) {
-    const seg = obj.segment, it = obj.instrument_type;
-    const isNse = seg === 'NSE_EQ' && NSE_OK[it], isBse = seg === 'BSE_EQ' && BSE_OK[it];
-    if (!isNse && !isBse) return null;
-    const isin = String(obj.isin || '').toUpperCase();
-    if (!/^IN[A-Z0-9]{9}\d$/.test(isin)) return null;
-    const name = String(obj.name || '').replace(/\s+/g, ' ').trim();
-    if (!name || name.indexOf('%') >= 0) return null;   // a rate in the name means debt
-    return { isin: isin, name: name, nse: isNse ? String(obj.trading_symbol || '').toUpperCase() : '', code: isBse ? String(obj.exchange_token || '') : '', tick: isBse ? String(obj.trading_symbol || '').toUpperCase() : '' };
-  }
-
-  // The master is 3.8 MB gzipped and 65 MB as text. It is read as a stream and split object by object, so the
-  // whole 65 MB is never held in memory on his phone: only the equity rows are parsed.
-  async function readMaster(onProgress) {
-    const res = await fetch(MASTER, { cache: 'no-store' });
-    if (!res.ok) throw new Error('list download failed: HTTP ' + res.status);
-    if (!res.body || !root.DecompressionStream) throw new Error('this browser cannot unpack the list');
-    const stream = res.body.pipeThrough(new root.DecompressionStream('gzip'));
-    const reader = stream.getReader();
-    const dec = new TextDecoder();
-    const byIsin = new Map();
-    let carry = '', seen = 0, done = 0;
-    const eat = text => {
-      // one object of the master: the array brackets and the object's own braces are stripped either way
-      let t = String(text).trim().replace(/^[\[\s]+/, '').replace(/[\]\s]+$/, '');
-      if (t.charAt(0) === '{') t = t.slice(1);
-      if (t.charAt(t.length - 1) === '}') t = t.slice(0, -1);
-      if (!t.trim()) return true;
-      let o = null;
-      try { o = JSON.parse('{' + t + '}'); } catch (e) { return false; }
-      seen++;
-      const e = take(o);
-      if (e) {
-        let r = byIsin.get(e.isin);
-        if (!r) { r = { isin: e.isin, name: e.name, nse: '', code: '', tick: '' }; byIsin.set(e.isin, r); }
-        if (e.nse && !r.nse) r.nse = e.nse;
-        if (e.name && e.name.length > r.name.length) r.name = e.name;
-        if (e.code && !r.code) r.code = e.code;
-        if (e.tick && !r.tick) r.tick = e.tick;
-      }
-      done++;
-      if (onProgress && done % 5000 === 0) onProgress(done);
-      return true;
-    };
-    for (;;) {
-      const { value, done: fin } = await reader.read();
-      if (fin) break;
-      carry += dec.decode(value, { stream: true });
-      let cut;
-      while ((cut = carry.indexOf('},{')) >= 0) {
-        const piece = carry.slice(0, cut);
-        const rest = carry.slice(cut + 2);
-        if (!eat(piece.replace(/^[\s[]+/, ''))) { carry = piece + '},{' + rest; break; }
-        carry = rest;
-      }
-    }
-    if (carry.trim()) eat(carry);
-    if (!byIsin.size) throw new Error('the list came back empty');
-    const list = [];
-    // the NSE symbol stays empty for a BSE-only company, so nothing can price it as NSE.NS by mistake
-    byIsin.forEach(r => { list.push([r.nse, r.name, r.isin, r.code, r.tick]); });
-    list.sort((a, b) => { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
-    return { v: 1, asOf: new Date().toISOString().slice(0, 10), src: 'upstox-instrument-master', nse: seen, bse: 0, rows: list };
+  // 7.156: read the list the workflow publishes at data/stock-list.json. Same origin, so no CORS, no 65 MB parse,
+  // and the file the app already ships is the same shape.
+  function readOwn(onProgress) {
+    return fetch(FILE, { cache: 'no-cache' }).then(r => {
+      if (!r.ok) throw new Error('list download failed: HTTP ' + r.status);
+      return r.json();
+    }).then(doc => {
+      if (!doc || !doc.rows || !doc.rows.length) throw new Error('the list came back empty');
+      if (onProgress) onProgress(doc.rows.length);
+      return doc;
+    });
   }
 
   // Refresh now, unless one just ran. A failure changes nothing: the working list stays.
@@ -184,7 +136,7 @@
       return Promise.resolve({ ok: false, skipped: 'recent', why: 'a refresh was tried ' + Math.round((Date.now() - lastTry) / 60000) + ' min ago' });
     }
     if (L) L.setItem(LS_TRY, String(Date.now()));
-    return readMaster(opts.onProgress).then(doc => {
+    return readOwn(opts.onProgress).then(doc => {
       const raw = JSON.stringify(doc);
       let stored = false;
       if (L) { try { L.setItem(LS_LIST, raw); L.setItem(LS_OK, String(Date.now())); stored = true; } catch (e) { stored = false; } }
@@ -205,7 +157,7 @@
 
   const api = {
     load: load, search: search, info: info, refresh: refresh, maybeWeekly: maybeWeekly,
-    count: count, status: status, allRows: allRows, ready: function () { return ready; }, MASTER: MASTER, FILE: FILE
+    count: count, status: status, allRows: allRows, ready: function () { return ready; }, FILE: FILE
   };
   root.StockList = api;
   if (typeof module === 'object' && module.exports) module.exports = api;

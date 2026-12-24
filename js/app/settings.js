@@ -65,6 +65,7 @@ function renderSettings(el) {
     ['codes', '🏷️', 'ISIN & BSE codes', ((() => { const n = S.holdings.filter(C.needsCodes).length; return n ? n + ' stocks missing a code · tap to fill from BSE online' : 'Every stock has ISIN and BSE code'; }))()],
     ['brokers', '🏦', 'Brokers, banks & accounts', 'Fix which broker / bank each account is with · add new ones'],
     ['ticker', '📡', 'Live ticker', 'Moving ticker on / off and speed · gold ₹, silver ₹, NCDEX pepper futures & spot'],
+    ['strips', '📊', 'Price strips', 'Both, market only, my shares only or none'],
     ['prices', '⚡', 'Live prices & data sources', S.settings.liveExchange ? 'NSE / BSE first, Yahoo fallback' : 'Yahoo only (~15 min delayed)'],
     ['security', '🔒', 'Security, PIN & fingerprint', S.settings.pin ? `PIN on${(window.Secure && Secure.bio.enrolled() ? ' · fingerprint / Face ID on' : '')}${(S.settings.lockOnOpen ? ' · locks when opened' : ' · required for profiles')}` : 'No PIN set'],
     ['apikeys', '🔑', 'API keys & live data', apiKeysSummary()],
@@ -88,7 +89,7 @@ function renderSettings(el) {
   ];
   // 4.01: the long Settings list is split into closed blocks (CLAUDE.md › UI rules)
   const SET_GROUPS = [['look', '🎨 Look & feel', ['theme', 'bg', 'appname', 'sidepanel', 'appearance']], ['people', '👪 People, folders & accounts', ['account', 'famcloud', 'family', 'manage', 'check', 'brokers']],
-    ['tools', '🧰 Holdings tools', ['shwatch', 'health', 'divcal', 'earnings', 'goals', 'wlnotes', 'tax', 'downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['push', 'prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
+    ['tools', '🧰 Holdings tools', ['shwatch', 'health', 'divcal', 'earnings', 'goals', 'wlnotes', 'tax', 'downloads', 'nottrading', 'newlist', 'codes']], ['data', '⚡ Prices, data & reminders', ['strips', 'push', 'prices', 'ticker', 'apikeys', 'alerts', 'reminders']],
     ['safe', '🔒 Security & backup', ['security', 'backup']], ['app', 'ℹ️ App', ['update', 'install', 'errlog', 'about']]];
   const rowHtml1 = r => {
     const pd = SET_DEST[r[0]];
@@ -117,6 +118,7 @@ function renderSettings(el) {
       else if (k === 'nottrading') openNotTrading();
       else if (k === 'newlist') goDest('act:newlist');
       else if (k === 'sidepanel') openSidePanelSettings();
+      else if (k === 'strips') { markSeen('strips'); openStripSettings(); }
       else if (k === 'prices') openPriceSettings();
       else if (k === 'ticker') { if (window.Market) window.Market.openTickerSettings(); else need('market').then(() => { window.Market.init(window.DP); window.Market.openTickerSettings(); }, e => { toast(e.message); }); }
       else if (k === 'brokers') openBrokers();
@@ -451,7 +453,7 @@ function wipeAllData() {
       S = C.emptyState(); CACHE = { quotes: {}, navs: {}, news: {} }; memberFilter = ''; personFilter = ''; unlockedUntil = 0;
       if (window.Vault) Vault.clearDocs().catch(e => { toast(`Could not delete documents: ${e.message}`); });
       if (window.Secure) { Secure.vault.reset(); Secure.bio.remove(); } if (window.Account) { Account.clear(); Account.bioForget(); ACC = null; DEK = null; } try { localStorage.removeItem('fp_dbx_on'); } catch (e) { } clsFilter = '';
-      save(); try { localStorage.removeItem(AUTO_BACKUP_KEY); localStorage.removeItem(STATE_KEY + '_damaged'); bkClear(); } catch (e2) { toast('Could not delete the automatic backup'); }
+      save(); try { localStorage.removeItem(AUTO_BACKUP_KEY); localStorage.removeItem(STATE_KEY + '_damaged'); bkClear(); cacheClear(); localStorage.removeItem(AUTO_AT_KEY); } catch (e2) { toast('Could not delete the automatic backup'); }
       while (sheetStack.length) closeTop(); saveCache(); applyTheme(); render(); renderDrawerScope(); toast('All data deleted');
     });
   });
@@ -462,7 +464,7 @@ function openBackup() {
     const prefs = autoBackupPrefs();
     let autoRaw = null;
     try { autoRaw = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || 'null'); } catch (e) { }
-    const autoWhen = autoRaw && isFinite(autoRaw.createdAt) ? new Date(autoRaw.createdAt).toLocaleString('en-IN') : 'No snapshot yet';
+    const autoWhen = autoBackupAt() || (autoRaw && isFinite(autoRaw.createdAt)) ? new Date(autoBackupAt() || autoRaw.createdAt).toLocaleString('en-IN') : 'No snapshot yet';
     let x = '<div class="card soft hint">🔒 Everything stays on this device (browser storage + IndexedDB for documents). Nothing is public. Backups below are encrypted here before they leave the device; only you have the passphrase.</div>';
     x += '<div class="card soft"><b>Choose backup contents</b><label class="row check-row"><input type="checkbox" id="bkPortfolio" checked> <span>People, profiles, folders and holdings</span></label><label class="row check-row"><input type="checkbox" id="bkSettings" checked> <span>App settings and portfolio options</span></label><div class="hint">Documents and the API-key vault can be selected separately below.</div></div>';
     x += '<div class="card soft"><b>🔐 Encrypted backup file (recommended)</b><div class="hint">Selected contents are encrypted on this device with your passphrase (AES-256-GCM, PBKDF2). Safe to keep in Drive, email or WhatsApp.</div><label class="row check-row"><input type="checkbox" id="bkKeys" checked> <span>Include the API-key vault <small class="muted">(stays locked with its own passphrase)</small></span></label><button class="btn block" id="encExport" type="button">' + bi('Download encrypted backup (.dpbk)', 'एन्क्रिप्टेड बैकअप सहेजें (.dpbk)') + '</button><button class="btn ghost block mt" id="encShare" type="button">' + bi('Share encrypted backup', 'एन्क्रिप्टेड बैकअप भेजें') + '</button></div>';
@@ -523,15 +525,17 @@ function openBackup() {
       S.settings.autoBackup = { enabled: $('#autoBk', body).checked, frequency: $('#autoBkFreq', body).value };
       autoBackupFailed = false; save();
       let saved = null; try { saved = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || 'null'); } catch (e) { }
-      $('#autoBkStatus', body).textContent = `Last snapshot: ${(saved && isFinite(saved.createdAt) ? new Date(saved.createdAt).toLocaleString('en-IN') : 'No snapshot yet')}`;
+      $('#autoBkStatus', body).textContent = `Last snapshot: ${(autoBackupAt() || (saved && isFinite(saved.createdAt)) ? new Date(autoBackupAt() || saved.createdAt).toLocaleString('en-IN') : 'No snapshot yet')}`;
     }
     $('#autoBk', body).onchange = updateAutoBackupPrefs;
     $('#autoBkFreq', body).onchange = updateAutoBackupPrefs;
     $('#restoreAuto', body).onclick = () => {
       try {
-        const snapshot = localStorage.getItem(AUTO_BACKUP_KEY);
-        if (!snapshot) return toast('No local snapshot is available');
-        restoreText(snapshot);
+        bkList().then(l => {
+          const snapshot = l[0] ? JSON.stringify(l[0]) : localStorage.getItem(AUTO_BACKUP_KEY);
+          if (!snapshot) return toast('No local snapshot is available');
+          restoreText(snapshot);
+        });
       } catch (e) { toast(`Could not read local snapshot: ${e.message}`); }
     };
     $('#exportCsv', body).onclick = () => {

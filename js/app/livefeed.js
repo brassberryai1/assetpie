@@ -1,4 +1,4 @@
-/* 7.159: live Upstox prices (Market Data Feed V3) and the "my shares" strip under the NSE / BSE ticker. */
+/* 7.159: live Upstox prices (Market Data Feed V3) and my shares in the live strip. */
 'use strict';
 (function () {
   // minimal protobuf reader: FeedResponse.feeds[key] -> Feed.ltpc { ltp = 1, ltt = 2, cp = 4 }
@@ -62,40 +62,56 @@
       ws.onclose = retry;
     }, () => { busy = false; retry(); });
   }
-  function paint() {
-    const top = document.querySelector('.topbar'); if (!top) return;
-    let el = document.getElementById('myStrip');
-    const view = S.settings.strips || 'both';
-    document.documentElement.classList.toggle('hide-market', view === 'mine' || view === 'none');
-    const all = view === 'market' || view === 'none' ? [] : mine().filter(x => CACHE.quotes[x.ys] && CACHE.quotes[x.ys].price > 0);
-    if (!all.length) { if (el) el.remove(); return; }
-    if (!el) { el = document.createElement('div'); el.id = 'myStrip'; el.className = 'my-strip'; el.setAttribute('aria-label', 'My share prices'); el.ontouchstart = el.ontouchmove = () => { el._touch = Date.now(); }; }
-    const after = document.getElementById('liveBar') || top;
-    if (el.previousElementSibling !== after) after.parentNode.insertBefore(el, after.nextSibling);
-    if (Date.now() - (el._touch || 0) < 3000) return; // do not redraw under a swiping finger
-    const live = ws && Date.now() - lastTick < 30000, x0 = el.scrollLeft;
+  const view = () => (typeof S !== 'undefined' && S && S.settings.strips) || 'both';
+  const priced = x => CACHE.quotes[x.ys] && CACHE.quotes[x.ys].price > 0;
+  const pct = ys => { const q = CACHE.quotes[ys]; return q && q.prevClose > 0 ? (q.price / q.prevClose - 1) * 100 : NaN; };
+  function groups() {
+    if (typeof S === 'undefined' || !S || typeof CACHE === 'undefined' || !CACHE.quotes) return [];
+    if (view() === 'market' || view() === 'none') return [];
+    const all = mine().filter(priced);
     // "today" is the latest trading day any of these prices belongs to
     const dayOf = x => { const t = +CACHE.quotes[x.ys].time; return t ? istDayKey(t) : ''; };
     const today = all.reduce((d, x) => dayOf(x) > d ? dayOf(x) : d, '');
-    const pct = x => { const q = CACHE.quotes[x.ys]; return q.prevClose > 0 ? (q.price / q.prevClose - 1) * 100 : NaN; };
-    const moved = all.filter(x => dayOf(x) === today && isFinite(pct(x))).sort((a, b) => pct(b) - pct(a));
-    const chip = x => {
-      const q = CACHE.quotes[x.ys], p = pct(x);
-      return '<span>' + esc(x.name) + ' ₹' + (+q.price).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + (isFinite(p) ? ' <i class="' + (p >= 0 ? 'up' : 'dn') + '">' + (p >= 0 ? '▲' : '▼') + Math.abs(p).toFixed(2) + '%</i>' : '') + '</span>';
-    };
-    const group = (title, list) => list.length ? '<b>' + title + '</b>' + list.map(chip).join('') : '';
-    const html = '<b>' + (live ? '🟢 Live' : 'Last') + '</b>' + group('Top 30 value', all.slice(0, 30)) +
-      group('Top 10 gainers', moved.filter(x => pct(x) > 0).slice(0, 10)) +
-      group('Top 10 losers', moved.filter(x => pct(x) < 0).reverse().slice(0, 10));
-    if (el._html !== html) { el._html = html; el.innerHTML = html; el.scrollLeft = x0; }
+    const moved = all.filter(x => dayOf(x) === today && isFinite(pct(x.ys))).sort((a, b) => pct(b.ys) - pct(a.ys));
+    return [['Top 30 value', all.slice(0, 30)], ['Top 10 gainers', moved.filter(x => pct(x.ys) > 0).slice(0, 10)],
+      ['Top 10 losers', moved.filter(x => pct(x.ys) < 0).reverse().slice(0, 10)]].filter(g => g[1].length);
+  }
+  function inner(x) {
+    const p = pct(x.ys);
+    return '<span class="lb-n">' + esc(x.name) + '</span><span class="lb-p">₹' + (+CACHE.quotes[x.ys].price).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + '</span>' +
+      (isFinite(p) ? '<span class="lb-c ' + (p >= 0 ? 'ms-up' : 'ms-dn') + '">' + (p >= 0 ? '▲' : '▼') + Math.abs(p).toFixed(2) + '%</span>' : '');
+  }
+  // market.js puts these chips into the live strip
+  let shown = '', mounted = 0;
+  const signature = g => view() + g.map(x => x[0] + x[1].map(y => y.ys).join()).join('|');
+  window.MyShares = {
+    view: view,
+    html: () => {
+      const g = groups(); shown = signature(g); mounted = Date.now();
+      return g.map(x => '<button type="button" class="lb-chip ms-title">' + x[0] + '</button>' +
+        x[1].map(y => '<button type="button" class="lb-chip" data-ms="' + esc(y.ys) + '" data-n="' + esc(y.name) + '">' + inner(y) + '</button>').join('')).join('');
+    }
+  };
+  function paint() {
+    document.documentElement.classList.toggle('hide-market', view() === 'none');
+    if (!window.Market || !document.getElementById('liveBar')) return;
+    // the list is rebuilt at most every 30 s, so the strip does not jump; prices change in place
+    if (Date.now() - mounted > 30000 && signature(groups()) !== shown) return Market.remount();
+    let changed = false;
+    document.querySelectorAll('#liveBar [data-ms]').forEach(el => {
+      const ys = el.getAttribute('data-ms'); if (!CACHE.quotes[ys]) return;
+      const h = inner({ ys: ys, name: el.getAttribute('data-n') });
+      if (el._h !== h) { el._h = h; el.innerHTML = h; changed = true; }
+    });
+    if (changed) Market.measure();
   }
   window.openStripSettings = () => {
-    openSheet('Price strips', body => {
+    openSheet('Live strip', body => {
       const draw = () => {
         const cur = S.settings.strips || 'both';
-        body.innerHTML = [['both', 'Both strips'], ['market', 'NSE / BSE strip only'], ['mine', 'My shares strip only'], ['none', 'No strips']]
+        body.innerHTML = [['both', 'Market and my shares'], ['market', 'Market only'], ['mine', 'My shares only'], ['none', 'Hide the strip']]
           .map(o => '<button type="button" class="btn ' + (cur === o[0] ? '' : 'ghost') + '" style="display:block;width:100%;margin:8px 0" aria-pressed="' + (cur === o[0]) + '" data-v="' + o[0] + '">' + o[1] + '</button>').join('');
-        body.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { S.settings.strips = b.getAttribute('data-v'); save(); paint(); draw(); }; });
+        body.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => { S.settings.strips = b.getAttribute('data-v'); save(); if (window.Market) Market.remount(); paint(); draw(); }; });
       };
       draw();
     });

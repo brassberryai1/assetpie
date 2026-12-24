@@ -1,12 +1,40 @@
 {
- "version": "7.156",
+ "version": "7.160",
  "notes": [
+  "7.160: Settings > Price strips lets you show both strips, one or none. The my shares strip now shows your top 30 by value, today's top 10 gainers and top 10 losers.",
+  "7.159: live share prices from Upstox while the market is open, and a new strip of your shares under the NSE / BSE ticker.",
+  "7.158: fixes for the storage-full errors (bulky price data and the automatic backup now use the larger on-device database), a clearer message when Upstox refuses the token, and the error report now records Upstox's error code.",
+  "7.157: removed the pictures and videos the app no longer uses (old opening covers), to make it much smaller. The opening picture, app backgrounds and the net worth background video stay.",
   "7.156: two fixes from the morning check. (1) The exchange list the app searches is now rebuilt by a weekly workflow, not by the browser. The browser's download of Upstox's instrument master never completed - a plain CORS fetch of it ends in \"Failed to fetch\" while an opaque no-cors request to the same URL succeeds - so the list had been frozen at 10 Dec and every company listed since was missing from search and had no ISIN for its Upstox price key. data/stock-list.json is now 6,088 companies as of 24 Dec against 6,054 on 10 Dec, and .github/workflows/stock-list.yml keeps it current every Monday. The app reads its own origin only, which also takes a 65 MB parse off the phone. (2) The strip under the top bar said when prices were fetched here but was drawn once at load and never again, so it kept the previous session's time while the figures under it moved on: it now follows the same clock as the portfolio line and is redrawn whenever the app renders.",
   "7.155: the lazy screen list can no longer break the app. Every name in it is looked up instead of named directly, so a screen that is removed later leaves a console warning naming it rather than a ReferenceError that stops js/app/lazy.js half-way and leaves every screen after it unmarked. A new test, tests/lazy-names.test.js, reads that list and fails if a name in it is no longer defined, so this class of fault is caught before a publish.",
   "7.154: removed a leftover call to the cover picker in js/app/lazy.js. The picker was removed on his instruction, but its name stayed in the list of screens lazy.js exposes, so that list threw a ReferenceError part-way through and every name after it - Home extras, goals, watchlist notes, earnings, tax helper, background picker, health - was never exposed. Home now loads with a clean console.",
   "7.153: a tidier screen. Each screen now scrolls inside its own area between the top bar and the bottom menu, so cards no longer slide under the bars, the ticker or the data strip. The data strip and ticker line up with the sidebar and the phone icon rail instead of running under them, the last card scrolls clear of the + button, only one menu is open at a time (+, the three-dot menu, the navigation menu, the side panel, the drawer), and the Switch menu to Light/Dark row in the three-dot menu no longer runs over the rows around it."
  ],
  "history": [
+  {
+   "version": "7.160",
+   "notes": [
+    "7.160: Settings > Price strips lets you show both strips, one or none. The my shares strip now shows your top 30 by value, today's top 10 gainers and top 10 losers."
+   ]
+  },
+  {
+   "version": "7.159",
+   "notes": [
+    "7.159: live share prices from Upstox while the market is open, and a new strip of your shares under the NSE / BSE ticker."
+   ]
+  },
+  {
+   "version": "7.158",
+   "notes": [
+    "7.158: fixes for the storage-full errors (bulky price data and the automatic backup now use the larger on-device database), a clearer message when Upstox refuses the token, and the error report now records Upstox's error code."
+   ]
+  },
+  {
+   "version": "7.157",
+   "notes": [
+    "7.157: removed the pictures and videos the app no longer uses (old opening covers), to make it much smaller. The opening picture, app backgrounds and the net worth background video stay."
+   ]
+  },
   {
    "version": "7.152",
    "notes": [

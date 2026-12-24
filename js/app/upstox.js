@@ -397,6 +397,14 @@
   // the reply is shown, and every message goes through redact() like the rest of this file.
   function bx(en, hi) { return (typeof bi === 'function') ? bi(en, hi) : en; }
   function marketOpenNow() { try { return !!(typeof C !== 'undefined' && C && C.isMarketOpen && C.isMarketOpen()); } catch (e) { return false; } }
+  function feedUrl() {
+    if (!TOK) return Promise.reject(new Error('No Upstox token'));
+    return request('/v3/feed/market-data-feed/authorize').then(t => {
+      const d = (JSON.parse(t) || {}).data || {}, u = d.authorized_redirect_uri || d.authorizedRedirectUri || '';
+      if (!/^wss:\/\//.test(u)) throw new Error('Upstox did not send a feed address');
+      return u;
+    });
+  }
   function feedTest() {
     if (!TOK) return Promise.reject(new Error(hasLock() ? bx('Enter the Upstox passcode first', 'पहले Upstox पासकोड डालें') : bx('Add the Upstox Analytics Token first', 'पहले Upstox एनालिटिक्स टोकन जोड़ें')));
     if (typeof WebSocket === 'undefined') return Promise.reject(new Error(bx('This browser cannot open a websocket', 'यह ब्राउज़र websocket नहीं खोल सकता')));
@@ -425,7 +433,7 @@
       ws.binaryType = 'arraybuffer';
       ws.onopen = () => {
         opened = true;
-        try { ws.send(JSON.stringify({ guid: 'mv' + Date.now().toString(36), method: 'sub', data: { mode: 'ltpc', instrumentKeys: [KEY] } })); } catch (e) { }
+        try { ws.send(new TextEncoder().encode(JSON.stringify({ guid: 'mv' + Date.now().toString(36), method: 'sub', data: { mode: 'ltpc', instrumentKeys: [KEY] } }))); } catch (e) { }
       };
       ws.onmessage = ev => {
         const d = ev && ev.data;
@@ -467,7 +475,7 @@
           const unreadable = !!(TOK && !looksToken(TOK));
           const e = new Error(unreadable
             ? 'The Upstox token saved on this device could not be read (it is not a token string); enter it again in Settings'
-            : ('Upstox refused the token' + apiMsg(t) + ' (HTTP ' + r.status + ')'));
+            : ('Upstox refused the token' + apiMsg(t) + ' (HTTP ' + r.status + '). Paste a new token in Settings'));
           e.kind = 'token'; e.status = r.status; e.body = String(t || '').slice(0, 300); e.unreadable = unreadable;
           throw e;
         }
@@ -792,6 +800,7 @@
     fundamentals: fundamentals,
     test: test,
     feedTest: feedTest,
+    feedUrl: feedUrl,
     bioSupported: bioSupported,
     bioAvailable: bioAvailable,
     bioOn: bioOn,

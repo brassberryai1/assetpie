@@ -84,7 +84,10 @@ var ErrLog = (function () {
     var wrapped = function (input, init) {
       var url = (typeof input === 'string') ? input : ((input && input.url) || '');
       return orig.apply(this, arguments).then(function (res) {
-        try { if (res && !res.ok) note('fetch', 'HTTP ' + res.status + ' ' + (res.statusText || ''), { where: cleanUrl(url) }); } catch (e) { }
+        try { if (res && !res.ok) { const say = why => { note('fetch', 'HTTP ' + res.status + ' ' + (res.statusText || '') + why, { where: cleanUrl(url) }); };
+          // Upstox says why in the body; keep its error code
+          if (url.indexOf('api.upstox.com') >= 0) res.clone().json().then(j => { const x = j && j.errors && j.errors[0]; say(x ? ' ' + (x.errorCode || x.error_code || '') : ''); }, () => { say(''); });
+          else say(''); } } catch (e) { }
         return res;
       }, function (err) {
         try { note('fetch', String((err && err.message) || err || 'network error'), { where: cleanUrl(url) }); } catch (e) { }

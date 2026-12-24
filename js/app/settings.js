@@ -65,7 +65,7 @@ function renderSettings(el) {
     ['codes', '🏷️', 'ISIN & BSE codes', ((() => { const n = S.holdings.filter(C.needsCodes).length; return n ? n + ' stocks missing a code · tap to fill from BSE online' : 'Every stock has ISIN and BSE code'; }))()],
     ['brokers', '🏦', 'Brokers, banks & accounts', 'Fix which broker / bank each account is with · add new ones'],
     ['ticker', '📡', 'Live ticker', 'Moving ticker on / off and speed · gold ₹, silver ₹, NCDEX pepper futures & spot'],
-    ['strips', '📊', 'Price strips', 'Both, market only, my shares only or none'],
+    ['strips', '📊', 'Live strip content', 'Market, my shares, both or hidden'],
     ['prices', '⚡', 'Live prices & data sources', S.settings.liveExchange ? 'NSE / BSE first, Yahoo fallback' : 'Yahoo only (~15 min delayed)'],
     ['security', '🔒', 'Security, PIN & fingerprint', S.settings.pin ? `PIN on${(window.Secure && Secure.bio.enrolled() ? ' · fingerprint / Face ID on' : '')}${(S.settings.lockOnOpen ? ' · locks when opened' : ' · required for profiles')}` : 'No PIN set'],
     ['apikeys', '🔑', 'API keys & live data', apiKeysSummary()],

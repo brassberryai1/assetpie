@@ -10351,10 +10351,11 @@ html.shell-box .drawer { overscroll-behavior: contain; }
    rows around it; the label is plain text again, and no row in the menu is squeezed under another */
 html.shell-box .overflow-menu > * { flex: 0 0 auto; }
 .overflow-menu .nav-theme-control span:last-child { display: block; width: auto; height: auto; flex: 1 1 auto; border-radius: 0; background: none; color: inherit; font-size: inherit; text-align: left; white-space: normal; }
-/* 7.159: my shares strip */
-.my-strip { display: flex; gap: 14px; align-items: center; overflow-x: auto; white-space: nowrap; flex: 0 0 auto; padding: 6px 12px; font-size: 13px; background: var(--bg); scrollbar-width: none; }
-.my-strip i { font-style: normal; }
-.my-strip .up { color: #16a34a; }
-.my-strip .dn { color: #e5484d; }
 html.hide-market #liveBar { display: none !important; }
-html.shell-box .my-strip { margin-left: var(--shell-left, 0px); }
+/* 7.161: light live strip with dark text in every theme; gains green, losses red */
+html body #liveBar#liveBar { background: #f4f6fa !important; color: #14181f !important; }
+html body #liveBar#liveBar * { color: #14181f !important; text-shadow: none !important; }
+html body #liveBar#liveBar .lb-live, html body #liveBar#liveBar .lb-chip { background: transparent !important; }
+html body #liveBar#liveBar .ms-title { font-weight: 700; }
+html body #liveBar#liveBar :is(.lq-up .lq-c, .lq-up .lq-a, .ms-up) { color: #0a7d33 !important; }
+html body #liveBar#liveBar :is(.lq-dn .lq-c, .lq-dn .lq-a, .ms-dn) { color: #c4232b !important; }

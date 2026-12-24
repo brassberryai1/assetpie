@@ -1,0 +1,33 @@
+# One-shot: css/all.css is 1.17 MB, past the GitHub web editor's replace limit, so this applies the 7.161 strip
+# styles from the repo itself and removes itself and its script in the same commit.
+name: Apply 7.161 CSS
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-7161.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apply-7161
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the 7.161 strip styles
+        run: |
+          python3 css/apply7161.py
+          tail -9 css/all.css
+      - name: Commit and remove this workflow
+        run: |
+          git config user.name "MarketPulse data"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -q .github/workflows/apply-7161.yml css/apply7161.py
+          git add -A
+          git commit -m "7.161: live strip styles in css/all.css"
+          git fetch origin main
+          git rebase -X theirs origin/main
+          git push origin HEAD:main

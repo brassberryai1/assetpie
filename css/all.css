@@ -10325,3 +10325,10 @@ body{font-variant-numeric:tabular-nums}
    bar instead of being cut in half across the boundary. */
 .sheet-head { position: relative; z-index: 3; }
 .sheet-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: var(--bg); pointer-events: none; }
+/* 7.159: my shares strip */
+.my-strip { display: flex; gap: 14px; align-items: center; overflow-x: auto; white-space: nowrap; flex: 0 0 auto; padding: 6px 12px; font-size: 13px; background: var(--bg); scrollbar-width: none; }
+.my-strip i { font-style: normal; }
+.my-strip .up { color: #16a34a; }
+.my-strip .dn { color: #e5484d; }
+html.hide-market #liveBar { display: none !important; }
+html.shell-box .my-strip { margin-left: var(--shell-left, 0px); }

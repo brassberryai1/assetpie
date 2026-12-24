@@ -1,7 +1,0 @@
-/* 7.159: my shares strip */
-.my-strip { display: flex; gap: 14px; align-items: center; overflow-x: auto; white-space: nowrap; flex: 0 0 auto; padding: 6px 12px; font-size: 13px; background: var(--bg); scrollbar-width: none; }
-.my-strip i { font-style: normal; }
-.my-strip .up { color: #16a34a; }
-.my-strip .dn { color: #e5484d; }
-html.hide-market #liveBar { display: none !important; }
-html.shell-box .my-strip { margin-left: var(--shell-left, 0px); }

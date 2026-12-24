@@ -7,6 +7,26 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
 
+## New in 7.160
+
+Settings > Price strips lets you show both strips, one or none. The my shares strip now shows your top 30 by value, today's top 10 gainers and top 10 losers.
+
+## New in 7.159
+
+live share prices from Upstox while the market is open, and a new strip of your shares under the NSE / BSE ticker.
+
+## New in 7.158
+
+Bulky price cache and auto backup moved to IndexedDB; clearer Upstox token message; Upstox error code in the error report.
+
+## New in 7.157
+
+Unused opening-cover pictures and videos removed.
+
+## New in 7.153
+
+App shell: each screen scrolls inside its own box (`#main`) between the top bar and the bottom menu; the page itself no longer scrolls (`js/app/scrollbox-7-153.js` points `window.scrollY` / `scrollTo` / `scrollBy` and window `scroll` at the box, so scroll memory, pull-to-refresh and the sheet lock are unchanged). The data strip and ticker line up with the docked sidebar or phone icon rail, the box keeps clear of a floating bottom menu and the + button, one menu is open at a time, and the ⋮ menu's theme row is laid out as text.
+
 ## New in 7.38
 
 Family cloud reads `access/{family}` first and names the exact problem: rules unpublished (403), the document or the emails array missing, or the Gmail not listed.

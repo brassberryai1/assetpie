@@ -16,8 +16,13 @@ function snapStamp(t) {
   } catch (e) { return 0; }
 }
 function snapRows() { try { return (S && S.holdings) ? S.holdings.length : 0; } catch (e) { return 0; } }
-// newest quote timestamp in this device's cache: when prices were last fetched here
+// when prices were last fetched here.
+// 7.156: this is the same clock the portfolio line under the strip uses (priceNewest), so the two cannot show two
+// different times for the same prices. The reading itself was already right; what was wrong was that the strip was
+// drawn once at load and never again, so it kept the time of the previous session's last quote while the figures
+// under it moved on. The redraw at the end of this file is the other half of the fix.
 function snapFetchTs() {
+  try { if (typeof priceNewest === 'function') { const t = priceNewest(); if (t) return t; } } catch (e) { }
   let mx = 0;
   try {
     Object.keys(CACHE.quotes || {}).forEach(function (k) {
@@ -94,3 +99,19 @@ function snapOpen() {
 }
 document.addEventListener('DOMContentLoaded', function () { try { snapDraw(); } catch (e) { } });
 setTimeout(function () { try { snapDraw(); } catch (e) { } }, 1500);
+
+// 7.156: the strip reports when prices were fetched here, so it has to move with the prices. It is redrawn after
+// every render (the app renders when a price refresh finishes) and on a slow tick while the screen is visible.
+// snapDraw only writes when the text has changed, so a redraw with nothing new costs nothing.
+(function () {
+  try {
+    if (typeof window.render === 'function' && !window.render._snapWrapped) {
+      const r0 = window.render;
+      const wrapped = function () { const out = r0.apply(this, arguments); try { snapDraw(); } catch (e) { } return out; };
+      wrapped._snapWrapped = true;
+      window.render = wrapped;
+    }
+  } catch (e) { }
+  try { setInterval(function () { try { if (!document.hidden) snapDraw(); } catch (e) { } }, 20000); } catch (e) { }
+  try { document.addEventListener('visibilitychange', function () { try { if (!document.hidden) snapDraw(); } catch (e) { } }); } catch (e) { }
+})();

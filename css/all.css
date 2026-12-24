@@ -10325,6 +10325,32 @@ body{font-variant-numeric:tabular-nums}
    bar instead of being cut in half across the boundary. */
 .sheet-head { position: relative; z-index: 3; }
 .sheet-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: var(--bg); pointer-events: none; }
+
+/* == 7.153: app shell ==
+ * The screen scrolls inside its own box (#main) between the top bar and the bottom menu; the page itself stays still
+ * (js/app/scrollbox-7-153.js points window.scrollY / scrollTo at the box). Nothing slides under the bars, and the box
+ * is its own layer, so no card, chart or sticky header inside a screen can sit on top of a menu.
+ * Layers, lowest first: screen 1 · "+" button 15 · docked sidebar 25 · data strip 29 · top bar 30 · bottom menus 40 ·
+ * nav "+" and side panel 45 · nav menu 46 · "+" menu 52 · scrim 60 · drawer 61 · sheets and dialogs 90. */
+html.shell-box, html.shell-box body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.shell-box #app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-bottom: var(--shell-bottom, 0px); }
+html.shell-box .topbar { position: relative !important; top: auto !important; flex: 0 0 auto; }
+html.shell-box .topbar .overflow-menu { z-index: 70; max-height: calc(100dvh - var(--top-h) - 80px); overflow-y: auto; overscroll-behavior: contain; }
+html.shell-box .snap-strip { position: relative !important; top: auto !important; flex: 0 0 auto; margin-left: var(--shell-left, 0px) !important; width: auto !important; max-width: none !important; }
+html.shell-box .livebar { position: relative !important; top: auto !important; flex: 0 0 auto; margin-left: var(--shell-left, 0px) !important; width: auto !important; max-width: none !important; }
+html.shell-box .ptr { flex: 0 0 auto; }
+html.shell-box #main { flex: 1 1 auto; min-height: 0 !important; height: auto; width: auto; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; position: relative; z-index: 1; isolation: isolate; scroll-padding-top: 8px; }
+/* the last card can always scroll clear of the round "+" button */
+html.shell-box #main::after { content: ""; display: block; height: 84px; }
+html.shell-box body.has-sheet { position: static !important; top: auto !important; }
+html.shell-box body.has-sheet #main { overflow: hidden; }
+/* menus never run off the screen; long ones scroll inside themselves */
+html.shell-box .fab-menu, html.shell-box .nav-fab-menu { max-height: calc(100dvh - var(--top-h) - var(--shell-bottom, 0px) - 120px); overflow-y: auto; overscroll-behavior: contain; }
+html.shell-box .drawer { overscroll-behavior: contain; }
+/* the "Switch menu to Light/Dark" row inside ⋮ took the 30 px icon-box style on its label, so the words ran over the
+   rows around it; the label is plain text again, and no row in the menu is squeezed under another */
+html.shell-box .overflow-menu > * { flex: 0 0 auto; }
+.overflow-menu .nav-theme-control span:last-child { display: block; width: auto; height: auto; flex: 1 1 auto; border-radius: 0; background: none; color: inherit; font-size: inherit; text-align: left; white-space: normal; }
 /* 7.159: my shares strip */
 .my-strip { display: flex; gap: 14px; align-items: center; overflow-x: auto; white-space: nowrap; flex: 0 0 auto; padding: 6px 12px; font-size: 13px; background: var(--bg); scrollbar-width: none; }
 .my-strip i { font-style: normal; }

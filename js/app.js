@@ -6,7 +6,7 @@ var $ = (s, r) => { return (r || document).querySelector(s); };
 var $$ = (s, r) => { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 var STATE_KEY = 'fp_state_v1', CACHE_KEY = 'fp_cache_v1', AUTO_BACKUP_KEY = 'fp_state_v1_auto_backup';
-var APP_VERSION = '7.156';
+var APP_VERSION = '7.160';
 // 3.14: Home top holdings show the invested value (FD: principal); % change list, heatmap tiles and Stocks / Mutual funds rows show today's ₹ move per share / unit (LTP or NAV minus previous close)
 // 3.13: faster start: js/app.js is split into js/app/*.js; Home loads first, other screens, xlsx, pdf.js, signals and PDFs load on first use (js/app/lazy.js). 3.12: Home 'sorted by % change' rows show LTP (NAV for funds) and today's ₹ gain (overall ₹ P&L in Overall mode)
 // 3.11: the name and the line under it come from Settings › App name (js/appname.js); before the state loads (sign-in,
@@ -45,11 +45,11 @@ function bkStore(mode, fn) {
 function logFail(what, e) { try { ErrLog.note('storage', what + ': ' + ((e && e.message) || e)); } catch (x) { } }
 // keeps the newest BK_KEEP snapshots, a second place beside localStorage
 function bkPut(snapshot) {
-  bkStore('readwrite', st => {
+  return bkStore('readwrite', st => {
     st.put(JSON.parse(JSON.stringify(snapshot)));
     const k = st.getAllKeys();
     k.onsuccess = () => { k.result.slice(0, -BK_KEEP).forEach(x => { st.delete(x); }); };
-  }).catch(e => { logFail('backup copy', e); });
+  }).then(() => typeof indexedDB !== 'undefined').catch(e => { logFail('backup copy', e); return false; });
 }
 function bkList() { return bkStore('readonly', st => st.getAll()).then(l => (l || []).reverse()).catch(() => []); }
 function bkClear() { bkStore('readwrite', st => st.clear()).catch(e => { logFail('backup delete', e); }); }
@@ -164,6 +164,8 @@ function load() {
   });
   try { CACHE = JSON.parse(localStorage.getItem(CACHE_KEY)) || {}; } catch (e) { CACHE = {}; }
   CACHE.quotes = CACHE.quotes || {}; CACHE.navs = CACHE.navs || {}; CACHE.news = CACHE.news || {};
+  cacheHydrate();
+  try { localStorage.removeItem('fp_cover_p'); localStorage.removeItem('fp_cover_w'); } catch (e) { } // the cover picker is gone
   // 2.10.1: broker fund codes (Angel One 0P0001RK6R...) saved as stocks are mutual funds: checked on every open (all folders)
   mfReclassify(raw);
 }
@@ -176,7 +178,8 @@ function save() {
   acctChanged(); // 2.9.0: queue an encrypted upload to Google Drive
   if (typeof famChanged === 'function') famChanged(); // 7.35: family cloud (Firebase)
 }
-var autoBackupFailed = false;
+var autoBackupFailed = false, AUTO_AT_KEY = 'fp_auto_bk_at';
+function autoBackupAt() { try { return +localStorage.getItem(AUTO_AT_KEY) || 0; } catch (e) { return 0; } }
 function autoBackupPrefs() {
   const p = S && S.settings && S.settings.autoBackup;
   return { enabled: !p || p.enabled !== false, frequency: p && p.frequency === 'daily' ? 'daily' : 'weekly' };
@@ -188,29 +191,66 @@ function maybeAutoBackup() {
   let prior = null;
   try { prior = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || 'null'); } catch (e) { }
   const interval = prefs.frequency === 'daily' ? 86400000 : 604800000;
-  if (prior && isFinite(prior.createdAt) && Date.now() - prior.createdAt < interval) return;
+  const at = autoBackupAt() || (prior && prior.createdAt);
+  if (at && Date.now() - at < interval) return;
   const d = new Date();
   const snapshot = { app: 'DugarPortfolio', version: C.STATE_VERSION, appVersion: APP_VERSION, exportedAt: d.toISOString(), createdAt: d.getTime(), sections: ['portfolio', 'settings'], state: S };
-  bkPut(snapshot);
-  try { localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(snapshot)); }
-  catch (e2) { logFail('auto backup', e2); autoBackupFailed = true; toast('Automatic local backup failed: device storage is full'); }
+  bkPut(snapshot).then(ok => {
+    try {
+      if (ok) { localStorage.removeItem(AUTO_BACKUP_KEY); localStorage.setItem(AUTO_AT_KEY, String(snapshot.createdAt)); }
+      else localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(snapshot));
+    } catch (e2) { logFail('auto backup', e2); autoBackupFailed = true; toast('Automatic local backup failed: device storage is full'); }
+  });
 }
+// 7.158: bulky, re-fetchable parts of the price cache live in IndexedDB; localStorage keeps the small rest
+var HEAVY = ['candles', 'charts', 'news', 'hist', 'sig', 'stats', 'events', 'sh'], cacheDbP = null, cacheReady = null;
+function cacheDb(mode, fn) {
+  if (typeof indexedDB === 'undefined') return Promise.reject(new Error('no IndexedDB'));
+  cacheDbP = cacheDbP || new Promise((res, rej) => {
+    const r = indexedDB.open('mp_cache', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('c'); };
+    r.onsuccess = () => { res(r.result); }; r.onerror = () => { rej(r.error); };
+  });
+  return cacheDbP.then(db => new Promise((res, rej) => {
+    const tx = db.transaction('c', mode), q = fn(tx.objectStore('c'));
+    tx.oncomplete = () => { res(q && q.result); }; tx.onerror = tx.onabort = () => { rej(tx.error); };
+  }));
+}
+function cacheHydrate() {
+  cacheReady = cacheDb('readonly', st => st.get('heavy')).then(d => {
+    Object.keys(d || {}).forEach(k => {
+      const now = CACHE[k];
+      if (now === undefined) CACHE[k] = d[k];
+      else if (now && typeof now === 'object' && !Array.isArray(now)) CACHE[k] = Object.assign({}, d[k], now);
+    });
+    return true;
+  }).catch(() => false);
+}
+function cacheClear() { cacheDb('readwrite', st => st.clear()).catch(() => { }); }
 var cacheTimer;
 function saveCache() {
   clearTimeout(cacheTimer);
   cacheTimer = setTimeout(() => {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(CACHE)); }
+    (cacheReady || Promise.resolve(false)).then(ok => {
+      if (!ok) return writeCacheLocal(CACHE);
+      const heavy = {}, light = {};
+      Object.keys(CACHE).forEach(k => { (HEAVY.indexOf(k) >= 0 ? heavy : light)[k] = CACHE[k]; });
+      return cacheDb('readwrite', st => st.put(JSON.parse(JSON.stringify(heavy)), 'heavy')).then(() => writeCacheLocal(light), () => writeCacheLocal(CACHE));
+    });
+  }, 300);
+}
+function writeCacheLocal(data) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); }
     catch (e) {
       // 2.19.10: storage full (three apps share this site's storage): drop what can be fetched again, keep the prices
-      CACHE.news = {}; CACHE.charts = {};
-      Object.keys(CACHE.candles || {}).forEach(k => {
-        const L = CACHE.candles[k];
+      data.news = {}; data.charts = {};
+      Object.keys(data.candles || {}).forEach(k => {
+        const L = data.candles[k];
         const ks = Object.keys(L).sort();
         while (ks.length > 10) delete L[ks.shift()];
       });
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(CACHE)); } catch (e2) { try { console.warn('cache not saved: storage full'); logFail('price cache', e2); } catch (e3) { } }
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e2) { try { console.warn('cache not saved: storage full'); logFail('price cache', e2); } catch (e3) { } }
     }
-  }, 300);
 }
 
 // ---------------- network (native bridge = no CORS) ----------------

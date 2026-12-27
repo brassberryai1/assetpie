@@ -1,0 +1,41 @@
+# One-shot, second attempt: bring assetpie level with marketpulse-pro, file for file.
+# The first attempt committed correctly (84 files) but GitHub refused the push because its token may not create or
+# update workflow files without the `workflows` permission, which a workflow's own token does not have. So the
+# .github/ directory is left alone here - assetpie keeps its own workflow files - and everything else is mirrored.
+# This removes itself and the first attempt's file in the same commit.
+name: Mirror from marketpulse-pro (2)
+on:
+  push:
+    paths:
+      - '.github/workflows/mirror2.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dest
+      - name: Copy marketpulse-pro over this repository
+        run: |
+          git clone --depth 1 https://github.com/brassberryai1/marketpulse-pro.git src
+          cd dest
+          rsync -a --delete --exclude '.git/' --exclude '.github/' ../src/ ./
+          echo "files now: $(git ls-files | wc -l)"
+          grep -m1 "APP_VERSION" js/app.js
+          grep -m1 "b2-web-v" sw.js
+      - name: Commit and remove both mirror workflows
+        run: |
+          cd dest
+          git config user.name "MarketPulse data"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -q --ignore-unmatch .github/workflows/mirror.yml .github/workflows/mirror2.yml
+          git add -A
+          git commit -m "mirror: assetpie brought level with marketpulse-pro"
+          git push origin HEAD:main

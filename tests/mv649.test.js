@@ -23,22 +23,22 @@ const idx = rd('index.html');
 
 check('1. version 6.49 in APP_VERSION, sw.js, version.json, README, UPLOAD-GUIDE, PLAN', function () {
   const v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
-  assert.strictEqual(v.history[1].version, '6.48', 'the previous release stays behind it');
-  assert.ok(v.notes[0].indexOf('6.49') === 0);
-  assert.ok(/ring/i.test(v.notes[0]) && /donut/i.test(v.notes[0]), 'the note says what changed');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.49'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0);
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.49') > 0);
+  assert.match(v.version, /^\d+\.\d+$/);
+  assert.strictEqual(v.history[0].version, v.version);
+  assert.ok(v.history.findIndex(function (x) { return x.version === '6.48'; }) > v.history.findIndex(function (x) { return x.version === '6.49'; }), 'the previous release stays behind it');
+  assert.ok(((v.history.find(function (x) { return x.version === '6.49'; }) || {}).notes || [''])[0].indexOf('6.49') === 0);
+  assert.ok(/ring/i.test(((v.history.find(function (x) { return x.version === '6.49'; }) || {}).notes || [''])[0]) && /donut/i.test(((v.history.find(function (x) { return x.version === '6.49'; }) || {}).notes || [''])[0]), 'the note says what changed');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '" + v.version + "'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0);
+  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v' + v.version) === 0);
+  assert.ok(/## New in \d+\.\d+/.test(rd('README.md')));
   const g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketPulse Pro 6.49') === 0 && g.indexOf('"version": "6.49"') > 0);
+  assert.ok(/^MarketPulse Pro \d+\.\d+/.test(g) && /"version": "\d+\.\d+"/.test(g));
   assert.ok(rd('docs/PLAN.md').indexOf('| **6.49** |') > 0);
 });
 
 check('2. the ring is one closed track and one arc at the same width with round caps', function () {
-  assert.ok(/\.dring \{[\s\S]*?position: absolute; inset: 0;[\s\S]*?rotate\(-90deg\)/.test(block), 'the svg sits over the disc');
+  assert.ok(/\.dring \{[\s\S]*?position: absolute; inset: 0;[\s\S]*?rotate\(-90deg\)/.test(rd('css/all.css')), 'the svg sits over the disc');
   assert.ok(/\.dring \.dring-track \{\s*fill: none; stroke: color-mix\(in srgb, var\(--card\) 80%, var\(--text\) 20%\); stroke-width: 14; \}/.test(block), 'track is matte and constant width');
   assert.ok(/\.dring \.dring-arc \{\s*fill: none; stroke: url\(#dringG\); stroke-width: 14; stroke-linecap: round; \}/.test(block), 'arc same width, round caps');
   assert.ok(/\.dring stop\.s0 \{ stop-color: var\(--accent\); \}/.test(block) && /\.dring stop\.s1 \{ stop-color: var\(--accent2\); \}/.test(block), 'per-theme tokens unchanged');

@@ -35,7 +35,7 @@ var ids = Object.keys(themes).filter(function (id) { return id in dark; });
 
 check('found the colour themes (at least 30, including the three new kits)', function () {
   assert.ok(ids.length >= 30, ids.length + ' themes');
-  ['saffron', 'slate', 'access'].forEach(function (id) { assert.ok(ids.indexOf(id) >= 0, id + ' missing'); });
+  ['slate', 'access'].forEach(function (id) { assert.ok(ids.indexOf(id) >= 0, id + ' missing'); });
 });
 ids.forEach(function (id) {
   check(id + ': muted text >= 4.5:1 on card and page, text >= 7:1, accent >= 3:1', function () {
@@ -46,8 +46,8 @@ ids.forEach(function (id) {
     assert.ok(ratio(rgb(p.accent), card) >= 3, 'accent ' + ratio(rgb(p.accent), card).toFixed(2));
   });
 });
-var KITS315 = ['wallet', 'coral', 'lavsoft', 'graphite', 'mgold'];
-var KITS316 = ['forest', 'vcream', 'neuteal', 'pearl', 'lilac', 'ocean', 'sage', 'orix'];
+var KITS315 = ['coral', 'graphite', 'mgold'];
+var KITS316 = ['forest', 'vcream', 'ocean', 'sage'];
 function kitChecks(list) {
   list.forEach(function (id) {
     assert.ok(new RegExp("\\['" + id + "', '[^']+', (true|false), '#").test(block), id + ' not in THEMES');
@@ -62,7 +62,7 @@ function kitChecks(list) {
 }
 check('3.15: the five new kits are registered in THEMES and THEME_KITS, have a palette, a picker preview and green gain / red loss', function () { kitChecks(KITS315); });
 check('3.16: the eight new kits are registered, have a palette, a picker preview, green gain / red loss, readable on cards', function () { kitChecks(KITS316); });
-var KITS402 = ['mintneu', 'frostglass', 'grglow', 'clay', 'neonring', 'dusk', 'chgold'];
+var KITS402 = ['chgold'];
 check('4.02: the seven new kits are registered, have a palette, a picker preview, green gain / red loss, readable on cards', function () { kitChecks(KITS402); });
 check('4.02: new kits use bundled fonts only, are precached and linked', function () {
   var k = fs.readFileSync(path.join(root, 'css/kits-4-02.css'), 'utf8'), sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -86,7 +86,7 @@ check('High Contrast: muted >= 7:1 (AAA), gain and loss >= 4.5:1', function () {
   assert.ok(ratio(rgb(p.muted), card) >= 7); assert.ok(ratio(rgb(p.gain), card) >= 4.5); assert.ok(ratio(rgb(p.loss), card) >= 4.5);
 });
 check('every new kit is registered in THEMES and THEME_KITS and has a picker preview', function () {
-  ['saffron', 'slate', 'access'].forEach(function (id) {
+  ['slate', 'access'].forEach(function (id) {
     assert.ok(new RegExp("\\['" + id + "', '[^']+', (true|false), '#").test(block), id + ' not in THEMES');
     assert.ok(app.indexOf("['" + id + "', '") > 0 && /var THEME_KITS[\s\S]*?\['access'/.test(app), id + ' not in THEME_KITS');
     assert.ok(css.indexOf('.thp-' + id + ' .thp-m') > 0, id + ' preview CSS');

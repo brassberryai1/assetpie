@@ -19,7 +19,7 @@
 .lb-t { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lb-t:empty { display: none; }
 /* 2.16.0 moving ticker: JS moves .lb-run with translate3d (no layout), copies repeat it seamlessly */
-.lb-track.lb-mq { overflow: hidden; scroll-snap-type: none; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 94%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 94%, transparent); }
+.lb-track.lb-mq { overflow: hidden; scroll-snap-type: none; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; padding-left: 14px; mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 94%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 94%, transparent); }
 .lb-track.lb-mq.dragging { cursor: grabbing; }
 .lb-track.lb-mq .lb-run { will-change: transform; backface-visibility: hidden; }
 .lb-track.lb-mq .lb-chip { scroll-snap-align: none; }

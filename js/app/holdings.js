@@ -272,7 +272,10 @@ function soldSectionHtml(lock) {
  * sixth folded into "others" so the ring stays readable, and the percentage printed next to each name so the
  * ring is never the only place a number lives. The denominator is stated in words under it: it is the value of
  * the rows this screen is showing right now, not of the whole portfolio, because the chips above can filter. */
-function weightDonutHtml(rows, total) {
+// 7.181: the ring's percentages are shares of the figure the list prints under it, so the slices always add up to that
+// total. It used to divide by trading + non-trading only, so with unlisted / zero-value rows on screen the pie and the
+// total disagreed by exactly their value - the rupee he would notice. The unlisted value is now its own slice.
+function weightDonutHtml(rows, total, deadVal) {
   if (!(total > 0) || !rows || !rows.length) return '';
   var named = rows.slice().sort(function (a, b) { return (+b.value || 0) - (+a.value || 0); });
   var top = named.slice(0, 6);
@@ -281,7 +284,10 @@ function weightDonutHtml(rows, total) {
   var parts = top.map(function (r, i) {
     return { label: holdLabel(r), n: +r.value || 0, cls: 'w' + (i + 1) };
   });
-  if (restVal > 0) parts.push({ label: rest.length + ' others', n: restVal, cls: 'w7' });
+  // 7.181: the unlisted / zero-value rows are part of the total the list prints, so their value sits inside the ring's
+  // last slice instead of being left out of it - the slices now add up to exactly the total printed under the ring.
+  var deadN = +deadVal || 0;
+  if (restVal > 0 || deadN > 0) parts.push({ label: (rest.length ? rest.length + ' others' : '') + (deadN > 0 ? (rest.length ? ' + unlisted' : 'Unlisted / zero') : ''), n: restVal + deadN, cls: 'w7' });
   var ring = chartDonut(parts, 104);
   var key = parts.map(function (p) {
     var pc = (p.n / total) * 100;
@@ -506,6 +512,17 @@ function openAuditData() {
     };
   }, '', { size: 'form' });
 }
+/* 7.177: the trading total and the non-trading line that belongs under it. A holding with no price from any source -
+ * not in the bhavcopy, no live quote, no statement price, no NAV - has no market value, so it is kept out of the trading
+ * figures and named here with its count and the value it carries. The grand total under it counts it, so the figure he
+ * reads as his net worth does not move: only the split does. A row with an old or stale price is not here - it has a price. */
+function tradeSplitHtml(split, deadVal, deadView) {
+  if (deadView || !split || !split.nonTradingCount) return '';
+  const n = split.nonTradingCount;
+  const grand = split.trading + split.nonTrading + (+deadVal || 0);
+  return `<div class="nt-line"><div class="nt-l"><span class="badge warn">NON-TRADING</span> <b>${n} holding${(n === 1 ? '' : 's')} · ${C.fmtShort(split.nonTrading)}</b><small>no market price from any source · shown at what they cost · kept out of the trading value above</small></div>`
+    + `<div class="nt-r"><b>Total incl. non-trading ${C.fmtShort(grand)}</b><small>trading ${C.fmtShort(split.trading)} + non-trading ${C.fmtShort(split.nonTrading)}${((+deadVal > 0) ? ' + the unlisted/delisted list below' : '')}</small></div></div>`;
+}
 function renderHoldings(el, opts) {
   opts = opts || {};
   holdFilter = opts.filter || mainHoldFilter;
@@ -522,11 +539,17 @@ function renderHoldings(el, opts) {
   const deadRows = rows.filter(r => { return deadKind(r); });
   if (holdFilter.cls === 'dead') { rows = deadRows; }
   else rows = rows.filter(r => { return !deadKind(r); });
+  // 7.177: the four figures on the strip are the trading figures. A row with no price from any source is not a market
+  // value, so it is kept out of all four (value, invested, P&L and today) instead of sitting in the total at its cost;
+  // it is named on its own line right under them, and the grand total under that still counts it.
+  const split = C.tradeSplit(rows);
+  // the grand total must be the same figure he had before the split: every row in scope at its own value
+  const deadVal = deadRows.reduce((s, r) => { return s + (+r.value || 0); }, 0);
   let inv = 0;
   let val = 0;
   let pnl = 0;
   let day = 0;
-  rows.forEach(r => { inv += r.invested; val += r.value; pnl += r.pnl; day += r.dayChange; });
+  rows.forEach(r => { if (C.hasNoPrice(r)) return; inv += r.invested; val += r.value; pnl += r.pnl; day += r.dayChange; });
   let h = (opts.top || '') + '<div class="toolbar"><input class="search" id="hq" placeholder="Search ' + (lock === 'stock' ? 'stocks' : (lock === 'mf' ? 'mutual funds' : 'holdings')) + '" value="' + esc(holdFilter.q) + '">';
   h += `<button class="btn ghost sm" id="sortBtn">⇅ ${esc((SORTS.filter(s => { return s[0] === S.settings.sort; })[0] || SORTS[0])[1])}${(S.settings.sortDir === 'asc' ? ' ↑' : ' ↓')}</button>`;
   h += `<button class="btn ghost sm" id="auditBtn" type="button" title="Check every holding's symbol, ISIN and price against the source">🩺 Audit data</button></div>`;
@@ -554,8 +577,11 @@ function renderHoldings(el, opts) {
   const isinCheck = missIsin + (typeof suspectHoldings === 'function' ? suspectHoldings().length : 0);
   if (isinCheck && !comb) h += `<div class="row wrap gap" style="margin:8px 0"><button type="button" class="btn sm ghost" data-fillisin="1">🆔 Fix ISINs${(missIsin ? ` (${missIsin} missing)` : '')}</button><span class="small muted">the Screener reads a company by ISIN · you tick each row</span></div>`;
   if (comb) h += renderCombined(t);
-  else h += `<div class="sum-strip"><div><span class="muted">Value</span><b>${C.fmtShort(val)}</b>${((holdFilter.cls !== 'dead' && deadTotal(deadRows) > 0) ? `<small>trading only · ${C.fmtShort(deadTotal(deadRows))} non trading kept apart below</small>` : '')}</div><div><span class="muted">Invested</span><b>${C.fmtShort(inv)}</b></div><div><span class="muted">P&amp;L</span><b class="${cls(pnl)}">${sgn(pnl, C.fmtShort)}</b></div><div><span class="muted">${dayWord()}</span><b class="${cls(day)}">${sgn(day, C.fmtShort)}</b></div></div>`;
-  if (!comb && rows.length > 1 && holdFilter.cls !== 'dead') h += weightDonutHtml(rows, val);   // 6.98: the weight donut
+  else h += `<div class="sum-strip"><div><span class="muted">Value</span><b>${C.fmtShort(val)}</b>${((holdFilter.cls !== 'dead' && (split.nonTradingCount || deadTotal(deadRows) > 0)) ? '<small>trading only</small>' : '')}</div><div><span class="muted">Invested</span><b>${C.fmtShort(inv)}</b></div><div><span class="muted">P&amp;L</span><b class="${cls(pnl)}">${sgn(pnl, C.fmtShort)}</b></div><div><span class="muted">${dayWord()}</span><b class="${cls(day)}">${sgn(day, C.fmtShort)}</b></div></div>`;
+  // 7.177: the holdings with no price anywhere, named where the total is, with their count and the value they carry,
+  // and the grand total under it so his own figure never moves by a rupee - only the split does.
+  if (!comb) h += tradeSplitHtml(split, deadVal, holdFilter.cls === 'dead');
+  if (!comb && rows.length > 1 && holdFilter.cls !== 'dead') h += weightDonutHtml(rows, val + split.nonTrading + (+deadVal || 0), deadVal);   // 6.98: the weight donut · 7.181: the same total the list prints
   if (comb) { }
   else if (!rows.length) h += `<div class="card empty"><div class="em">📭</div>${(S.holdings.length ? 'No holdings match these filters.' : 'No holdings yet. Tap + to add one, or use Import.')}</div>`;
   else if (foldersOn || S.settings.sort === 'member') h += foldTreeHtml(rows);

@@ -1,17 +1,131 @@
 {
- "version": "7.161",
+ "version": "7.182",
  "notes": [
-  "7.161: your top 30, top 10 gainers and top 10 losers now run inside the live strip; the separate share strip is removed. The live strip is light with dark text.",
-  "7.160: Settings > Price strips lets you show both strips, one or none. The my shares strip now shows your top 30 by value, today's top 10 gainers and top 10 losers.",
-  "7.159: live share prices from Upstox while the market is open, and a new strip of your shares under the NSE / BSE ticker.",
-  "7.158: fixes for the storage-full errors (bulky price data and the automatic backup now use the larger on-device database), a clearer message when Upstox refuses the token, and the error report now records Upstox's error code.",
-  "7.157: removed the pictures and videos the app no longer uses (old opening covers), to make it much smaller. The opening picture, app backgrounds and the net worth background video stay.",
-  "7.156: two fixes from the morning check. (1) The exchange list the app searches is now rebuilt by a weekly workflow, not by the browser. The browser's download of Upstox's instrument master never completed - a plain CORS fetch of it ends in \"Failed to fetch\" while an opaque no-cors request to the same URL succeeds - so the list had been frozen at 10 Dec and every company listed since was missing from search and had no ISIN for its Upstox price key. data/stock-list.json is now 6,088 companies as of 24 Dec against 6,054 on 10 Dec, and .github/workflows/stock-list.yml keeps it current every Monday. The app reads its own origin only, which also takes a 65 MB parse off the phone. (2) The strip under the top bar said when prices were fetched here but was drawn once at load and never again, so it kept the previous session's time while the figures under it moved on: it now follows the same clock as the portfolio line and is redrawn whenever the app renders.",
-  "7.155: the lazy screen list can no longer break the app. Every name in it is looked up instead of named directly, so a screen that is removed later leaves a console warning naming it rather than a ReferenceError that stops js/app/lazy.js half-way and leaves every screen after it unmarked. A new test, tests/lazy-names.test.js, reads that list and fails if a name in it is no longer defined, so this class of fault is caught before a publish.",
-  "7.154: removed a leftover call to the cover picker in js/app/lazy.js. The picker was removed on his instruction, but its name stayed in the list of screens lazy.js exposes, so that list threw a ReferenceError part-way through and every name after it - Home extras, goals, watchlist notes, earnings, tax helper, background picker, health - was never exposed. Home now loads with a clean console.",
-  "7.153: a tidier screen. Each screen now scrolls inside its own area between the top bar and the bottom menu, so cards no longer slide under the bars, the ticker or the data strip. The data strip and ticker line up with the sidebar and the phone icon rail instead of running under them, the last card scrolls clear of the + button, only one menu is open at a time (+, the three-dot menu, the navigation menu, the side panel, the drawer), and the Switch menu to Light/Dark row in the three-dot menu no longer runs over the rows around it."
+  "7.182: A bhavcopy is now stamped with the session date its own rows carry, never with the date the run asked for. On 25 Dec 2026, an NSE holiday with no file, the archive answered with the 24 Dec file and the run published it as the official close of 25 Dec. The date is now read from the file (DATE1, or TradDt / BizDt in the UDIFF file), a file whose rows are another day is stamped with that day, and a file with no date in it is not used at all. A holiday now leaves the last real session standing with its own date."
  ],
  "history": [
+  {
+   "version": "7.181",
+   "notes": [
+    "7.181: The holdings ring now divides by the same total the list prints under it, so its slices add up to that figure to the rupee. Unlisted and zero-value rows, which the list counts in its total, were left out of the ring before, so the pie and the total disagreed by their value."
+   ]
+  },
+  {
+   "version": "7.180",
+   "notes": [
+    "7.180: The class strip under the net worth total now splits the same way Portfolio Breakdown does, so Gold there is the gold line (SGBs and gold ETFs) and Silver is the silver line. Before this the card could read Stocks ₹48,256 while the breakdown under it read Stocks ₹8,598 - two answers to the same question on one screen."
+   ]
+  },
+  {
+   "version": "7.179",
+   "notes": [
+    "7.179: Portfolio Breakdown now shows Gold and Silver as their own lines: Sovereign Gold Bonds and gold ETFs on Gold, silver ETFs on Silver, and Other > Gold / Silver entries with them. Each line names what is on it (2 SGBs · 1 ETF / share). Nothing moves value: a holding only changes which line it is counted on, so the rows still add up to the same total."
+   ]
+  },
+  {
+   "version": "7.178",
+   "notes": [
+    "7.178: the non-trading line stacks on a phone, so the count, the value and the total all read instead of the total being pushed off the screen"
+   ]
+  },
+  {
+   "version": "7.177",
+   "notes": [
+    "7.177: holdings with no price from any source sit on their own NON-TRADING line under the total; the trading value leaves them out and the total under it still counts them, so net worth does not change"
+   ]
+  },
+  {
+   "version": "7.176",
+   "notes": [
+    "7.176: Fix Soft Slate colour chips click handler to call setThemeChoice/applyTheme"
+   ]
+  },
+  {
+   "version": "7.175",
+   "notes": [
+    "7.175: Stop Last session strip and Theme jump bar from floating over scrolling cards"
+   ]
+  },
+  {
+   "version": "7.174",
+   "notes": [
+    "7.174: Wire Soft Slate colour variants into Home screen SOFT_THEMES and make colour strip single-line"
+   ]
+  },
+  {
+   "version": "7.173",
+   "notes": [
+    "7.173: Fix Soft Slate colour themes CSS variables and single-line colour switcher strip"
+   ]
+  },
+  {
+   "version": "7.172",
+   "notes": [
+    "7.172: Add 4 Soft Slate premium colour-variant themes (Emerald, Royal, Champagne, Rose) with one-tap colour switcher"
+   ]
+  },
+  {
+   "version": "7.171",
+   "notes": [
+    "7.171: Remove Focus, Cockpit, and Wealth & Goals layouts"
+   ]
+  },
+  {
+   "version": "7.170",
+   "notes": [
+    "7.170: Add 3 new Home layouts: Focus / Minimal, Cockpit / Pro Split, and Wealth & Goals"
+   ]
+  },
+  {
+   "version": "7.169",
+   "notes": [
+    "7.169: Tax-Loss Harvesting + 1.25L LTCG meter, MF XIRR vs Nifty 50, What-If SIP/Rebalance simulator, Missing Avg Price alert menu, themecontrast test fix"
+   ]
+  },
+  {
+   "version": "7.168",
+   "notes": [
+    "7.168: Hide theme count label, trim theme list to 99, repair 7 previews, desktop CSS polish, CI tests"
+   ]
+  },
+  {
+   "version": "7.167",
+   "notes": [
+    "7.167: the official close is no longer lost when NSE's archive answers with an empty file. The evening run now retries that answer, on both of NSE's file names, instead of spending its one try on it and falling back to the live feed - which is what happened to the 24 December close. Nothing else changes.",
+    "7.166: the app says the same version everywhere again, and the 7.165 motion finally reaches a phone that still had the 7.164 copy of the app. Your net worth counts up to its figure, the allocation rings draw themselves and the Screener rings sweep to their value - once each time a screen opens, never on a refresh, over in about half a second, and off if your phone asks for reduced motion. Nothing else changes.",
+    "7.165: the app moves when a screen opens. Your net worth counts up to its figure, the allocation rings draw themselves, and the Screener rings sweep to their value. It happens once each time you open a screen, never on a refresh, it is over in about half a second, and it is off if your phone asks for reduced motion. Nothing else changes.",
+    "7.164: your book gets the room it needs before it is written. If the phone is full, the app first clears what it can fetch again - the copies of your book that old updates left behind, the last dashboard picture, then the price cache - and then writes your holdings. Your book, its automatic backup and the undo copies are never the thing that is cleared. If a save still cannot fit, a red bar on the screen says your latest change is not saved, instead of a message that disappears.",
+    "7.163: the price cache keeps itself inside a fixed size, so a full phone no longer stops it updating: the copies of your book that old updates left behind are cleared, the last dashboard picture is dropped first, and a storage failure is reported once instead of on every refresh. The free price relay is now asked at a rate it allows and a refusal pauses it, so the 429 refusals stop.",
+    "7.162: the close now comes from the official NSE bhavcopy again, read from either of NSE's two archive files, and every attempt is written into the run log. When the official close is missing the strip under the top bar says so and names the prices it is showing, instead of calling a live-feed figure the close.",
+    "7.161: your top 30, top 10 gainers and top 10 losers now run inside the live strip; the separate share strip is removed. The live strip is light with dark text.",
+    "7.160: Settings > Price strips lets you show both strips, one or none. The my shares strip now shows your top 30 by value, today's top 10 gainers and top 10 losers.",
+    "7.159: live share prices from Upstox while the market is open, and a new strip of your shares under the NSE / BSE ticker.",
+    "7.158: fixes for the storage-full errors (bulky price data and the automatic backup now use the larger on-device database), a clearer message when Upstox refuses the token, and the error report now records Upstox's error code.",
+    "7.157: removed the pictures and videos the app no longer uses (old opening covers), to make it much smaller. The opening picture, app backgrounds and the net worth background video stay.",
+    "7.156: two fixes from the morning check. (1) The exchange list the app searches is now rebuilt by a weekly workflow, not by the browser. The browser's download of Upstox's instrument master never completed - a plain CORS fetch of it ends in \"Failed to fetch\" while an opaque no-cors request to the same URL succeeds - so the list had been frozen at 10 Dec and every company listed since was missing from search and had no ISIN for its Upstox price key. data/stock-list.json is now 6,088 companies as of 24 Dec against 6,054 on 10 Dec, and .github/workflows/stock-list.yml keeps it current every Monday. The app reads its own origin only, which also takes a 65 MB parse off the phone. (2) The strip under the top bar said when prices were fetched here but was drawn once at load and never again, so it kept the previous session's time while the figures under it moved on: it now follows the same clock as the portfolio line and is redrawn whenever the app renders.",
+    "7.155: the lazy screen list can no longer break the app. Every name in it is looked up instead of named directly, so a screen that is removed later leaves a console warning naming it rather than a ReferenceError that stops js/app/lazy.js half-way and leaves every screen after it unmarked. A new test, tests/lazy-names.test.js, reads that list and fails if a name in it is no longer defined, so this class of fault is caught before a publish.",
+    "7.154: removed a leftover call to the cover picker in js/app/lazy.js. The picker was removed on his instruction, but its name stayed in the list of screens lazy.js exposes, so that list threw a ReferenceError part-way through and every name after it - Home extras, goals, watchlist notes, earnings, tax helper, background picker, health - was never exposed. Home now loads with a clean console.",
+    "7.153: a tidier screen. Each screen now scrolls inside its own area between the top bar and the bottom menu, so cards no longer slide under the bars, the ticker or the data strip. The data strip and ticker line up with the sidebar and the phone icon rail instead of running under them, the last card scrolls clear of the + button, only one menu is open at a time (+, the three-dot menu, the navigation menu, the side panel, the drawer), and the Switch menu to Light/Dark row in the three-dot menu no longer runs over the rows around it."
+   ]
+  },
+  {
+   "version": "7.167",
+   "notes": [
+    "7.167: the official close is no longer lost when NSE's archive answers with an empty file. The evening run now retries that answer, on both of NSE's file names, instead of spending its one try on it and falling back to the live feed - which is what happened to the 24 December close. Nothing else changes."
+   ]
+  },
+  {
+   "version": "7.166",
+   "notes": [
+    "7.166: the app says the same version everywhere again, and the 7.165 motion finally reaches a phone that still had the 7.164 copy of the app. Your net worth counts up to its figure, the allocation rings draw themselves and the Screener rings sweep to their value - once each time a screen opens, never on a refresh, over in about half a second, and off if your phone asks for reduced motion. Nothing else changes."
+   ]
+  },
+  {
+   "version": "7.165",
+   "notes": [
+    "7.165: the app moves when a screen opens. Your net worth counts up to its figure, the allocation rings draw themselves, and the Screener rings sweep to their value. It happens once each time you open a screen, never on a refresh, it is over in about half a second, and it is off if your phone asks for reduced motion. Nothing else changes."
+   ]
+  },
   {
    "version": "7.161",
    "notes": [

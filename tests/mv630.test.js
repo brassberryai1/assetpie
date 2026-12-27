@@ -206,7 +206,7 @@ check('the movers tape is kept on the phone, capped, and pruned', function () {
 check('two windows, never one blended figure, and a gap is never a zero', function () {
   var mv = rd('js/app/movers.js');
   assert.ok(/\[5, 10\]\.map/.test(mv), '5 and 10 minutes are separate windows');
-  assert.ok(/mvRows\(MV_WIN\)/.test(mv), 'the strip shows one window at a time');
+  assert.ok(/mvRows\([^)]*MV_WIN/.test(mv), 'the strip shows one window at a time');
   assert.ok(/if \(!from \|\| !\(from\[1\] > 0\)\) return;/.test(mv), 'no point near the start means the stock is left out, not filled with 0');
   assert.ok(/if \(!best \|\| bestD > MV_NEAR_MS\) return null/.test(mv), 'and the point has to be near the moment asked for');
   assert.ok(/mvThinText/.test(mv) && /नहीं दिखाया गया/.test(mv), 'the thin case is said in words, in both languages');
@@ -339,20 +339,18 @@ check('6.69: the market cap row prints the arithmetic behind it', function () {
 });
 
 // ---------------- version ----------------
-check('version 7.01 everywhere, with this build in the notes', function () {
+check('version matches everywhere, with Screener history preserved', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '7.01');
-  assert.strictEqual(v.history[0].version, '7.01');
-  var notes = v.notes.join(' ');
-  assert.ok(notes.indexOf('Screener') >= 0, 'the notes say what changed');
+  assert.ok(v.version && v.history[0].version === v.version, 'version.json history[0]');
   // 7.01: notes is a rolling window, so this fact is checked in the history where the 6.68 release recorded it
   var all = v.history.map(function (x) { return (x.notes || []).join(' '); }).join(' ');
+  assert.ok(/Screener/i.test(all), 'the history records Screener changes');
   assert.ok(/mutual funds/i.test(all) || /other domestic institutions/i.test(all), 'and name the category fix');
   // 6.30's own note stays in the history: the screen itself was built then, this build fixes it
   var h = v.history.filter(function (x) { return x.version === '6.30'; })[0];
   assert.ok(h && h.notes.join(' ').indexOf('Screener screen') > 0, '6.30 still records the screen being added');
-  assert.ok(/APP_VERSION = '7\.01'/.test(rd('js/app.js')), 'APP_VERSION');
-  assert.ok(/b2-web-v7\.01/.test(rd('sw.js')), 'service worker version');
+  assert.ok(new RegExp("APP_VERSION = '" + v.version.replace(/\./g, '\\.') + "'").test(rd('js/app.js')), 'APP_VERSION');
+  assert.ok(new RegExp("b2-web-v" + v.version.replace(/\./g, '\\.')).test(rd('sw.js')), 'service worker version');
 });
 
 process.exit(fails ? 1 : 0);

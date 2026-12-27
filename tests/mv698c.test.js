@@ -56,7 +56,7 @@ check('the fraction is printed, so a percentage on few checks cannot read as a s
 // ---- the holdings weight donut -------------------------------------------------------------------------------
 var Cstub = { fmtShort: function (v) { return '₹' + Math.round(v).toLocaleString('en-IN'); } };
 var donutStub = function (parts, size) { return '<svg data-parts="' + parts.map(function (p) { return p.cls + ':' + p.n; }).join(',') + '"></svg>'; };
-var donutCode = grab(HOL, /function weightDonutHtml\(rows, total\) \{[\s\S]*?\n\}/) + '\n' + grab(HOL, /function holdLabel\(r\) \{[\s\S]*?\n\}/);
+var donutCode = grab(HOL, /function weightDonutHtml\(rows, total, deadVal\) \{[\s\S]*?\n\}/) + '\n' + grab(HOL, /function holdLabel\(r\) \{[\s\S]*?\n\}/);
 var donut = new Function('esc', 'C', 'chartDonut', donutCode + '; return weightDonutHtml;')(escStub, Cstub, donutStub);
 
 function hold(name, value) { return { name: name, value: value }; }

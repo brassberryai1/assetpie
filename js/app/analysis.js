@@ -301,6 +301,83 @@ function renderAnalysis(el) {
     x += `<div class="card"><h3>Unrealised losses <span class="muted small">could offset gains</span></h3>${(lossH.length ? lossH.map(o => { return `<div class="list-item" data-id="${esc(o.r.id)}"><div class="grow"><div class="li-title">${esc(o.r.name)}</div><div class="li-sub">${esc(o.r.member)} · ${(o.lt ? 'long-term' : 'short-term')}</div></div><div class="li-right"><b class="loss">${moneyS(o.r.pnl)}</b></div></div>`; }).join('') : '<div class="muted small">None.</div>')}</div>`;
     x += `<p class="hint">Estimate on unrealised gains of listed equity / equity funds using buy dates (rates for transfers from 23 Jul 2024). ${(nodate ? nodate + ' holding(s) without a buy date are not included. ' : '')}Not tax advice; debt funds and FDs are taxed at your slab.</p>`;
   }
+  const mfRows = (t.rows || []).filter(r => r.type === 'mf');
+  const mfFlows = [];
+  let mfMissingDates = 0;
+  let mfTotalVal = 0;
+  const nowMs = Date.now();
+  mfRows.forEach(r => {
+    const bd = r.h && C.parseDate ? C.parseDate(r.h.buyDate) : null;
+    const inv = Number(r.invested) || 0;
+    const val = Number(r.value) || 0;
+    if (!bd || inv <= 0) { mfMissingDates++; return; }
+    mfFlows.push({ date: bd, amount: -inv });
+    mfTotalVal += val;
+  });
+  if (mfTotalVal > 0 && mfFlows.length) mfFlows.push({ date: nowMs, amount: mfTotalVal });
+  const mfXirr = calcXirr(mfFlows);
+  const niftyRec = (typeof CACHE !== 'undefined' && CACHE && CACHE.quotes && CACHE.quotes['^NSEI']) || null;
+  const niftyHist = (typeof window !== 'undefined' && window.NSE_HIST && window.NSE_HIST['^NSEI']) || null;
+  let niftyRet = null;
+  if (niftyHist && niftyHist.ret1y != null && isFinite(niftyHist.ret1y)) niftyRet = Number(niftyHist.ret1y);
+  else if (niftyRec && niftyRec.ret1y != null && isFinite(niftyRec.ret1y)) niftyRet = Number(niftyRec.ret1y);
+  const alpha = (mfXirr != null && niftyRet != null) ? (mfXirr * 100 - niftyRet) : null;
+  x += `<div class="card span2" id="an-xirr-card"><h3>MF XIRR vs. Nifty 50 <span class="muted small">mutual fund pace</span></h3>`;
+  x += `<div class="kpis"><div class="kpi k2"><small>Portfolio MF XIRR</small><b>${mfXirr != null ? (mfXirr * 100).toFixed(2) + '%' : '—'}</b><span>${mfFlows.length > 1 ? (mfFlows.length - 1) + ' dated folios' : 'add buy dates to MF holdings'}</span></div>`;
+  x += `<div class="kpi k4"><small>Alpha vs. Nifty 50</small><b>${alpha != null ? (alpha >= 0 ? '+' : '') + alpha.toFixed(2) + '%' : '—'}</b><span>${niftyRet != null ? 'Nifty 1Y ' + niftyRet.toFixed(1) + '%' : 'benchmark return not cached'}</span></div></div>`;
+  if (mfMissingDates) x += `<p class="hint">${mfMissingDates} MF holding(s) without a buy date or cost are excluded from XIRR.</p>`;
+  x += `</div>`;
+
+  const curEq = (t.rows || []).filter(r => r.type === 'stock' || r.type === 'mf').reduce((s, r) => s + Math.max(0, Number(r.value) || 0), 0);
+  const curDebt = (t.rows || []).filter(r => r.type === 'fd' || r.type === 'bond' || r.type === 'epf' || r.type === 'ppf').reduce((s, r) => s + Math.max(0, Number(r.value) || 0), 0);
+  const curGold = (t.rows || []).filter(r => r.type === 'gold' || r.type === 'sgb').reduce((s, r) => s + Math.max(0, Number(r.value) || 0), 0);
+  const sim0 = calcSipStepUp(10000, 10, 12, 10);
+  const reb0 = calcRebalance({ equity: curEq, debt: curDebt, gold: curGold }, { equity: 70, debt: 20, gold: 10 });
+  x += `<div class="card span2" id="an-sim-card"><h3>What-If Rebalance &amp; SIP Step-Up Simulator</h3>`;
+  x += `<div class="grid2" style="gap:10px;margin:8px 0">`;
+  x += `<label class="small muted">Monthly SIP (₹)<input type="number" id="sim-sip" class="inp" value="10000" min="0" step="500"></label>`;
+  x += `<label class="small muted">Annual Step-Up (%)<input type="number" id="sim-step" class="inp" value="10" min="0" max="50" step="1"></label>`;
+  x += `<label class="small muted">Expected Return (% p.a.)<input type="number" id="sim-ret" class="inp" value="12" min="0" max="30" step="0.5"></label>`;
+  x += `<label class="small muted">Horizon (years)<input type="number" id="sim-yrs" class="inp" value="10" min="1" max="40" step="1"></label>`;
+  x += `</div>`;
+  x += `<div class="kpis" id="sim-out"><div class="kpi k2"><small>Projected Corpus</small><b>${C.fmtShort(sim0.value)}</b><span>${C.fmtINR(sim0.value, 0)}</span></div><div class="kpi k3"><small>Total Invested</small><b>${C.fmtShort(sim0.invested)}</b><span>Est. gain ${C.fmtShort(sim0.gain)}</span></div></div>`;
+  x += `<div class="grid3" style="gap:8px;margin:10px 0 6px">`;
+  x += `<label class="small muted">Target Equity %<input type="number" id="reb-eq" class="inp" value="70" min="0" max="100"></label>`;
+  x += `<label class="small muted">Target Debt %<input type="number" id="reb-dt" class="inp" value="20" min="0" max="100"></label>`;
+  x += `<label class="small muted">Target Gold %<input type="number" id="reb-gd" class="inp" value="10" min="0" max="100"></label>`;
+  x += `</div>`;
+  x += `<div id="reb-out" class="small"></div>`;
+  x += `</div>`;
+
+  const fmtReb = reb => ['equity', 'debt', 'gold'].map(k => {
+    const label = k.charAt(0).toUpperCase() + k.slice(1);
+    const d = reb[k] || 0;
+    const act = Math.abs(d) < 100 ? 'on target' : (d > 0 ? 'add ' + C.fmtINR(d, 0) : 'trim ' + C.fmtINR(-d, 0));
+    return `<div class="dv-ev"><span><b>${esc(label)}</b></span><span class="${d >= 0 ? 'gain' : 'loss'}">${esc(act)}</span></div>`;
+  }).join('');
+  after.push(() => {
+    const updSim = () => {
+      const m = Number((document.getElementById('sim-sip') || {}).value) || 0;
+      const st = Number((document.getElementById('sim-step') || {}).value) || 0;
+      const rt = Number((document.getElementById('sim-ret') || {}).value) || 0;
+      const yr = Number((document.getElementById('sim-yrs') || {}).value) || 1;
+      const r = calcSipStepUp(m, st, rt, yr);
+      const out = document.getElementById('sim-out');
+      if (out) out.innerHTML = `<div class="kpi k2"><small>Projected Corpus</small><b>${C.fmtShort(r.value)}</b><span>${C.fmtINR(r.value, 0)}</span></div><div class="kpi k3"><small>Total Invested</small><b>${C.fmtShort(r.invested)}</b><span>Est. gain ${C.fmtShort(r.gain)}</span></div>`;
+    };
+    const updReb = () => {
+      const eq = Number((document.getElementById('reb-eq') || {}).value) || 0;
+      const dt = Number((document.getElementById('reb-dt') || {}).value) || 0;
+      const gd = Number((document.getElementById('reb-gd') || {}).value) || 0;
+      const reb = calcRebalance({ equity: curEq, debt: curDebt, gold: curGold }, { equity: eq, debt: dt, gold: gd });
+      const out = document.getElementById('reb-out');
+      if (out) out.innerHTML = fmtReb(reb);
+    };
+    ['sim-sip', 'sim-step', 'sim-ret', 'sim-yrs'].forEach(id => { const n = document.getElementById(id); if (n) n.oninput = updSim; });
+    ['reb-eq', 'reb-dt', 'reb-gd'].forEach(id => { const n = document.getElementById(id); if (n) n.oninput = updReb; });
+    const ro = document.getElementById('reb-out'); if (ro) ro.innerHTML = fmtReb(reb0);
+  });
+
   el.innerHTML = x;
   $$('[data-an]', el).forEach(b => { b.onclick = () => { anSec = b.getAttribute('data-an'); render(); }; });
   $$('[data-sym]', el).forEach(n => { n.onclick = () => { openStockBySym(n.getAttribute('data-sym')); }; });
@@ -330,4 +407,71 @@ function setSectorFor(sym, onDone) {
     if (!opts.length) return fin(sec);
     picker(`Industry for ${key}`, opts.concat([{ label: `Same as sector (${sec})`, value: '' }]), fin);
   });
+}
+
+function calcXirr(flows) {
+  if (!Array.isArray(flows) || flows.length < 2) return null;
+  const clean = flows.map(f => ({
+    t: typeof f.date === 'number' ? f.date : new Date(f.date).getTime(),
+    a: Number(f.amount)
+  })).filter(f => isFinite(f.t) && isFinite(f.a) && f.a !== 0);
+  if (clean.length < 2) return null;
+  const hasPos = clean.some(f => f.a > 0), hasNeg = clean.some(f => f.a < 0);
+  if (!hasPos || !hasNeg) return null;
+  clean.sort((x, y) => x.t - y.t);
+  const t0 = clean[0].t;
+  const yr = 365 * 24 * 60 * 60 * 1000;
+  let r = 0.1;
+  for (let i = 0; i < 60; i++) {
+    let f = 0, df = 0;
+    for (let j = 0; j < clean.length; j++) {
+      const yrs = (clean[j].t - t0) / yr;
+      const base = Math.pow(1 + r, yrs);
+      f += clean[j].a / base;
+      df -= yrs * clean[j].a / (base * (1 + r));
+    }
+    if (Math.abs(f) < 1e-6) return r;
+    if (!isFinite(df) || Math.abs(df) < 1e-12) break;
+    const nr = r - f / df;
+    if (!isFinite(nr) || nr <= -0.9999) break;
+    if (Math.abs(nr - r) < 1e-7) return nr;
+    r = nr;
+  }
+  return null;
+}
+
+function calcSipStepUp(monthly, stepPct, ratePct, years) {
+  const m0 = Math.max(0, Number(monthly) || 0);
+  const st = Math.max(0, Number(stepPct) || 0) / 100;
+  const mr = Math.max(0, Number(ratePct) || 0) / 100 / 12;
+  const yrs = Math.max(1, Math.min(40, Math.round(Number(years) || 1)));
+  let invested = 0, value = 0;
+  for (let y = 0; y < yrs; y++) {
+    const m = m0 * Math.pow(1 + st, y);
+    for (let mo = 0; mo < 12; mo++) {
+      invested += m;
+      value = (value + m) * (1 + mr);
+    }
+  }
+  return { invested: Math.round(invested), value: Math.round(value), gain: Math.round(value - invested) };
+}
+
+function calcRebalance(buckets, targets) {
+  const eq = Math.max(0, Number(buckets && buckets.equity) || 0);
+  const dt = Math.max(0, Number(buckets && buckets.debt) || 0);
+  const gd = Math.max(0, Number(buckets && buckets.gold) || 0);
+  const tot = eq + dt + gd;
+  const te = Math.max(0, Number(targets && targets.equity) || 0);
+  const td = Math.max(0, Number(targets && targets.debt) || 0);
+  const tg = Math.max(0, Number(targets && targets.gold) || 0);
+  const tsum = te + td + tg || 100;
+  return {
+    equity: Math.round(tot * (te / tsum) - eq),
+    debt: Math.round(tot * (td / tsum) - dt),
+    gold: Math.round(tot * (tg / tsum) - gd)
+  };
+}
+
+if (typeof window !== 'undefined') {
+  window.AnalysisTools = { calcXirr, calcSipStepUp, calcRebalance };
 }

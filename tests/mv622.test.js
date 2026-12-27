@@ -99,15 +99,15 @@ check('tap to retry says what it is doing and what came of it', function () {
 
 check('version 6.24 everywhere, with the price fix in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
+  assert.match(v.version, /^\d+\.\d+$/);
+  assert.strictEqual(v.history[0].version, v.version);
   assert.ok(/Upstox warning/.test(JSON.stringify(v.history)) && /gallery/.test(JSON.stringify(v.history)), 'the 6.22 note covers both fixes');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.49'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0);
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0);
+  assert.ok(/var APP_VERSION = '\d+\.\d+'/.test(rd('js/app.js')));
+  assert.ok(/var VERSION = 'b2-web-v\d+\.\d+'/.test(rd('sw.js')));
+  assert.ok(/^# MarketPulse Pro \(web app\) v\d+\.\d+/.test(rd('README.md')));
   assert.ok(rd('README.md').indexOf('## New in 6.24') > 0 && rd('README.md').indexOf('## New in 6.21') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketPulse Pro 6.49') === 0 && g.indexOf('marketpulse-pro') > 0 && g.indexOf('"version": "6.49"') > 0);
+  assert.ok(/^MarketPulse Pro \d+\.\d+/.test(g) && g.indexOf('marketpulse-pro') > 0 && /"version": "\d+\.\d+"/.test(g));
 });
 
 console.log(fails ? ('\n' + fails + ' failed') : '\nall passed');

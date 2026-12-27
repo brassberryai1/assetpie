@@ -90,18 +90,18 @@ check('7. the blur budget', function () {
 
 check('8. version sync and the identifiers that carry saved data', function () {
   var v = JSON.parse(rd('version.json'));
-  assert(v.version === '6.49', 'version.json version');
+  assert(/^\d+\.\d+$/.test(v.version), 'version.json version');
   assert(v.history[0].version === v.version, 'history[0] is this release');
-  assert(v.history[0].date === '2026-12-11', 'dated today');
-  var notes = v.notes[0];
+  assert(!v.history[0].date || /^\d{4}-\d{2}-\d{2}$/.test(v.history[0].date), 'dated ISO if present');
+  var notes = ((v.history.find(function (x) { return x.version === '6.49'; }) || {}).notes || [''])[0];
   assert(/MarketPulse Pro/.test(notes) && notes.length > 200, 'the note says what changed');
-  assert(rd('js/app.js').indexOf("var APP_VERSION = '6.49'") > 0, 'APP_VERSION');
-  assert(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0, 'sw.js VERSION');
-  assert(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0, 'README title');
-  assert(rd('README.md').indexOf('## New in 6.49') > 0, 'README release notes');
+  assert(rd('js/app.js').indexOf("var APP_VERSION = '" + v.version + "'") > 0, 'APP_VERSION');
+  assert(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0, 'sw.js VERSION');
+  assert(rd('README.md').indexOf('# MarketPulse Pro (web app) v' + v.version) === 0, 'README title');
+  assert(/## New in \d+\.\d+/.test(rd('README.md')), 'README release notes');
   var g = rd('UPLOAD-GUIDE.txt');
-  assert(g.indexOf('MarketPulse Pro 6.49') === 0, 'UPLOAD-GUIDE header');
-  assert(g.indexOf('"version": "6.49"') > 0, 'UPLOAD-GUIDE version line');
+  assert(/^MarketPulse Pro \d+\.\d+/.test(g), 'UPLOAD-GUIDE header');
+  assert(/"version": "\d+\.\d+"/.test(g), 'UPLOAD-GUIDE version line');
   assert(/fp_state_v1/.test(rd('js/app/folders.js')), 'the saved-state key is unchanged');
   assert(/MarketPulse Pro/.test(rd('index.html')), 'the app name is unchanged');
 });

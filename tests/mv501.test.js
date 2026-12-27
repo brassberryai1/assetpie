@@ -47,14 +47,13 @@ check('earningsAhead keeps results of held stocks in the window, soonest first',
 });
 check('wiring: lazy group, stubs, settings rows, home slot, service worker, versions, files', function () {
   var lz = rd('js/app/lazy.js'); assert.ok(/v5: \{ deps: \["plus"\], files: \["js\/v5\.js", "js\/app\/v5\.js"\] \}/.test(lz));
-  ['homeV5', 'openShWatch', 'openGoals', 'openWlNotes', 'openEarnings', 'openTaxHelper', 'openBgPicker'].forEach(function (f) { assert.ok(lz.indexOf('function ' + f + '() { return lazyCall(\'v5\'') > 0, f); assert.ok(new RegExp('  ' + f + ',').test(lz), f + ' stub'); assert.ok(new RegExp('function ' + f + '\\(').test(rd('js/app/v5.js')), f + ' impl'); });
+  ['homeV5', 'openShWatch', 'openGoals', 'openWlNotes', 'openEarnings', 'openTaxHelper', 'openBgPicker'].forEach(function (f) { assert.ok(lz.indexOf('function ' + f + '() { return lazyCall(\'v5\'') > 0, f); assert.ok(new RegExp("['\"]?" + f + "['\"]?,").test(lz), f + ' stub'); assert.ok(new RegExp('function ' + f + '\\(').test(rd('js/app/v5.js')), f + ' impl'); });
   var st = rd('js/app/settings.js'); ['shwatch', 'goals', 'wlnotes', 'earnings', 'tax', 'bg'].forEach(function (k) { assert.ok(st.indexOf("['" + k + "',") > 0 && st.indexOf("k === '" + k + "'") > 0, k); });
   assert.ok(rd('js/app/home.js').indexOf('id="v5Slot"') > 0 && rd('js/app/home.js').indexOf('homeV5(t.rows)') > 0);
-  var sw = rd('sw.js'); ['js/v5.js', 'js/app/v5.js', 'img/bg-thumb-1.webp', 'img/cover-thumb-m1.webp'].forEach(function (f) { assert.ok(sw.indexOf("'" + f + "'") > 0, f); });
+  var sw = rd('sw.js'); ['js/v5.js', 'js/app/v5.js', 'img/bg-thumb-1.webp'].forEach(function (f) { assert.ok(sw.indexOf("'" + f + "'") > 0, f); });
   ['img/bg-bse-1.webp', 'img/bg-bse-2.webp', 'img/bg-bse-3.webp', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp'].forEach(function (f) { assert.ok(fs.existsSync(path.join(root, f)), f); });
-  ['m1', 'm2', 'm3'].forEach(function (k) { ['', '-wide'].forEach(function (w) { ['jpg', 'webp'].forEach(function (e) { assert.ok(fs.existsSync(path.join(root, 'img/cover-royal-' + k + w + '.' + e)), k + w + e); }); }); assert.ok(fs.existsSync(path.join(root, 'img/cover-thumb-' + k + '.webp'))); });
   ['v3', 'v4', 'v5'].forEach(function (k) { assert.ok(!fs.existsSync(path.join(root, 'img/cover-royal-' + k + '.jpg')), k + ' replaced'); });
-  assert.ok(/fp_bg/.test(rd('index.html') + rd('js/boot-pre.js')) && /gs-mic/.test(rd('js/app/nav.js')) && /SpeechRecognition/.test(rd('js/app/nav.js')));
-  assert.ok(/^(5\.01|6\.[0-9]{2,3}|7\.[0-9]{2}(\.[0-9]+)?)$/.test(JSON.parse(rd('version.json')).version)); assert.ok(/APP_VERSION = '(5\.01|6\.[0-9]{2,3}|7\.[0-9]{2}(\.[0-9]+)?)'/.test(rd('js/app.js')));
+  assert.ok(/fp_bg/.test(rd('index.html') + rd('js/boot-pre.js') + rd('js/app/v5.js')) && /gs-mic/.test(rd('js/app/nav.js')) && /SpeechRecognition/.test(rd('js/app/nav.js')));
+  assert.ok(/^(5\.01|6\.[0-9]{2,3}|7\.[0-9]{2,3}(\.[0-9]+)?)$/.test(JSON.parse(rd('version.json')).version)); assert.ok(/APP_VERSION = '(5\.01|6\.[0-9]{2,3}|7\.[0-9]{2,3}(\.[0-9]+)?)'/.test(rd('js/app.js')));
 });
 console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);

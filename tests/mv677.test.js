@@ -118,7 +118,7 @@ check('6.77: it is part of the import, and there is a button for the rest', func
   var imp = rd('js/app/import.js'), hold = rd('js/app/holdings.js'), html = rd('index.html'), det = rd('js/app/detail.js');
   assert.ok(/fillIsinsFlow\(\{ report: true \}\)/.test(imp), 'runs by itself after an import');
   assert.ok(/data-fillisin="1"/.test(hold) && /fillIsinsFlow\(\{\}\)/.test(hold), 'and a button on Holdings');
-  assert.ok(/<script src="js\/app\/isin\.js"><\/script>/.test(html), 'the module is loaded');
+  assert.ok(/<script src="js\/app\/isin\.js"(?:\s+defer)?><\/script>/.test(html), 'the module is loaded');
   assert.ok(/ISIN not known/.test(det), 'and a holding without one says so');
 });
 

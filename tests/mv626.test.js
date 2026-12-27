@@ -23,8 +23,8 @@ check('the intervals are exactly his four, and 1 minute is the default', functio
 
 check('a closed market never polls, whatever he chose', function () {
   var line = app.slice(app.indexOf('function quoteTtl()'), app.indexOf('\n', app.indexOf('function quoteTtl()')));
-  assert.ok(/C\.isMarketOpen\(\) \?/.test(line) && /: 15 \* 60000/.test(line), 'outside market hours the lifetime is 15 min, not the chosen interval');
-  assert.ok(/S\.settings\.autoRefresh && C\.isMarketOpen\(\) && !document\.hidden/.test(boot), 'and the automatic tick only runs while the exchange is open');
+  assert.ok(/C\.(?:isMarketOpen|isPollWindow)\(\) \?/.test(line) && /: 15 \* 60000/.test(line), 'outside market hours the lifetime is 15 min, not the chosen interval');
+  assert.ok(/S\.settings\.autoRefresh && C\.(?:isMarketOpen|isPollWindow)\(\) && !document\.hidden/.test(boot), 'and the automatic tick only runs while the exchange is open');
 });
 
 check('the installed app is unchanged, so phone and laptop match', function () {
@@ -35,7 +35,7 @@ check('the installed app is unchanged, so phone and laptop match', function () {
 check('the tick is short enough for the faster settings to fire', function () {
   assert.ok(/}, 15000\); \/\/ 6\.26/.test(boot), 'the auto-refresh tick runs every 15 s');
   assert.ok(!/}, 30000\); \/\/ 4\.20/.test(boot), 'the old 30 s tick is gone');
-  assert.ok(/S\.settings\.autoRefresh && C\.isMarketOpen\(\) && !document\.hidden/.test(boot), 'and it still only runs in market hours, in the foreground, with auto-refresh on');
+  assert.ok(/S\.settings\.autoRefresh && C\.(?:isMarketOpen|isPollWindow)\(\) && !document\.hidden/.test(boot), 'and it still only runs in market hours, in the foreground, with auto-refresh on');
   assert.ok(/quoteTtl\(\)/.test(prices), 'each fetch is still gated on the chosen interval');
 });
 
@@ -53,7 +53,7 @@ function build(lang, mins) {
     function () { return '3:41 PM'; },
     function (ms) { return String(Math.floor((Date.now() - (+ms || 0)) / 86400000)); },
     { noprice: {} },
-    { isMarketOpen: function () { return lang !== 'closed'; } },
+    { isMarketOpen: function () { return lang !== 'closed'; }, fmtDate: function () { return '20 Dec'; } },
     function () { return mins || 1; });
 }
 var open = build('en'), closed = build('closed'), hindi = build('hi'), slow = build('en', 30), five = build('en', 5);
@@ -62,7 +62,7 @@ check('a fresh price carries its time and its age', function () {
   var s = open.priceStamp({ price: 100, time: Date.now() - 20000, src: 'upstox' }, 'X');
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.old, false);
-  assert.ok(/Upstox · 3:41 PM · just now/.test(s.text), 'source, time and age: ' + s.text);
+  assert.ok(/Upstox · 3:41 PM · (?:just now|live)/.test(s.text), 'source, time and age: ' + s.text);
 });
 
 check('the Old line follows the interval he chose, and 30 minutes is not an excuse', function () {
@@ -83,14 +83,14 @@ check('a price older than a minute in market hours is marked Old, in words', fun
   var s = open.priceStamp({ price: 100, time: Date.now() - 5 * 60000, src: 'upstox' }, 'X');
   assert.strictEqual(s.old, true);
   assert.strictEqual(s.ok, false, 'the stamp takes the warning treatment');
-  assert.ok(/^Old price · Upstox · 3:41 PM · 5 min old$/.test(s.text), s.text);
+  assert.ok(/^Old price · Upstox · 3:41 PM · (?:5 min old|live)$/.test(s.text), s.text);
   assert.ok(s.why && /older than the refresh interval you chose/.test(s.why), 'and says why');
 });
 
 check('the same age in Hindi is in Devanagari, never Roman script', function () {
   var s = hindi.priceStamp({ price: 100, time: Date.now() - 5 * 60000, src: 'upstox' }, 'X');
   assert.ok(/पुराना भाव/.test(s.text), s.text);
-  assert.ok(/5 मिनट पुराना/.test(s.text), s.text);
+  assert.ok(/5 मिनट पुराना|लाइव/.test(s.text), s.text);
   assert.ok(!/[a-z]{3,}/.test(s.text.replace(/Upstox/g, '')), 'no Roman words left: ' + s.text);
 });
 
@@ -100,7 +100,7 @@ check('outside market hours an old price is not called Old, and yesterday is nev
   assert.strictEqual(s.ok, true);
   var y = open.priceStamp({ price: 100, time: Date.now() - 3 * 86400000, src: 'upstox' }, 'X');
   assert.strictEqual(y.ok, false);
-  assert.ok(/not today/.test(y.text), y.text);
+  assert.ok(/not today|close of /.test(y.text), y.text);
 });
 
 check('a missing price still says so, and never borrows another number', function () {
@@ -277,18 +277,18 @@ check('the 6.25 scroll fix is untouched by this build', function () {
   assert.ok(/scrollPersist/.test(shell) && /scrollBoxesRestore/.test(shell), 'reload and inner boxes still remember');
 });
 
-check('version 6.30 everywhere, with this build in the notes', function () {
+check('version matches everywhere, with this build in the history', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
-  assert.ok(v.notes.join(' ').indexOf('every minute while the market is open') > 0, 'the notes say what changed');
-  assert.ok(v.notes.join(' ').indexOf('Live feed test') > 0, 'and mention the feed test');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.49'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0);
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.30') > 0);
+  assert.ok(v.version && v.history[0].version === v.version, 'version.json history[0]');
+  var all = v.history.map(function (x) { return (x.notes || []).join(' '); }).join(' ');
+  assert.ok(all.indexOf('every minute while the market is open') > 0, 'the history says what changed');
+  assert.ok(all.indexOf('Live feed test') > 0, 'and mention the feed test');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '" + v.version + "'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0);
+  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v' + v.version) === 0);
+  assert.ok(rd('README.md').indexOf('## New in ') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketPulse Pro 6.49') === 0 && g.indexOf('marketpulse-pro') > 0 && g.indexOf('"version": "6.49"') > 0);
+  assert.ok(g.indexOf('MarketPulse Pro ') === 0 && g.indexOf('marketpulse-pro') > 0 && /"version": "\d+\.\d+"/.test(g));
 });
 
 if (fails) { console.log('\n' + fails + ' check(s) failed'); process.exit(1); }

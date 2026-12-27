@@ -37,7 +37,7 @@ function setDrawerMenuMode(grid) {
     button.title = drawerGridMode ? 'Switch to list menu' : 'Switch to grid menu';
   }
 }
-function openDrawer() { closeOverflowMenu(false); setDrawerMenuMode(drawerGridMode); document.body.classList.add('drawer-open'); $('#menuBtn').setAttribute('aria-expanded', 'true'); renderDrawerScope(); }
+function openDrawer() { closeOverflowMenu(false); fabOpen(false); closeNavFabMenu(); spClose(); setDrawerMenuMode(drawerGridMode); document.body.classList.add('drawer-open'); $('#menuBtn').setAttribute('aria-expanded', 'true'); renderDrawerScope(); }
 function closeDrawer() { document.body.classList.remove('drawer-open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }
 // 2.13.0: on a laptop / desktop (wide window) the menu is always a permanent left sidebar, expanded or an icon rail
 function drawerIsOverlay() { return !isWide(); }
@@ -247,7 +247,7 @@ function openNavFabMenu(on) {
   if (!menu || !button) return;
   on = on === undefined ? menu.hidden : !!on;
   if (on) {
-    fabOpen(false); closeDrawer(); closeOverflowMenu(false);
+    fabOpen(false); closeDrawer(); closeOverflowMenu(false); spClose();
     menu.innerHTML = navigationRoutes().map(r => { return navRouteHtml(r, 'fab'); }).join('') + navThemeControlHtml();
   }
   menu.hidden = !on;
@@ -363,7 +363,7 @@ function fabMenuHtml() {
 }
 function fabOpen(on) {
   const b = document.body; on = on === undefined ? !b.classList.contains('fab-open') : !!on;
-  if (on) { const m = $('#fabMenu'); if (m && !m.innerHTML) m.innerHTML = fabMenuHtml(); measureBottomNav(); }
+  if (on) { const m = $('#fabMenu'); if (m && !m.innerHTML) m.innerHTML = fabMenuHtml(); measureBottomNav(); closeOverflowMenu(false); closeNavFabMenu(); spClose(); } // 7.153: one menu open at a time
   b.classList.toggle('fab-open', on);
   const g = $('#gFab'); if (g) g.setAttribute('aria-expanded', String(on));
 }
@@ -407,7 +407,7 @@ function openOverflowMenu(on) {
   const button = $('#moreBtn');
   if (!menu || !button) return;
   on = on === undefined ? menu.hidden : !!on;
-  if (on) { fabOpen(false); closeDrawer(); closeNavFabMenu(); }
+  if (on) { fabOpen(false); closeDrawer(); closeNavFabMenu(); spClose(); }
   menu.hidden = !on;
   button.setAttribute('aria-expanded', String(on));
   if (on) {
@@ -681,7 +681,7 @@ function spClose() {
   spCloseT = setTimeout(() => { document.body.classList.remove('sp-open', 'sp-closing'); renderSidePanel(); }, 560);
 }
 function spPulseOn() { return S.settings.spPulse !== false; }
-function spOpen() { clearTimeout(spCloseT); document.body.classList.remove('sp-closing'); document.body.classList.add('sp-open'); spAnimNext = true; renderSidePanel(); }
+function spOpen() { fabOpen(false); closeOverflowMenu(false); closeNavFabMenu(); if (drawerIsOverlay()) closeDrawer(); clearTimeout(spCloseT); document.body.classList.remove('sp-closing'); document.body.classList.add('sp-open'); spAnimNext = true; renderSidePanel(); }
 var SP_DEFAULTS = ['tab:dashboard', 'tab:holdings', 'tab:signals', 'tab:reports', 'tab:settings'];
 function renderSidePanel() {
   const on = !!S.settings.sidePanel;

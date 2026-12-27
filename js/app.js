@@ -6,7 +6,7 @@ var $ = (s, r) => { return (r || document).querySelector(s); };
 var $$ = (s, r) => { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 var STATE_KEY = 'fp_state_v1', CACHE_KEY = 'fp_cache_v1', AUTO_BACKUP_KEY = 'fp_state_v1_auto_backup';
-var APP_VERSION = '7.161';
+var APP_VERSION = '7.182';
 // 3.14: Home top holdings show the invested value (FD: principal); % change list, heatmap tiles and Stocks / Mutual funds rows show today's ₹ move per share / unit (LTP or NAV minus previous close)
 // 3.13: faster start: js/app.js is split into js/app/*.js; Home loads first, other screens, xlsx, pdf.js, signals and PDFs load on first use (js/app/lazy.js). 3.12: Home 'sorted by % change' rows show LTP (NAV for funds) and today's ₹ gain (overall ₹ P&L in Overall mode)
 // 3.11: the name and the line under it come from Settings › App name (js/appname.js); before the state loads (sign-in,
@@ -169,10 +169,40 @@ function load() {
   // 2.10.1: broker fund codes (Angel One 0P0001RK6R...) saved as stocks are mutual funds: checked on every open (all folders)
   mfReclassify(raw);
 }
+// 7.164: the book is the one thing on this device that cannot be fetched again, so it gets the room it needs
+// BEFORE it is written. The order is: write, and if the device is full clear what is expendable (the copies old
+// migrations left behind, the last dashboard markup, then the price cache) and write again. Nothing here ever
+// removes, trims or rewrites fp_state_v1 itself, its automatic backup, or the undo copies - and a save that still
+// cannot fit says so on the screen, in a bar that stays until a save goes through.
+var statePutErr = null, stateSaveWarn = null;
+function putState(raw) { try { localStorage.setItem(STATE_KEY, raw); return true; } catch (e) { statePutErr = e; return false; } }
+function stateSaveFailed(e) {
+  logFail('save', e);
+  try {
+    if (!stateSaveWarn) {
+      const d = document.createElement('div');
+      d.setAttribute('role', 'alert');
+      d.id = 'stateSaveWarn';
+      d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99998;background:#b3261e;color:#fff;padding:10px 14px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+      d.textContent = 'This device is full: your latest change is not saved. Free some space or save a backup, then change something again.';
+      document.body.appendChild(d);
+      stateSaveWarn = d;
+    }
+  } catch (x) { }
+}
+function stateSaved() { try { if (stateSaveWarn) { if (stateSaveWarn.parentNode) stateSaveWarn.parentNode.removeChild(stateSaveWarn); stateSaveWarn = null; } } catch (e) { } }
 function save() {
   if (loadFailed) return;
-  try { localStorage.setItem(STATE_KEY, JSON.stringify(S)); }
-  catch (e) { logFail('save', e); toast('Could not save: device storage is full'); }
+  const raw = JSON.stringify(S);
+  if (!putState(raw)) {
+    freeSpace();
+    if (!putState(raw)) {
+      // a price is worth nothing next to the book: the cache goes, and the book is written with the room
+      try { localStorage.removeItem(CACHE_KEY); cacheOffUntil = Date.now() + 10 * 60000; } catch (e) { }
+      if (!putState(raw)) { stateSaveFailed(statePutErr); toast('Could not save: device storage is full'); return; }
+    }
+  }
+  stateSaved();
   try { if (typeof snapStamp === 'function') snapStamp(Date.now()); } catch (e) { } // 7.72: when this device's book last changed
   maybeAutoBackup();
   acctChanged(); // 2.9.0: queue an encrypted upload to Google Drive
@@ -231,26 +261,79 @@ var cacheTimer;
 function saveCache() {
   clearTimeout(cacheTimer);
   cacheTimer = setTimeout(() => {
+    const heavy = {}, light = {};
+    Object.keys(CACHE).forEach(k => { (HEAVY.indexOf(k) >= 0 ? heavy : light)[k] = CACHE[k]; });
     (cacheReady || Promise.resolve(false)).then(ok => {
-      if (!ok) return writeCacheLocal(CACHE);
-      const heavy = {}, light = {};
-      Object.keys(CACHE).forEach(k => { (HEAVY.indexOf(k) >= 0 ? heavy : light)[k] = CACHE[k]; });
-      return cacheDb('readwrite', st => st.put(JSON.parse(JSON.stringify(heavy)), 'heavy')).then(() => writeCacheLocal(light), () => writeCacheLocal(CACHE));
+      if (!ok) return writeCacheLocal(light);
+      // 7.163: when the large store cannot be written, the bulky part is simply not kept - it is fetched again.
+      // Writing it into localStorage (as before) is what pushed this site's shared 5 MB over the edge.
+      return cacheDb('readwrite', st => st.put(JSON.parse(JSON.stringify(heavy)), 'heavy')).then(() => writeCacheLocal(light), () => writeCacheLocal(light));
     });
   }, 300);
 }
-function writeCacheLocal(data) {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); }
-    catch (e) {
-      // 2.19.10: storage full (three apps share this site's storage): drop what can be fetched again, keep the prices
-      data.news = {}; data.charts = {};
-      Object.keys(data.candles || {}).forEach(k => {
-        const L = data.candles[k];
-        const ks = Object.keys(L).sort();
-        while (ks.length > 10) delete L[ks.shift()];
-      });
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e2) { try { console.warn('cache not saved: storage full'); logFail('price cache', e2); } catch (e3) { } }
+// 7.163: the price cache has a fixed budget, and a full device recovers instead of failing on every refresh.
+// The report of 24 Dec held 28 identical "fp_cache_v1 exceeded the quota" rows: the write was retried, never shrank,
+// and never freed anything, so the same failure was recorded again and again while the cache quietly stopped updating.
+var CACHE_BUDGET = 320000;          // characters of JSON kept for prices; the book (fp_state_v1) is never touched
+var cacheOffUntil = 0, cacheFails = 0, cachePutErr = null;
+// what is given up first when the cache has to get smaller: cheap to fetch again, and not a price
+var CACHE_DROP = ['news', 'charts', 'hist', 'stats', 'events', 'sh', 'sig', 'candles', 'hero', 'ledH', 'avgVol', 'vol', 'msTry', 'nameMiss', 'isinMiss', 'noprice', 'lastFail'];
+function bookSymbols() {
+  const set = {};
+  try { (S.holdings || []).forEach(h => { if (h.symbol) set[C.yahooSymbol(h.symbol, h.exchange)] = 1; }); } catch (e) { }
+  return set;
+}
+// Shrink a copy of the cache to `budget` characters: first the blocks that are re-fetched anyway, then the oldest
+// prices. A symbol the book holds is kept before one it does not, and within each group the newest price wins.
+function cacheShrink(data, budget) {
+  const out = {}, parts = {}, keys = Object.keys(data || {});
+  let size = 0;
+  keys.forEach(k => { parts[k] = JSON.stringify(data[k] === undefined ? null : data[k]); size += k.length + parts[k].length + 4; });
+  keys.forEach(k => { out[k] = data[k]; });
+  const drop = k => { if (parts[k] === undefined) return; size -= k.length + parts[k].length + 4; delete parts[k]; delete out[k]; };
+  for (let i = 0; i < CACHE_DROP.length && size > budget; i++) drop(CACHE_DROP[i]);
+  if (size <= budget || !out.quotes) return out;
+  const book = bookSymbols(), q = (out.quotes = Object.assign({}, out.quotes)), lens = {};   // a copy: the live cache is never cut
+  Object.keys(q).forEach(s => { lens[s] = JSON.stringify(q[s]).length; });
+  const order = Object.keys(q).map(s => { return { s: s, t: (+q[s].ts || 0), b: book[s] ? 1 : 0 }; })
+    .sort((a, b) => { return (a.b - b.b) || (a.t - b.t); });   // least worth keeping first
+  for (let i = 0; i < order.length && size > budget; i++) {
+    const s = order[i].s;
+    size -= s.length + lens[s] + 4; delete q[s];
+  }
+  return out;
+}
+// 7.163: what actually fills the 5 MB this site shares between his apps is not the cache - it is whole copies of the
+// book left behind by one-time migrations from 2.0 / 2.7 / 2.14.6 (written once, never read again), the raw copy of a
+// load that has since been read fine, and up to 300 KB of the last dashboard's markup. None of them is the book:
+// fp_state_v1 and the backups are never touched here.
+function freeSpace() {
+  let freed = 0;
+  try {
+    if (!loadFailed) {   // while a load is failing these old copies are the only thing left to fall back on
+      const old = [STATE_KEY + '_pre2', STATE_KEY + '_pre27', STATE_KEY + '_pre2146', STATE_KEY + '_damaged'];
+      old.forEach(k => { const v = localStorage.getItem(k); if (v === null) return; freed += v.length; localStorage.removeItem(k); });
     }
+    const d = localStorage.getItem('fp_dash_html');
+    if (d !== null) { freed += d.length; localStorage.removeItem('fp_dash_html'); }
+  } catch (e) { }
+  return freed;
+}
+function putCache(s) { try { localStorage.setItem(CACHE_KEY, s); return true; } catch (e) { cachePutErr = e; return false; } }
+function writeCacheLocal(data) {
+  if (Date.now() < cacheOffUntil) return;   // a full device is one fact, not a failure every 300 ms
+  let s = '';
+  try { s = JSON.stringify(data); } catch (e) { return; }
+  if (s.length > CACHE_BUDGET) { data = cacheShrink(data, CACHE_BUDGET); try { s = JSON.stringify(data); } catch (e) { return; } }
+  if (putCache(s)) { cacheFails = 0; return; }
+  // no room: free the copies that are not the book, then keep a much smaller cache (prices still, the rest next time)
+  freeSpace();
+  if (putCache(s)) { cacheFails = 0; return; }
+  data = cacheShrink(data, 60000);
+  try { if (putCache(JSON.stringify(data))) { cacheFails = 0; return; } } catch (e) { }
+  cacheFails++;
+  if (cacheFails === 1) logFail('price cache', cachePutErr);   // once, not 28 times a night
+  cacheOffUntil = Date.now() + 15 * 60000;
 }
 
 // ---------------- network (native bridge = no CORS) ----------------

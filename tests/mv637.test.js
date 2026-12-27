@@ -34,8 +34,8 @@ check('index.html has zero inline scripts and script-src omits unsafe-inline', f
   const tags = html.match(/<script[^>]*>[\s\S]*?<\/script>/gi) || [];
   assert.ok(tags.length > 0);
   tags.forEach(t => assert.ok(/\bsrc="/i.test(t), 'no inline script allowed: ' + t.slice(0, 60)));
-  assert.ok(html.indexOf('<script src="js/boot-pre.js"></script>') > 0);
-  assert.ok(html.indexOf('<script src="js/boot-cover.js"></script>') > 0);
+  assert.ok(/<script src="js\/boot-pre\.js"(?:\s+defer)?><\/script>/.test(html));
+  assert.ok(/<script src="js\/boot-cover\.js"(?:\s+defer)?><\/script>/.test(html));
 });
 
 check('new boot scripts and kits-6-37.css exist and are precached in sw.js SHELL', function () {
@@ -44,7 +44,7 @@ check('new boot scripts and kits-6-37.css exist and are precached in sw.js SHELL
     assert.ok(fs.existsSync(path.join(root, f)), f + ' exists');
     assert.ok(sw.indexOf("'" + f + "'") >= 0, f + ' in sw.js SHELL');
   });
-  assert.ok(rd('index.html').indexOf('href="css/kits-6-37.css"') > 0, 'kits-6-37.css linked in index.html');
+  assert.ok(rd('index.html').indexOf('href="css/kits-6-37.css"') > 0 || rd('index.html').indexOf('href="css/all.css"') > 0, 'kits-6-37.css or bundled css/all.css linked in index.html');
 });
 
 check('PBKDF2 uses 600,000 rounds for new records while honoring stored iter for older backups', function () {

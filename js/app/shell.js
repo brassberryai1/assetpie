@@ -105,44 +105,22 @@ var THEMES = [
   // 2.12.0: modern theme kits with distinct typography and navigation patterns
   ['aurora', 'Aurora Glass', true, '#0b1021', ['#0b1021', '#38bdf8', '#a78bfa']],
   ['carbon', 'Carbon Lime', true, '#10130f', ['#10130f', '#a3e635', '#22c55e']],
-  ['blossom', 'Blossom', false, '#fff7fa', ['#fff7fa', '#ec4899', '#fb7185']],
-  ['cobalt', 'Cobalt Paper', false, '#f5f7ff', ['#f5f7ff', '#2563eb', '#06b6d4']],
   // 2.13.0: Harbor restored (green and blue, rounded cards, bundled Poppins) from the unmerged 2.12.0 Harbor branch
-  ['harbor', 'Harbor', false, '#f9fcfa', ['#f4f7f6', '#12665d', '#2856a3']],
   // 2.14.0: seven more kits, each with its own colour, shape, depth and touch feedback (css/themes2.css)
   ['ledger', 'Ledger Paper', false, '#f6f1e7', ['#f6f1e7', '#8c2f1b', '#1d1a16']],
-  ['terminal', 'Terminal', true, '#04080a', ['#04080a', '#39ff88', '#ffb000']],
   ['royal', 'Royal Gold', true, '#0b1020', ['#0b1020', '#d4af37', '#f6e27a']],
-  ['sakura', 'Sakura Pop', false, '#fff0f6', ['#fff0f6', '#ff6fa5', '#b794f6']],
   ['cyber', 'Cyber Edge', true, '#0a0a12', ['#0a0a12', '#fcee0a', '#00f0ff']],
-  ['nordic', 'Nordic Frost', false, '#e5e9f0', ['#eceff4', '#5e81ac', '#88c0d0']],
-  ['solar', 'Solar Flare', false, '#fff3d6', ['#fff3d6', '#ff6b00', '#ffb300']],
   // 2.18.0: three more kits (css/kits-2-18.css): warm Indian ivory with Hindi-friendly type, a dark flat "night reading" slate, and an AAA high-contrast theme
-  ['saffron', 'Saffron Ivory', false, '#8c2f12', ['#fff8ec', '#b4520a', '#e8870e']],
   ['slate', 'Monsoon Slate', true, '#0b121a', ['#0f1720', '#2dd4bf', '#f59e0b']],
   ['access', 'High Contrast', false, '#000000', ['#ffffff', '#0033cc', '#ffd400']],
   // 3.15: five kits modelled on the user's reference screens (css/kits-3-15.css)
-  ['wallet', 'Wallet Night', true, '#2b2f45', ['#2b2f45', '#ff5a1f', '#ff8a3d']],
   ['coral', 'Coral Teal', false, '#ff7a5c', ['#f7f2ef', '#ff7a5c', '#00897b']],
-  ['lavsoft', 'Lavender Soft', false, '#e9e8f5', ['#e9e8f5', '#6c2bd9', '#ff4d5e']],
   ['graphite', 'Graphite Neon', true, '#1c1e21', ['#1c1e21', '#2ee6b0', '#ff9a3c']],
   ['mgold', 'Midnight Gold', true, '#1a1d24', ['#1a1d24', '#f2b53a', '#ffd27a']],
   // 3.16: eight light-shadow kits modelled on the user's reference screens (css/kits-3-16.css)
-  ['forest', 'Forest Leaf', true, '#2f5d46', ['#2f5d46', '#8a5a3c', '#e8913a']],
   ['vcream', 'Vision Cream', false, '#efe9e2', ['#efe9e2', '#f07f1d', '#0e7a5a']],
-  ['neuteal', 'Neu Teal', false, '#e4ebf1', ['#e4ebf1', '#43b4d6', '#1f7fa3']],
-  ['pearl', 'Pearl Glow', false, '#e6e8ef', ['#e6e8ef', '#1d2547', '#ffa860']],
-  ['lilac', 'Lilac Docs', false, '#dcdcf2', ['#dcdcf2', '#2e2d63', '#7a6bff']],
-  ['ocean', 'Ocean Glass', true, '#22406b', ['#22406b', '#a9bde0', '#f6c344']],
   ['sage', 'Sage Productive', false, '#cfd9d7', ['#cfd9d7', '#18535c', '#f6a01a']],
-  ['orix', 'Orix', false, '#e9e5df', ['#e9e5df', '#312c51', '#f0c38e']],
   // 4.02: seven kits modelled on the user's reference screens (css/kits-4-02.css): pill buttons with glow, chips, toggles, tabs, icon tiles
-  ['mintneu', 'Mint Neu', false, '#e9ecea', ['#e9ecea', '#8ee0c4', '#0f7a5f']],
-  ['frostglass', 'Frost Glass', false, '#2c3e56', ['#b9c7d3', '#1f6f7a', '#aea9dc']],
-  ['grglow', 'Graphite Glow', true, '#2a2d33', ['#2a2d33', '#3d6bff', '#ff2a3d']],
-  ['clay', 'Clay Icons', false, '#eceef1', ['#eceef1', '#2b3240', '#3a56c8']],
-  ['neonring', 'Neon Ring', true, '#1e2130', ['#1e2130', '#a78bfa', '#2dd4bf']],
-  ['dusk', 'Lavender Dusk', true, '#24253a', ['#2b2d42', '#9dbbff', '#e7e2fd']],
   ['chgold', 'Charcoal Gold', true, '#1f2124', ['#1f2124', '#e2b552', '#2c4a7c']],
   // 6.24: the five from his reference pictures
   ['rosecream', 'Rose & Cream (light)', false, '#fdf6f3', ['#fdf6f3', '#b02a4a', '#d9556f']],
@@ -171,6 +149,10 @@ var THEMES = [
   ['softblue', 'Soft Blue', false, '#E8EBF0', ['#E8EBF0', '#1F3BB3', '#F2C230']],
   ['softcapsule', 'Soft Capsule', false, '#E6E6E6', ['#E6E6E6', '#3F3F44', '#F5A623']],
   ['softslate', 'Soft Slate', false, '#E3E5E8', ['#E3E5E8', '#51698F', '#2B2F36']],
+  ['softslateemerald', 'Soft Slate · Emerald', false, '#E1EAE6', ['#E1EAE6', '#16684A', '#3D9E7A']],
+  ['softslateroyal', 'Soft Slate · Royal', false, '#E3E7F2', ['#E3E7F2', '#2643A8', '#5880E8']],
+  ['softslateamber', 'Soft Slate · Champagne', false, '#ECE6DD', ['#ECE6DD', '#8A5A2B', '#D6983A']],
+  ['softslaterose', 'Soft Slate · Rose', false, '#ECE3E8', ['#ECE3E8', '#8E3A59', '#D46A84']],
   // 7.50: four 3D glass themes from his designs 6-9 (css/kits-6-47-sculpted.css, the 7.50 block)
   ['glasslayer', 'Glass Layered', true, '#10232A', ['#10232A', '#169C8B', '#F39C12']],
   ['glasscapsule', 'Glass Capsule', true, '#1B1F24', ['#1B1F24', '#E9DFCC', '#7D93A6']],
@@ -233,8 +215,8 @@ function bindHomeLayout(root) { $$('[data-hl]', root).forEach(b => { b.onclick =
 
 // 6.02: a theme can bring its own layout (the five dial-type themes use the Dial layout). A layout the user picked in Settings always wins.
 var THEME_REPLACED = { mocha: 'onyxgold', gadget: 'slatenavy', dracula: 'dusksunset', sand: 'harborbeige', violet: 'prismdark', sunset: 'meadowcoral', embersolarrev: 'embersolar', kyotomatcharev: 'kyotomatcha', royalnavy: 'cyberglass', auroraorb: 'cyberglass', liquidgold: 'cyberglass' }; // 6.10: a saved old id moves to its replacement. 7.47: the removed Royal Navy, Aurora Orb and Liquid Gold go to the app's default theme (cyberglass, as core.js sets for a new user)
-var THEME_LAYOUT = { hwgunmetal: 'led', hwgunmetalmixed: 'led', hwcarboncyan: 'led', hwcarboncyanmixed: 'led', hwtitanium: 'led', hwtitaniummixed: 'led', hwobsidian: 'led', hwobsidianmixed: 'led', hwbronze: 'led', hwbronzemixed: 'led', embersolar: 'dial', kyotomatcha: 'dial', graphitelime: 'dial', midnightemerald: 'dial', royalplum: 'dial', satrana: 'dial', olivecitron: 'dial', pulsenavy: 'dial', pulseemerald: 'dial', pulsemidnight: 'dial', pulsemaroon: 'dial', softblue: 'dial', softcapsule: 'dial', softslate: 'dial', glasslayer: 'dial', glasscapsule: 'dial', glassclay: 'dial', glassboard: 'dial', planner10: 'dial', vision11: 'dial', earth12: 'dial', fireglass13: 'dial', cyberglass: 'hero', onyxgold: 'hero', slatenavy: 'hero', dusksunset: 'hero', harborbeige: 'hero', prismdark: 'hero', meadowcoral: 'hero', icedial: 'dial', sandring: 'dial', mintarc: 'dial', lavpill: 'dial', graphiteknob: 'dial', railday: 'hero', emberglass: 'hero', greenglass: 'hero', amber3d: 'hero', neoblocks: 'hero', icesquircle: 'hero', silveredge: 'strip', midnightdial: 'dial', rosedial: 'dial', emeralddial: 'dial' };
-var THEME_MENU = { hwgunmetal: 'tabs', hwgunmetalmixed: 'tabs', hwcarboncyan: 'tabs', hwcarboncyanmixed: 'tabs', hwtitanium: 'tabs', hwtitaniummixed: 'tabs', hwobsidian: 'tabs', hwobsidianmixed: 'tabs', hwbronze: 'tabs', hwbronzemixed: 'tabs', embersolar: 'tabs', kyotomatcha: 'tabs', graphitelime: 'tabs', midnightemerald: 'tabs', royalplum: 'tabs', satrana: 'tabs', olivecitron: 'tabs', pulsenavy: 'tabs', pulseemerald: 'tabs', pulsemidnight: 'tabs', pulsemaroon: 'tabs', softblue: 'tabs', softcapsule: 'tabs', softslate: 'tabs', glasslayer: 'tabs', glasscapsule: 'tabs', glassclay: 'tabs', glassboard: 'tabs', planner10: 'tabs', vision11: 'tabs', earth12: 'tabs', fireglass13: 'tabs', cyberglass: 'side', onyxgold: 'tabs', dusksunset: 'tabs', prismdark: 'tabs', slatenavy: 'tabs', harborbeige: 'tabs', meadowcoral: 'tabs', lavpill: 'tabs', amber3d: 'tabs', neoblocks: 'tabs', silveredge: 'side', icesquircle: 'tabs', railday: 'rail', emberglass: 'side', greenglass: 'side' };
+var THEME_LAYOUT = { hwgunmetal: 'led', hwgunmetalmixed: 'led', hwcarboncyan: 'led', hwcarboncyanmixed: 'led', hwtitanium: 'led', hwtitaniummixed: 'led', hwobsidian: 'led', hwobsidianmixed: 'led', hwbronze: 'led', hwbronzemixed: 'led', embersolar: 'dial', kyotomatcha: 'dial', graphitelime: 'dial', midnightemerald: 'dial', royalplum: 'dial', satrana: 'dial', olivecitron: 'dial', pulsenavy: 'dial', pulseemerald: 'dial', pulsemidnight: 'dial', pulsemaroon: 'dial', softblue: 'dial', softcapsule: 'dial', softslate: 'dial', softslateemerald: 'dial', softslateroyal: 'dial', softslateamber: 'dial', softslaterose: 'dial', glasslayer: 'dial', glasscapsule: 'dial', glassclay: 'dial', glassboard: 'dial', planner10: 'dial', vision11: 'dial', earth12: 'dial', fireglass13: 'dial', cyberglass: 'hero', onyxgold: 'hero', slatenavy: 'hero', dusksunset: 'hero', harborbeige: 'hero', prismdark: 'hero', meadowcoral: 'hero', icedial: 'dial', sandring: 'dial', mintarc: 'dial', lavpill: 'dial', graphiteknob: 'dial', railday: 'hero', emberglass: 'hero', greenglass: 'hero', amber3d: 'hero', neoblocks: 'hero', icesquircle: 'hero', silveredge: 'strip', midnightdial: 'dial', rosedial: 'dial', emeralddial: 'dial' };
+var THEME_MENU = { hwgunmetal: 'tabs', hwgunmetalmixed: 'tabs', hwcarboncyan: 'tabs', hwcarboncyanmixed: 'tabs', hwtitanium: 'tabs', hwtitaniummixed: 'tabs', hwobsidian: 'tabs', hwobsidianmixed: 'tabs', hwbronze: 'tabs', hwbronzemixed: 'tabs', embersolar: 'tabs', kyotomatcha: 'tabs', graphitelime: 'tabs', midnightemerald: 'tabs', royalplum: 'tabs', satrana: 'tabs', olivecitron: 'tabs', pulsenavy: 'tabs', pulseemerald: 'tabs', pulsemidnight: 'tabs', pulsemaroon: 'tabs', softblue: 'tabs', softcapsule: 'tabs', softslate: 'tabs', softslateemerald: 'tabs', softslateroyal: 'tabs', softslateamber: 'tabs', softslaterose: 'tabs', glasslayer: 'tabs', glasscapsule: 'tabs', glassclay: 'tabs', glassboard: 'tabs', planner10: 'tabs', vision11: 'tabs', earth12: 'tabs', fireglass13: 'tabs', cyberglass: 'side', onyxgold: 'tabs', dusksunset: 'tabs', prismdark: 'tabs', slatenavy: 'tabs', harborbeige: 'tabs', meadowcoral: 'tabs', lavpill: 'tabs', amber3d: 'tabs', neoblocks: 'tabs', silveredge: 'side', icesquircle: 'tabs', railday: 'rail', emberglass: 'side', greenglass: 'side' };
 function layoutName() {
   const st = S && S.settings;
   const th = (st && st.theme) || '';
@@ -599,7 +581,9 @@ function scrollRestoreTo(y, holdMs) {
   scrollDeadline = Date.now() + hold;
   scrollApplyFn = function () {
     if (scrollUserMoved) return;
-    var max = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+    // 7.153: the screen scrolls inside #main (js/app/scrollbox-7-153.js), so its own height is the limit
+    var sb = document.documentElement.classList.contains('shell-box') && document.getElementById('main');
+    var max = sb ? Math.max(0, sb.scrollHeight - sb.clientHeight) : Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
     window.scrollTo(0, Math.min(scrollWant || 0, max));
   };
   scrollApplyFn();
@@ -613,7 +597,7 @@ function scrollRestoreTo(y, holdMs) {
         if (scrollWant === null || scrollUserMoved || Date.now() > scrollDeadline) { try { scrollRO.disconnect(); } catch (e) { } return; }
         if (scrollApplyFn) scrollApplyFn();
       });
-      try { scrollRO.observe(document.body); } catch (e) { }
+      try { scrollRO.observe(document.body); var mc = document.getElementById('main'); if (mc && document.documentElement.classList.contains('shell-box')) Array.prototype.forEach.call(mc.children, function (c) { scrollRO.observe(c); }); } catch (e) { }
     }
   }
   [80, 200, 450, 900, 1600, 2400, 3400].forEach(function (ms) { if (ms < hold) scrollRetryT.push(setTimeout(function () { if (scrollApplyFn) scrollApplyFn(); }, ms)); });
@@ -792,7 +776,7 @@ function istDayKey(ms) { return new Date((ms || Date.now()) + 5.5 * 3600000).toI
 function fmtDay(ms) { return ms ? new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'; }
 function fmtTime(ms) { return ms ? new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '—'; }
 function memberDot(id) { const m = member(id); return `<i class="dot" style="background:${esc((m && m.color) || '#999')}"></i>`; }
-function priceTag(src) { if (src === 'manual') return ' <span class="badge" title="No market price: value per share set by you">YOUR VALUE</span>'; if (src === 'file') return ' <span class="badge" title="Price from the imported statement">STATEMENT PRICE</span>'; return src === 'cost' ? ' <span class="badge warn" title="No live price has arrived: counted at what you paid">AT COST</span>' : (src === 'stale' ? ' <span class="badge" title="Latest refresh failed: last known price">LAST KNOWN</span>' : ''); }
+function priceTag(src) { if (src === 'manual') return ' <span class="badge" title="No market price: value per share set by you">YOUR VALUE</span>'; if (src === 'file') return ' <span class="badge" title="Price from the imported statement">STATEMENT PRICE</span>'; return src === 'cost' ? ' <span class="badge warn" title="No price from any source: kept out of the trading total, still in the total at what it cost">NON-TRADING</span>' : (src === 'stale' ? ' <span class="badge" title="Latest refresh failed: last known price">LAST KNOWN</span>' : ''); }
 
 // Sortable table. cols: [{k, label, v(item) -> sort value, td(item) -> '<td>..</td>', hideSm}]
 var TSORT = {};

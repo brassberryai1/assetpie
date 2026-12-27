@@ -89,6 +89,46 @@
     const from = nowMs - DAY, to = nowMs + days * DAY;
     return (events || []).filter(e => { return e.type === 'results' && syms[e.sym] && e.date >= from && e.date <= to; }).sort((a, b) => { return a.date - b.date; });
   }
-  const api = { SH_LIMITS: SH_LIMITS, TAX_RATES: TAX_RATES, shChanges: shChanges, monthsTo: monthsTo, goalPlan: goalPlan, fyOf: fyOf, taxReport: taxReport, fyList: fyList, earningsAhead: earningsAhead };
+  // Unrealised loss positions sorted by largest loss first, plus ₹1.25L LTCG exemption meter data.
+  function taxHarvestCandidates(holdings, priceLookup, fy, rates, nowMs) {
+    rates = Object.assign({}, TAX_RATES, rates || {});
+    const now = fin(nowMs) ? nowMs : Date.now();
+    const lookup = typeof priceLookup === 'function'
+      ? priceLookup
+      : (h => { return priceLookup && h ? (+priceLookup[h.symbol] || +priceLookup[h.id] || 0) : 0; });
+    const items = [];
+    let totalLoss = 0, totalOffset = 0;
+    (holdings || []).forEach(h => {
+      if (!h || h.type !== 'stock') return;
+      const qty = +h.qty || 0, avg = +h.avgPrice || 0, px = +lookup(h) || 0;
+      if (!(qty > 0 && avg > 0 && px > 0)) return;
+      const gain = (px - avg) * qty;
+      if (!(gain < 0)) return;
+      const bought = h.buyDate ? Date.parse(String(h.buyDate).slice(0, 10) + 'T00:00:00Z') : NaN;
+      let term = 'unknown';
+      if (fin(bought)) term = (now - bought) / DAY > 365 ? 'long' : 'short';
+      const rate = term === 'short' ? rates.stcg : rates.ltcg;
+      const offset = Math.round(Math.abs(gain) * rate);
+      totalLoss += gain;
+      totalOffset += offset;
+      items.push({ sym: h.symbol, name: h.name || h.symbol, qty: qty, avg: avg, price: px, gain: gain, term: term, rate: rate, offset: offset });
+    });
+    items.sort((a, b) => { return a.gain - b.gain; });
+    let ltNet = 0;
+    if (fy) {
+      const r = taxReport(holdings, fy, rates);
+      ltNet = r.lt + (r.st < 0 ? r.st : 0);
+    }
+    const used = Math.min(rates.exempt, Math.max(0, ltNet));
+    const remaining = Math.max(0, rates.exempt - used);
+    const pct = rates.exempt > 0 ? Math.min(100, Math.round((used / rates.exempt) * 100)) : 0;
+    return {
+      items: items,
+      totalLoss: totalLoss,
+      totalOffset: totalOffset,
+      ltcgMeter: { exempt: rates.exempt, used: used, remaining: remaining, pct: pct }
+    };
+  }
+  const api = { SH_LIMITS: SH_LIMITS, TAX_RATES: TAX_RATES, shChanges: shChanges, monthsTo: monthsTo, goalPlan: goalPlan, fyOf: fyOf, taxReport: taxReport, fyList: fyList, taxHarvestCandidates: taxHarvestCandidates, earningsAhead: earningsAhead };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.V5 = api;
 }))(typeof window !== 'undefined' ? window : this);

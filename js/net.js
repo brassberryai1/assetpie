@@ -38,13 +38,19 @@
   }
 
   // ---------- rate limiting ----------
+  // 7.163: the public relay allows about 20 requests a minute for one address. The budget used to sit at 28, above
+  // the allowance itself, so a full refresh was certain to be refused; 14 leaves room for a burst and never runs at it.
   const LANES = {
-    relay: { perMin: 28, spacing: 200, hits: [], coolUntil: 0, max: 3, busy: 0 },
+    relay: { perMin: 14, spacing: 900, hits: [], coolUntil: 0, max: 2, busy: 0 },
     rss: { perMin: 8, spacing: 1500, hits: [], coolUntil: 0, max: 1, busy: 0 },
     relay2: { perMin: 12, spacing: 1000, hits: [], coolUntil: 0, max: 1, busy: 0 },
     custom: { perMin: 160, spacing: 25, hits: [], coolUntil: 0, max: 8, busy: 0 },
     direct: { perMin: 160, spacing: 25, hits: [], coolUntil: 0, max: 8, busy: 0 }
   };
+  // 7.163: one screen must never fire the same host twice at once - a relay request to query2.finance.yahoo.com
+  // waits until the previous one is a full gap old, however many jobs the screen queued.
+  const HOST_GAP = { relay: 1500, relay2: 1500, rss: 2000 };
+  const hostLast = {};
   const MAX_INFLIGHT = 12;
   let inflight = 0;
   const queue = [];
@@ -68,19 +74,24 @@
       const job = queue[i];
       const L = LANES[job.lane];
       if (L.busy >= L.max) continue; // this lane is full: a later job on another lane may still start
+      const hostCool = coolHosts[job.key] || 0;
+      if (hostCool > now) { soonest = Math.min(soonest, hostCool - now); continue; }   // this host said 429: wait it out, keep the job
+      const gap = HOST_GAP[job.lane] || 0;
+      if (gap && job.key && hostLast[job.key] && now - hostLast[job.key] < gap) { soonest = Math.min(soonest, hostLast[job.key] + gap - now); continue; }
       const w = Math.max(laneWait(job.lane, now), lastStart + GAP - now);
       if (w <= 0) {
         queue.splice(i, 1); i--;
         inflight++; L.busy++; lastStart = now; L.hits.push(now);
+        if (job.key) hostLast[job.key] = now;
         ((LL => { job.run().then(job.res, job.rej).then(() => { inflight--; LL.busy--; pump(); }); }))(L);
       } else soonest = Math.min(soonest, w);
     }
     if (queue.length && soonest !== Infinity && inflight < MAX_INFLIGHT) timer = setTimeout(pump, Math.max(30, soonest));
   }
   // 2.19.1: pri jobs (what the user is waiting on: Analyze stock, an open report) go ahead of background jobs
-  function schedule(lane, run, pri) {
+  function schedule(lane, run, pri, key) {
     return new Promise(function (res, rej) {
-      const job = { lane: lane, run: run, res: res, rej: rej, pri: !!pri, url: curUrl };
+      const job = { lane: lane, run: run, res: res, rej: rej, pri: !!pri, url: curUrl, key: key || '' };
       if (pri) { let k = 0; while (k < queue.length && queue[k].pri) k++; queue.splice(k, 0, job); } else queue.push(job);
       pump();
     });
@@ -94,7 +105,9 @@
   // ---------- fetch helpers ----------
   function fetchText(url, headers, timeoutMs) {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const to = setTimeout(() => { if (ctl) ctl.abort(); }, timeoutMs || 30000);
+    // 7.163: our own timeout used to reach the error report as "signal is aborted without reason"; it now says what it is
+    const stop = () => { if (!ctl) return; try { ctl.abort(new DOMException('Timeout', 'AbortError')); } catch (e) { try { ctl.abort(); } catch (e2) { } } };
+    const to = setTimeout(stop, timeoutMs || 30000);
     return fetch(url, { headers: headers || {}, signal: ctl ? ctl.signal : undefined, credentials: 'omit', cache: 'no-store' }).then(r => {
       return r.text().then(t => {
         clearTimeout(to);
@@ -185,13 +198,17 @@
   const hostBlocks = {};
   const coolHosts = {};
   function blockKey(s) { return s.lane + '|' + s.target; }
+  // 7.163: 429 is a signal, not an error to retry straight away. A refusal pauses that route for 45 s, then 90, then
+  // 120, and the count goes back to zero the moment a reply comes through. The queued work waits out the pause
+  // instead of failing, so one refusal no longer throws away the rest of a refresh.
+  const coolStep = { relay: 0, relay2: 0, rss: 0, custom: 0, direct: 0 };
+  function coolFor(lane) { const n = (coolStep[lane] = Math.min(4, (coolStep[lane] || 0) + 1)); return Math.min(120000, 45000 * Math.pow(2, n - 1)); }
   function attempt(s, pri) {
     const now = Date.now();
-    const cool = Math.max(LANES[s.lane].coolUntil, coolHosts[blockKey(s)] || 0);
-    if (cool > now) return Promise.reject(Object.assign(new Error((s.lane === 'rss' ? 'News' : 'Data') + ' relay busy, retry in ' + Math.ceil((cool - now) / 1000) + ' s'), { status: 429 }));
     if (hostBlocks[blockKey(s)] > now) return Promise.reject(Object.assign(new Error(s.lane + ' relay refuses ' + s.target), { status: 403 }));
     return schedule(s.lane, () => {
       return fetchText(s.url, s.headers, s.lane === 'relay' ? 14000 : 10000).then(t => {
+        coolStep[s.lane] = 0;   // a reply came through: the route is healthy again
         if (s.rss2json) {
           const j = JSON.parse(t);
           if (j.status !== 'ok') { const e = new Error(`rss2json: ${String(j.message || 'error').slice(0, 90)}`); e.status = 429; throw e; }
@@ -199,11 +216,14 @@
         }
         return s.unwrap ? unwrapRelay(t, s.unwrap) : t;
       }).catch(e => {
-        if (e.status === 429 || /too many|short period|rate limit/i.test(e.message)) coolHosts[blockKey(s)] = Date.now() + 25000;
-        else if (e.status === 403 || e.status === 451 || /blocked|abuse/i.test(e.message)) hostBlocks[blockKey(s)] = Date.now() + 15 * 60000;
+        if (e.status === 429 || /too many|short period|rate limit/i.test(e.message)) {
+          const ms = coolFor(s.lane);
+          coolHosts[blockKey(s)] = Date.now() + ms;
+          LANES[s.lane].coolUntil = Math.max(LANES[s.lane].coolUntil, Date.now() + ms);   // the whole route, not just this host
+        } else if (e.status === 403 || e.status === 451 || /blocked|abuse/i.test(e.message)) hostBlocks[blockKey(s)] = Date.now() + 15 * 60000;
         throw e;
       });
-    }, pri);
+    }, pri, blockKey(s));
   }
 
   /** GET url as text. opts.ttl (ms) enables the in-memory cache; opts.check(text) may throw to reject a reply. Rejects with the last error. */

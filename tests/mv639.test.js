@@ -26,15 +26,15 @@ function check(name, fn) {
 
 check('version 6.39 synchronized across app, sw, version.json, README and UPLOAD-GUIDE', function () {
   const v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
-  assert.ok(/MarketPulse Pro/.test(v.notes[0]), 'the note names the app');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.49'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0);
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0);
+  assert.match(v.version, /^\d+\.\d+$/);
+  assert.strictEqual(v.history[0].version, v.version);
+  assert.ok(/MarketPulse Pro/.test(((v.history.find(function (x) { return x.version === '6.49'; }) || {}).notes || [''])[0]), 'the note names the app');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '" + v.version + "'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0);
+  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v' + v.version) === 0);
   assert.ok(rd('README.md').indexOf('## New in 6.39') > 0);
   const g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketPulse Pro 6.49') === 0 && g.indexOf('marketpulse-pro') > 0 && g.indexOf('"version": "6.49"') > 0);
+  assert.ok(/^MarketPulse Pro \d+\.\d+/.test(g) && g.indexOf('marketpulse-pro') > 0 && /"version": "\d+\.\d+"/.test(g));
 });
 
 check('the new name is what the phone shows: page title, splash, top bar, manifest, app core', function () {

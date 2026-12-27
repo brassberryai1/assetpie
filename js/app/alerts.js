@@ -103,16 +103,44 @@ function notifyPattern(list) {
   if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(reg => { if (reg) reg.showNotification(title, opt); else new Notification(title, opt); }).catch(() => { });
   else try { new Notification(title, opt); } catch (e) { }
 }
+// ---------------- 7.169: stocks & MFs missing average/buy price ----------------
+function missingAvgHoldings(holdings) {
+  return (holdings || []).filter(h => {
+    if (!h || (h.type !== 'stock' && h.type !== 'mf')) return false;
+    const avg = +h.avgPrice || +h.buyPrice || +h.cost || +h.avgNav || 0;
+    return !(avg > 0);
+  });
+}
+function missingAvgCardHtml() {
+  const list = missingAvgHoldings(typeof S !== 'undefined' && S.holdings);
+  let x = `<details class="card alert-card reminder-glass"${list.length ? '' : ''}>`;
+  x += `<summary class="row between" style="cursor:pointer;list-style:none"><h2 style="margin:0">⚠️ Missing average price</h2><span class="badge ${list.length ? 'warn' : 'pos'}">${list.length}</span></summary>`;
+  if (!list.length) {
+    x += '<div class="muted small mt">Every stock and mutual fund has an average buy price.</div>';
+  } else {
+    x += '<div class="hint mt">These holdings have no average / buy price yet, so P&amp;L cannot be calculated accurately. Tap one to edit.</div>';
+    x += list.slice(0, 50).map(h => {
+      const label = (typeof C !== 'undefined' && C.stockLabel && h.type === 'stock') ? C.stockLabel(h) : (h.name || h.symbol || 'Unnamed');
+      const kind = h.type === 'mf' ? 'MF' : 'Stock';
+      const qty = +h.qty || +h.units || 0;
+      const qtyText = qty ? `${qty} ${h.type === 'mf' ? 'units' : 'qty'}` : 'no qty';
+      return `<div class="al-row"><div class="al-tgt"><span class="al-sym">${esc(label)}</span> <small>${esc(kind)} · ${esc(qtyText)}</small></div><button type="button" class="btn ghost sm" data-missavg-edit="${esc(h.id || '')}" data-id="${esc(h.id || '')}">Edit price</button></div>`;
+    }).join('');
+    if (list.length > 50) x += `<div class="muted small mt">… and ${list.length - 50} more</div>`;
+  }
+  return x + '</details>';
+}
 function patternAlertsCardHtml() {
   const log = S.settings.patLog || [];
   let x = `<div class="card alert-card reminder-glass"><div class="row between"><div><h2 style="margin:0">🕯️ Pattern alerts</h2><div class="hint">A heads-up when a stock you hold gets a new candle, chart pattern, RSI or trend signal. Checked after every Signals scan, so open Signals once a day (it keeps scanning in the background after that).</div></div><label class="switch"><input type="checkbox" id="patAlertSw"${(patAlertsOn() ? ' checked' : '')} aria-label="Pattern alerts on or off"><span></span></label></div>`;
   if (log.length) x += log.slice(0, 6).map(f => { return `<div class="al-row"><div class="al-tgt"><span class="al-sym">${esc(f.label)}</span><small>${esc(f.name)} · ${esc(new Date(f.t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></div><span class="badge ${(f.bias === 'bull' ? 'pos' : 'neg')}">${(f.bias === 'bull' ? 'Bullish' : 'Bearish')}</span></div>`; }).join('');
   else x += '<div class="muted small mt">No new signals yet. The first scan only notes what is already there.</div>';
-  return x + '</div>';
+  return x + '</div>' + missingAvgCardHtml();
 }
 function bindAlertRows(root) {
   const ps = $('#patAlertSw', root); if (ps) ps.onchange = function () { S.settings.patAlerts = !!this.checked; save(); toast(this.checked ? 'Pattern alerts on' : 'Pattern alerts off'); };
   $$('[data-aledit]', root).forEach(b => { b.onclick = () => { const a = alerts().filter(x => { return x.id === b.getAttribute('data-aledit'); })[0]; if (a) openAlertForm(a); }; });
+  $$('[data-missavg-edit]', root).forEach(b => { b.onclick = () => { const id = b.getAttribute('data-missavg-edit'); if (id && typeof openHolding === 'function') openHolding(id); }; });
   $$('[data-act="alertadd"]', root).forEach(b => { b.onclick = () => { openAlertPicker(); }; });
   $$('[data-act="alertset"]', root).forEach(b => { b.onclick = () => { openAlertSettings(); }; });
 }

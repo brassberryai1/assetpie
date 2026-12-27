@@ -1,4 +1,4 @@
-# MarketPulse Pro (web app) v7.12
+# MarketPulse Pro (web app) v7.182
 
 **MarketPulse Pro** · Portfolio tracker
 
@@ -6,6 +6,30 @@ Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all dat
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)
+
+## New in 7.178
+
+7.178: the new non-trading line stacks on a phone. In 7.177 its two halves sat side by side, and on a narrow screen the total on the right was the part pushed off the edge - the one number the line exists to show. The count and value are on the first row, the total including them on its own row under a rule, and both wrap.
+
+## New in 7.177
+
+7.177: holdings with no price from any source - not in the NSE file, no live quote, no statement price, no NAV - no longer sit inside the trading total at what they cost. The Value figure on the holdings screen now counts only holdings that carry a price. Under it a NON-TRADING line names them: how many, and the value they carry. The line under that is the total including them, the same figure as before, so net worth does not move by a rupee. Every one of those holdings stays in the list with a NON-TRADING badge, and a holding with an old or stale price stays in trading exactly as before. Nothing else changes.
+
+## New in 7.167
+
+7.167: the official close is no longer lost when NSE's archive answers with an empty file. The evening run now retries that answer, on both of NSE's file names, instead of spending its one try on it and falling back to the live feed - which is what happened to the 24 December close. Nothing else changes.
+
+## New in 7.166
+
+7.166: the app says the same version everywhere again, and the 7.165 motion finally reaches a phone that still had the 7.164 copy of the app. Your net worth counts up to its figure, the allocation rings draw themselves and the Screener rings sweep to their value - once each time a screen opens, never on a refresh, over in about half a second, and off if your phone asks for reduced motion. Nothing else changes.
+
+## New in 7.164
+
+Your book gets the room it needs before it is written. If the phone is full, the app first clears what it can fetch again - the copies of your book that old updates left behind, the last dashboard picture, then the price cache - and then writes your holdings. Your book, its automatic backup and the undo copies are never the thing that is cleared. If a save still cannot fit, a red bar on the screen says your latest change is not saved, instead of a message that disappears.
+
+## New in 7.163
+
+The price cache keeps itself inside a fixed size, so a full phone no longer stops it updating: the copies of your book that old updates left behind are cleared, the last dashboard picture is dropped first, and a storage failure is reported once instead of on every refresh. The free price relay is now asked at a rate it allows and a refusal pauses it, so the 429 refusals stop.
 
 ## New in 7.161
 

@@ -107,8 +107,9 @@ const Nse = require(path.join(ROOT, 'js', 'nse-7-14.js'));
   ok(c.time > 0, 'the quote carries the time of the close');
   eq(CACHE.quotes['SOMEBSE.BO'], undefined, 'a BSE-only scrip is left alone');
 
-  // a fresher Upstox quote must survive
-  CACHE.quotes['SBIN.NS'] = { price: 999, prevClose: 998, time: Date.now(), src: 'upstox', ts: Date.now() };
+  // a fresher Upstox quote (newer than the bhavcopy day) must survive
+  const tomorrow = Date.now() + 86400000;
+  CACHE.quotes['SBIN.NS'] = { price: 999, prevClose: 998, time: tomorrow, src: 'upstox', ts: tomorrow };
   Nse.applyQuotes();
   eq(CACHE.quotes['SBIN.NS'].price, 999, 'a fresher Upstox price is never overwritten');
   eq(CACHE.quotes['SBIN.NS'].src, 'upstox', 'and keeps its source');

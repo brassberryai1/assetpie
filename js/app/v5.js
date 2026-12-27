@@ -139,10 +139,22 @@ function openTaxHelper() {
     let fy = fys[0] || '';
     function draw() {
       let x = '<div class="card soft"><div class="hint">Realised gains on stocks you sold in the app, for one financial year (April to March). Long term means held over 12 months, judged from the holding\'s oldest purchase date, so a stock bought in several lots can split differently. Mutual funds, F&amp;O and intraday are not included. The tax is an estimate with the rates shown. Check current rates and use a CA before filing.</div></div>';
-      if (!fys.length) { body.innerHTML = x + '<p class="hint">No sales with a date yet. Record a sale on a holding and it shows here.</p>'; return; }
+      const pxLook = h => {
+        const ys = (typeof C !== 'undefined' && C.yahooSymbol) ? C.yahooSymbol(h.symbol, h.exchange) : '';
+        const q = (typeof CACHE !== 'undefined' && CACHE.quotes && ys) ? CACHE.quotes[ys] : null;
+        return (q && +q.price > 0) ? +q.price : 0;
+      };
+      const hv = V5.taxHarvestCandidates(S.holdings, pxLook, fy);
+      const m = hv.ltcgMeter;
+      const meterHtml = `<div class="card mt"><div class="row between"><b>₹1.25L LTCG Exemption Meter</b><span class="hint">${m.pct}% used</span></div><div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0"><div style="height:100%;width:${m.pct}%;background:${m.pct >= 100 ? 'var(--loss)' : 'var(--accent)'};border-radius:99px"></div></div><div class="row between"><span class="hint">Used: ${C.fmtINR(m.used, 0)} / ${C.fmtINR(m.exempt, 0)}</span><span class="hint">Free left: <b>${C.fmtINR(m.remaining, 0)}</b></span></div></div>`;
+      const harvestHtml = hv.items.length
+        ? `<div class="card mt"><div class="row between"><b>Tax-Loss Harvesting</b><span class="hint">Est. offset ${C.fmtINR(hv.totalOffset, 0)}</span></div><div class="hint" style="margin:4px 0 8px">Unrealised losses you could book before 31 March to offset realised gains (20% STCG / 12.5% LTCG).</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Stock</th><th class="num">Loss</th><th>Term</th><th class="num">Est. saving</th></tr></thead><tbody>${hv.items.slice(0, 10).map(i => { return `<tr><td>${esc(i.name)}</td><td class="num ${cls(i.gain)}">${C.fmtINR(i.gain, 0)}</td><td>${i.term === 'long' ? 'Long' : (i.term === 'short' ? 'Short' : '?')}</td><td class="num">${C.fmtINR(i.offset, 0)}</td></tr>`; }).join('')}</tbody></table></div></div>`
+        : '<div class="card mt"><div class="row between"><b>Tax-Loss Harvesting</b></div><div class="hint">No unrealised loss positions with a live price right now.</div></div>';
+      if (!fys.length) { body.innerHTML = x + meterHtml + harvestHtml + '<p class="hint mt">No sales with a date yet. Record a sale on a holding and it shows here.</p>'; return; }
       const r = V5.taxReport(S.holdings, fy);
       x += `<div class="row gap mt">${fys.map(f => { return `<button type="button" class="btn ${f === fy ? '' : 'ghost'} sm" data-fy="${f}">FY ${f}</button>`; }).join('')}</div>`;
       x += `<div class="card mt"><div class="row between"><span>Short term gain</span><b class="${cls(r.st)}">${C.fmtINR(r.st, 0)}</b></div><div class="row between"><span>Long term gain</span><b class="${cls(r.lt)}">${C.fmtINR(r.lt, 0)}</b></div>${r.unknown ? `<div class="row between"><span>No purchase date (not counted)</span><b>${C.fmtINR(r.unknown, 0)}</b></div>` : ''}<div class="row between"><span>Long term tax-free limit</span><b>${C.fmtINR(r.rates.exempt, 0)}</b></div><div class="row between"><span>Estimated tax (${(r.rates.stcg * 100).toFixed(0)}% short, ${(r.rates.ltcg * 100).toFixed(1)}% long above the limit)</span><b>${C.fmtINR(r.tax, 0)}</b></div></div>`;
+      x += meterHtml + harvestHtml;
       x += '<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Sold</th><th>Stock</th><th class="num">Gain</th><th>Term</th></tr></thead><tbody>' + r.items.map(i => { return `<tr><td>${esc(i.date)}</td><td>${esc(i.name)}</td><td class="num ${cls(i.gain)}">${C.fmtINR(i.gain, 0)}</td><td>${i.term === 'long' ? 'Long' : (i.term === 'short' ? 'Short' : '?')}</td></tr>`; }).join('') + '</tbody></table></div></div>';
       body.innerHTML = x;
       $$('[data-fy]', body).forEach(b => { b.onclick = () => { fy = b.getAttribute('data-fy'); draw(); }; });

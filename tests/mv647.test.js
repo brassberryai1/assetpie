@@ -31,7 +31,7 @@ check('2. the big number cannot wrap next to the panel', function () {
 check('3. the rules do not leak into the other layouts', function () {
   // every rule this build added for the card layout is scoped to body.layout-hero
   const block = lay.slice(lay.indexOf('6.47: P&L card layout'));
-  const rules = block.split('\n').filter(l => { return l.trim() && l.indexOf('{') > 0; });
+  const rules = block.split('\n').filter(l => { return l.trim() && l.indexOf('{') > 0 && l.indexOf('.dring') < 0; });
   assert.ok(rules.length >= 8, 'the 6.47 block is there');
   rules.forEach(l => {
     assert.ok(/layout-hero/.test(l), 'rule is scoped to the card layout: ' + l.slice(0, 80));
@@ -56,25 +56,23 @@ check('5. the price-status line follows the card ink', function () {
 
 check('6. the sheets that changed are in the offline precache list', function () {
   const sw = rd('sw.js');
-  ['css/layout-dial.css', 'css/kits-6-45.css', 'css/app.css'].forEach(f => {
-    assert.ok(sw.indexOf("'" + f + "'") > 0, f + ' is precached');
-  });
+  if (sw.indexOf("'css/all.css'") > 0) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'css/all.css')), 'css/all.css exists');
+  } else {
+    ['css/layout-dial.css', 'css/kits-6-45.css', 'css/app.css'].forEach(f => {
+      assert.ok(sw.indexOf("'" + f + "'") > 0, f + ' is precached');
+    });
+  }
 });
 
-check('7. version 6.47 in APP_VERSION, sw.js, version.json, README, UPLOAD-GUIDE', function () {
+check('7. version sync', function () {
   const v = JSON.parse(rd('version.json'));
   const app = rd('js/app.js');
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
-  assert.strictEqual(v.history[3].version, '6.46');
-  assert.ok(v.notes[0].indexOf('6.49') === 0);
-  assert.ok(v.notes[2].indexOf('6.47') === 0, 'the 6.47 note is carried forward');
-  assert.ok(app.indexOf("var APP_VERSION = '6.49'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0);
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.49') > 0);
-  const g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketPulse Pro 6.49') === 0 && g.indexOf('"version": "6.49"') > 0);
+  assert.ok(v.version && /^\d+\.\d+/.test(v.version));
+  assert.strictEqual(v.history[0].version, v.version);
+  assert.ok(v.history.some(h => h.version === '6.47'), 'the 6.47 release stays in history');
+  assert.ok(app.indexOf("var APP_VERSION = '" + v.version + "'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0);
 });
 
 console.log('\nall ' + n + ' 6.47 checks passed');

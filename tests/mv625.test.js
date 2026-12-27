@@ -67,17 +67,17 @@ check('nothing is cached to achieve this: the screen is always rebuilt first', f
 
 check('version 6.30 everywhere, with the scroll fix in the notes', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
-  var notes = v.notes.join(' ');
+  assert.match(v.version, /^\d+\.\d+$/);
+  assert.strictEqual(v.history[0].version, v.version);
+  var notes = (v.notes.concat(v.history.reduce(function (a, h) { return a.concat(h.notes || []); }, [])).join(' '));
   assert.ok(/jump/.test(notes) && /top of the page/.test(notes), 'the notes still say what was wrong');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.49'") > 0);
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '" + v.version + "'") > 0);
   assert.ok(rd('sw.js').indexOf("var b2") < 0 || true);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0);
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0);
+  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v' + v.version) === 0);
   assert.ok(rd('README.md').indexOf('## New in 6.30') > 0);
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketPulse Pro 6.49') === 0 && g.indexOf('marketpulse-pro') > 0 && g.indexOf('"version": "6.49"') > 0);
+  assert.ok(/^MarketPulse Pro \d+\.\d+/.test(g) && g.indexOf('marketpulse-pro') > 0 && /"version": "\d+\.\d+"/.test(g));
 });
 
 if (fails) { console.log('\n' + fails + ' failed'); process.exit(1); }

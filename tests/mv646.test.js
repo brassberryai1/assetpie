@@ -41,17 +41,17 @@ check('the chart is still drawn - the fix moves it, it does not remove it', func
 });
 check('version 6.47 in APP_VERSION, sw.js, version.json, README, UPLOAD-GUIDE', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
-  assert.strictEqual(v.history[3].version, '6.46');
+  assert.match(v.version, /^\d+\.\d+$/);
+  assert.strictEqual(v.history[0].version, v.version);
+  assert.ok(v.history.some(function (x) { return x.version === '6.46'; }));
   var n646 = (v.history.filter(function (x) { return x.version === '6.46'; })[0] || { notes: [] }).notes[0] || '';
   assert.ok(/dial face|sparkline|day line/i.test(n646), 'the 6.46 note does not say what changed');
-  assert.ok(app.indexOf("var APP_VERSION = '6.49'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0);
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.49') > 0);
+  assert.ok(app.indexOf("var APP_VERSION = '" + v.version + "'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0);
+  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v' + v.version) === 0);
+  assert.ok(/## New in \d+\.\d+/.test(rd('README.md')));
   var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketPulse Pro 6.49') === 0 && g.indexOf('"version": "6.49"') > 0);
+  assert.ok(/^MarketPulse Pro \d+\.\d+/.test(g) && /"version": "\d+\.\d+"/.test(g));
 });
 check('6.45 keeps its place behind this build', function () {
   var v = JSON.parse(rd('version.json'));

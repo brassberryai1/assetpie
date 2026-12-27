@@ -192,6 +192,14 @@ table.tbl { border-collapse: collapse; font-size: 12px; min-width: 100%; }
 .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin: 18px 4px 8px; }
 .sum-strip { display: flex; justify-content: space-between; font-size: 13px; padding: 10px 14px; background: var(--card); border-radius: 12px; margin-bottom: 10px; box-shadow: var(--shadow); }
 .sum-strip b { display: block; font-size: 14px; }
+/* 7.177: the non-trading line sits directly under the trading strip: what is out of the total, and the total with it.
+ * 7.178: stacked, not side by side. On a phone the two halves were fighting for one row and the total on the right was
+ * the part that got pushed off the screen, which is the one number this line exists to show. Each half now gets its own
+ * row and wraps, so the count, the value and the total all read at any width. */
+.nt-line { display: block; font-size: 13px; padding: 9px 14px; background: var(--card); border-radius: 12px; margin: -4px 0 10px; box-shadow: var(--shadow); border-left: 3px solid var(--warn); }
+.nt-line small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+.nt-line b { display: block; font-size: 14px; }
+.nt-line .nt-r { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); }
 .import-card { display: flex; gap: 14px; align-items: center; }
 .import-card .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--card2); flex-shrink: 0; }
 .switch { position: relative; width: 46px; height: 28px; flex-shrink: 0; }
@@ -376,9 +384,9 @@ body.drawer-open .hamburger span:nth-child(3) { transform: translateY(-7px) rota
 body.drawer-open .scrim { opacity: 1; pointer-events: auto; }
 .drawer { position: fixed; top: 0; bottom: 0; left: 0; width: min(86vw, 320px); background: var(--card); z-index: 61; transform: translateX(-104%); transition: transform .28s var(--ease); display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px)); box-shadow: 8px 0 30px rgba(0, 0, 0, .18); overflow-y: auto; overscroll-behavior: contain; }
 body.drawer-open .drawer { transform: none; }
-.side-brand { display: flex; gap: 10px; align-items: center; padding: 6px 6px 14px; }
-.side-brand img { width: 42px; height: 42px; border-radius: 12px; }
-.side-brand b { font-size: 16px; display: block; }
+.side-brand { display: flex; gap: 8px; align-items: center; padding: 6px 6px 14px; }
+.side-brand img { width: 38px; height: 38px; border-radius: 12px; flex: 0 0 auto; }
+.side-brand b { font-size: 15px; letter-spacing: -.01em; white-space: nowrap; display: block; }
 .side-brand small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .drawer-close { margin-left: auto; background: var(--card2); box-shadow: none; font-size: 16px; }
 .drawer-scope { padding: 4px 4px 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
@@ -576,7 +584,7 @@ html.dark .sub-card { background: rgba(255,255,255,.04); }
   .install-top { display: inline-flex; }
   .install-top[hidden] { display: none; }
   .ptr { left: var(--side-w); }
-  .main { margin: 0 0 0 var(--side-w); max-width: none; padding: 22px 28px 48px; }
+  .main { margin: 0 0 0 var(--side-w); max-width: none; padding: 22px 28px 108px; }
   .main > * { max-width: 1500px; }
   .fab { right: 32px; bottom: 32px; }
   .toast { left: calc(50% + var(--side-w) / 2); }
@@ -2457,7 +2465,7 @@ html[data-side] .drawer .drawer-nav button.active { background: color-mix(in srg
 html[data-side] .drawer .drawer-nav button.active svg { fill: var(--accent); }
 
 /* ---- Theme page (Settings > Theme) ---- */
-.tp-jump { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; position: sticky; top: calc(var(--top-h) + env(safe-area-inset-top, 0px)); z-index: 5; background: var(--bg); scrollbar-width: none; }
+.tp-jump { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; position: relative; z-index: 1; background: var(--bg); scrollbar-width: none; }
 .tp-jump::-webkit-scrollbar { display: none; }
 .tp-jump button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .tp-sec { scroll-margin-top: calc(var(--top-h) + 60px); }
@@ -2831,7 +2839,7 @@ html[data-menu-icons="colorful"] .nav-rudder button:nth-child(6n) svg { color: #
 .cndl.pending, .cndl.early, .cndl.closed { background: color-mix(in srgb, var(--loss) 10%, transparent); }
 
 /* 2.19.2 today strip */
-.today-strip{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;margin:0 0 8px;border-radius:10px;background:var(--card,#1b1f2a);border:1px solid var(--line,rgba(127,127,127,.25));font-size:13px;cursor:pointer}
+.today-strip{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;margin:0 0 8px;border-radius:10px;background:var(--card,#1b1f2a);border:1px solid var(--line,rgba(127,127,127,.25));font-size:13px;cursor:pointer}
 .today-strip b{font-size:15px}.today-strip b small{font-weight:500;font-size:12px}
 
 /* 2.19.4: Check accounts - duplicate entries and stray names */

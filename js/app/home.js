@@ -50,7 +50,7 @@ function pulseHeroHtml(t) {
 // each with its own top of Home (css/kits-6-47-sculpted.css). Every figure is the same summary the net worth card uses
 // (net worth, today's or the last session's change, invested, total P&L and the class split); nothing is invented.
 // No half gauge: Soft Blue's dial is a full round clock face.
-var SOFT_THEMES = ['softblue', 'softcapsule', 'softslate'];
+var SOFT_THEMES = ['softblue', 'softcapsule', 'softslate', 'softslateemerald', 'softslateroyal', 'softslateamber', 'softslaterose'];
 function softTheme() { const th = String((S.settings && S.settings.theme) || ''); return SOFT_THEMES.indexOf(th) >= 0 ? th : ''; }
 // Equity, MF, FD, Gold (gold + SGBs) and Bonds as a share of the whole portfolio, always in this order and always all five
 function softClasses(t) {
@@ -393,8 +393,11 @@ function renderDashboard(el) {
     h += `<div><small>${dayWord()}</small><b>${sgn(t.dayChange, C.fmtShort)}</b><small>${C.fmtPct(t.dayChangePct)}</small>${(t.dayFlagged ? `<small class="day-flag" title="${esc(`Left out of the day change: ${t.dayFlags.slice(0, 8).join(', ')} (move over ±${C.DAY_PCT_MAX}% for a stock or ±${C.MF_DAY_PCT_MAX}% for a fund: price data looks wrong)`)}">⚠ ${t.dayFlagged} left out</small>` : '')}</div></div>`;
   }
   ((() => {
-    const sp = classSplit(t);
-    const parts = [['stock', 'Stocks'], ['mf', 'MF'], ['fd', 'FD'], ['sgb', 'SGB'], ['bond', 'Bonds'], ['other', 'Other']].filter(k => { return Math.abs(sp[k[0]]) >= 1; });
+    // 7.180: this strip sits under the same total as Portfolio Breakdown, so it splits the same way. Gold here means
+    // the gold line (SGBs and gold ETFs), Silver the silver line - otherwise the card would say Stocks 48,256 while the
+    // breakdown under it said Stocks 8,598, which is exactly the kind of two-answers-on-one-screen he does not accept.
+    const sp = (() => { const o = { stock: 0, mf: 0, fd: 0, gold: 0, silver: 0, bond: 0, other: 0 }; (t.rows || []).forEach(r => { const k = ledClsOf(r.h); o[k] = (o[k] || 0) + (+r.value || 0); }); return o; })();
+    const parts = [['stock', 'Stocks'], ['mf', 'MF'], ['fd', 'FD'], ['gold', 'Gold'], ['silver', 'Silver'], ['bond', 'Bonds'], ['other', 'Other']].filter(k => { return Math.abs(sp[k[0]]) >= 1; });
     if (parts.length > 1) h += `<div class="nw-split">${parts.map(k => { return `<div><small>${k[1]}</small><b>${C.fmtShort(sp[k[0]])}</b></div>`; }).join('')}</div>`;
   }))();
   if (S.holdings.length) h += `<div class="ret-lbl">Returns · ${esc(isScoped() ? scopeName() : 'whole family')}</div>${heroReturnsHtml(t.rows)}`;
@@ -1674,7 +1677,12 @@ function ledPaletteId(base) { return base + (/mixed$/.test(String((S.settings &&
 var LED_STOPS = [['1d', '1D', '1 Day'], ['1w', '1W', '1 Week'], ['1m', '1M', '1 Month'], ['3m', '3M', '3 Months'], ['6m', '6M', '6 Months'], ['1y', '1Y', '1 Year'], ['3y', '3Y', '3 Years'], ['all', 'ALL', 'All time']];
 var LED_DAYS = [1, 7, 30, 91, 182, 365, 1095, 0];
 var LED_LAST = LED_STOPS.length - 1;
-var LED_CLS = [['stock', 'Equity Stocks', 'stock', 'stocks'], ['mf', 'Mutual Funds', 'fund', 'funds'], ['fd', 'Fixed Deposits', 'FD', 'FDs'], ['sgb', 'Sovereign Gold Bonds', 'SGB', 'SGBs'], ['bond', 'Bonds', 'bond', 'bonds'], ['other', 'Other Assets', 'asset', 'assets']];
+var LED_CLS = [['stock', 'Equity Stocks', 'stock', 'stocks'], ['mf', 'Mutual Funds', 'fund', 'funds'], ['fd', 'Fixed Deposits', 'FD', 'FDs'], ['gold', 'Gold', 'gold holding', 'gold holdings'], ['silver', 'Silver', 'silver holding', 'silver holdings'], ['sgb', 'Sovereign Gold Bonds', 'SGB', 'SGBs'], ['bond', 'Bonds', 'bond', 'bonds'], ['other', 'Other Assets', 'asset', 'assets']];
+// 7.179: Portfolio Breakdown shows Gold and Silver as their own lines. A metal holding comes off the line it used to
+// sit on - an SGB off the SGB row, a gold or silver ETF off Equity Stocks, Other > Gold off Other Assets - and lands
+// on its metal line. This only regroups: every holding is still counted exactly once, so the rows still add up to the
+// same total, and no price, cost or quantity is touched.
+function ledClsOf(h) { try { const m = (C.metalClass ? C.metalClass(h) : ''); if (m) return m; } catch (e) { } return C.viewClass(h); }
 var ledFrom = 5; // the older end of the window (tick 0..LED_LAST, LED_LAST = what he paid); 5 = one year, as before
 var ledTo = 0;   // the newer end of the window (tick 0..LED_LAST, 0 = today)
 function ledToIdx() { return ledTo === 0 ? LED_LAST : ledTo; }
@@ -1873,13 +1881,13 @@ function ledXirrOf(rows, from, to) {
 // The window. 1D and ALL are the two the app already has, so they are built from its own numbers and can never disagree:
 // 1D = today's day change over the value a day ago, ALL = what he paid against today's value (Total P&L). Everything
 // else comes from the once-a-day price history, and a holding with no series for that window is counted, not borrowed.
-function ledWindow(t, from, to) {
+function ledWindow(t, from, to, classOf) {
   const rows = (t && t.rows) || [];
   const native = (from === 0 && to === LED_LAST) ? 'day' : ((from === LED_LAST && to === LED_LAST) ? 'all' : '');
   const out = { classes: {}, total: { value: 0, v0: 0, v1: 0, covered: 0, miss: 0 }, native: native };
   out.needHist = !native;   // 6.74: every window that is not the day or the all-time figure needs the price history
   rows.forEach(r => {
-    const k = C.viewClass(r.h);
+    const k = (classOf || C.viewClass)(r.h);
     const o = out.classes[k] || (out.classes[k] = { value: 0, v0: 0, v1: 0, covered: 0, miss: 0, rows: 0, pct: NaN, cover: 0, dc: 0, base: 0, inv: 0, pnl: 0 });
     const val = Math.max(0, +r.value || 0);
     o.rows++;
@@ -1952,8 +1960,24 @@ function ledNote(W) {
   if (!ledHistCache()) bits.push('history not downloaded yet');
   return bits.join(' \u00B7 ');
 }
-function ledCount(k, rows) { let n = 0; (rows || []).forEach(r => { if (C.viewClass(r.h) === k) n++; }); return n; }
+function ledCount(k, rows) { let n = 0; (rows || []).forEach(r => { if (ledClsOf(r.h) === k) n++; }); return n; }
 function ledSubLine(k, rows, n) {
+  // 7.179: a metal line says what is on it, so "Gold" is not a mystery number: 2 SGBs and 1 gold ETF reads as such
+  if (k === 'gold' || k === 'silver') {
+    let sgb = 0, etf = 0, oth = 0;
+    (rows || []).forEach(r => {
+      if (ledClsOf(r.h) !== k) return;
+      const h = r.h || {};
+      if (typeof C.isSgb === 'function' && C.isSgb(h)) sgb++;
+      else if (h.type === 'other') oth++;
+      else etf++;
+    });
+    const bits = [];
+    if (sgb) bits.push(sgb + (sgb === 1 ? ' SGB' : ' SGBs'));
+    if (etf) bits.push(etf + (etf === 1 ? ' ETF / share' : ' ETFs / shares'));
+    if (oth) bits.push(oth + (oth === 1 ? ' holding' : ' holdings'));
+    return bits.join(' \u00B7 ') || (n + ' ' + (n === 1 ? 'holding' : 'holdings'));
+  }
   const c = LED_CLS.filter(x => { return x[0] === k; })[0] || [k, k, k, k];
   const w = n === 1 ? c[2] : c[3];
   if (k === 'stock') {
@@ -1977,15 +2001,15 @@ function ledBreakRows() {
   return scoped;
 }
 function ledBreakWin() {
-  if (!clsApplies()) return ledWindow(ledT, ledFrom, ledToIdx());
-  try { return ledWindow({ rows: ledBreakRows() }, ledFrom, ledToIdx()); } catch (e) { return { classes: {} }; }
+  if (!clsApplies()) return ledWindow(ledT, ledFrom, ledToIdx(), ledClsOf);
+  try { return ledWindow({ rows: ledBreakRows() }, ledFrom, ledToIdx(), ledClsOf); } catch (e) { return { classes: {} }; }
 }
 function ledBreakRowsHtml(W) {
   const rows = ledBreakRows();
   const WB = ledBreakWin();
   if (WB && (!WB.needHist || ledHistCache())) ledLastSet(WB.classes);
   const value = {};
-  rows.forEach(r => { const k = C.viewClass(r.h); value[k] = (value[k] || 0) + Math.max(0, +r.value || 0); });
+  rows.forEach(r => { const k = ledClsOf(r.h); value[k] = (value[k] || 0) + Math.max(0, +r.value || 0); });
   // 7.145: a class that HAS holdings is listed even when its value is zero or could not be priced. Until now a row was
   // dropped as soon as its value rounded below a rupee, so a holding whose price never arrived simply disappeared from
   // the breakdown - the one outcome he has said he will not accept. The row now stays, carries its holding count, and
@@ -2018,13 +2042,15 @@ function ledRowPct(r, from, to) {
 }
 // 6.65: a breakdown row opens that class as a portfolio of its own holdings, with a way back to Home
 function openLedClsSheet(k) {
-  const t = summarizeForRender(scopeOpts(k));
+  // 7.179: Gold and Silver are not storage classes, so their sheet is built from the same rows the line is built from
+  const metal = (k === 'gold' || k === 'silver');
+  const t = metal ? { rows: ledBreakRows().filter(r => { return ledClsOf(r.h) === k; }) } : summarizeForRender(scopeOpts(k));
   // per holding: this is what the totals above the list are built from, and what the tap-through lists
   const holdings = (t.rows || []).filter(r => { return (+r.value || 0) > 0.5; }).sort((a, b) => { return b.value - a.value; });
   // 7.20: one row per stock. A stock held in several folders is one line here, with the combined quantity, value and
   // P&L; its separate holdings stay on the sheet a tap opens, where the holder table lists every person and folder.
   // Only the stock class merges - an FD, a bond or an Other entry is its own instrument, never a lot of another.
-  const mergeStocks = (k === 'stock');
+  const mergeStocks = (k === 'stock' || metal);
   // the key is the instrument, never the label: the symbol (with the exchange) and, when a holding carries no symbol,
   // its ISIN. His list has TECHM and TECH MAHINDRA, HCL TECH (FV RS.2/-) and HCLTECH, VARROC ENGINE and VARROC - the
   // same stock written two ways, and the names alone would keep them apart.
@@ -2099,7 +2125,7 @@ function openLedClsSheet(k) {
   const rows = mergeRows(holdings);
   const meta = LED_CLS.filter(c => { return c[0] === k; })[0] || [k, viewClsLabel(k)];
   const from = ledFrom, to = ledToIdx();
-  const w = ledWindow(t, from, to);
+  const w = ledWindow(t, from, to, metal ? ledClsOf : null);
   const pct = (w.classes || {})[k] && isFinite(w.classes[k].pct) ? w.classes[k].pct : NaN;
   // 7.12: one Sort button in this sheet's header opens a "Sort by" bottom sheet (js/sort-7-12.js); the return orders
   // follow the Return Window on Home, and each sheet keeps its own order in S.settings.sortP (as 7.08 did)
@@ -2375,4 +2401,3 @@ function bindLedPanel(root) {
   if (fb) fb.oninput = () => sync('b');
   ledPaintWin(el);
   }
-

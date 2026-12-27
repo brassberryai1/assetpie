@@ -18,7 +18,7 @@ check('6.71: the engine has its own cache, and the service worker serves it from
 });
 
 check('6.71: an app update cannot delete the engine cache', function () {
-  var line = sw.split('\n').filter(l => { return l.indexOf('caches.delete') > 0; })[0] || '';
+  var line = sw.split('\n').filter(l => { return l.indexOf('caches.delete') > 0 && l.indexOf('b2-web-') > 0; })[0] || '';
   assert.ok(line, 'the activate cleanup is there');
   assert.ok(line.indexOf('mv-ocr') < 0, 'and it only matches b2-web- / mv-web- caches, never mv-ocr-v1');
   assert.ok(/k\.indexOf\('b2-web-'\) === 0 \|\| k\.indexOf\('mv-web-'\) === 0/.test(line), 'the filter is the version prefix');

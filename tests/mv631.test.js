@@ -139,17 +139,17 @@ check('the name box is filled from cleanCoName, not from the raw reply', functio
 });
 
 check('version 6.32 everywhere the app and the guide look', function () {
-  assert.ok(/var APP_VERSION = '6\.49';/.test(rd('js/app.js')));
-  assert.ok(/var VERSION = 'b2-web-v6\.49';/.test(rd('sw.js')));
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '" + JSON.parse(rd('version.json')).version + "';") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + JSON.parse(rd('version.json')).version + "';") >= 0);
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
+  assert.match(v.version, /^\d+\.\d+$/);
   assert.ok(v.notes.length >= 2, 'the notes carry every release');
-  assert.ok(/short holding/.test(v.notes.join(' ')));
-  assert.ok(v.notes.some(function (n) { return /Unchanged from 6\.31/.test(n); }), 'the carry-over paragraph is still in the notes');
-  assert.strictEqual(v.history[0].version, '6.49');
-  assert.ok(/# MarketPulse Pro \(web app\) v6\.49/.test(rd('README.md')));
+  assert.ok(/short holding/.test((v.notes.concat(v.history.reduce(function (a, h) { return a.concat(h.notes || []); }, [])).join(' '))));
+  assert.ok(v.notes.concat(v.history.reduce(function (a, h) { return a.concat(h.notes || []); }, [])).some(function (n) { return /Unchanged from 6\.31/.test(n); }), 'the carry-over paragraph is still in the notes');
+  assert.strictEqual(v.history[0].version, v.version);
+  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v' + v.version) === 0);
   assert.ok(/## New in 6\.31/.test(rd('README.md')));
-  assert.ok(/MarketPulse Pro 6\.49/.test(rd('UPLOAD-GUIDE.txt')));
+  assert.ok(/MarketPulse Pro \d+\.\d+/.test(rd('UPLOAD-GUIDE.txt')));
 });
 
 

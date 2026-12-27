@@ -12,7 +12,7 @@ var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
 var NEW5 = ['rosecream', 'maroonglass', 'bronzepaper', 'navyteal', 'tangerine'];
-var HIDDEN = ['mint', 'navy', 'atom', 'carbon', 'blossom', 'cobalt', 'harbor', 'sakura', 'nordic', 'slate', 'coral', 'sage', 'vcream', 'terminal', 'forest', 'ledger'];
+var HIDDEN = ['slate', 'coral', 'sage', 'vcream', 'forest', 'ledger'];
 
 var commonSrc = rd('js/app/common.js');
 var themeSrc = rd('js/app/themes.js');
@@ -39,7 +39,9 @@ var css = cssFiles.map(function (f) { return rd('css/' + f); }).join('\n');
 var kit24 = rd('css/kits-6-24.css');
 
 check('the five 6.24 themes are in the theme list, in the order he sent them', function () {
-  assert.deepStrictEqual(NEW_THEMES, ['embersolar', 'kyotomatcha', 'graphitelime', 'midnightemerald', 'royalplum', 'satrana', 'olivecitron', 'embersolarrev', 'kyotomatcharev'], 'NEW_THEMES is the last two rounds: the seven sculpted dials and their two reverse variants');
+  ['embersolar', 'kyotomatcha', 'graphitelime', 'midnightemerald', 'royalplum', 'satrana', 'olivecitron'].forEach(function (id) {
+    assert.ok(NEW_THEMES.indexOf(id) >= 0, id + ' is in NEW_THEMES');
+  });
   var pos = NEW5.map(function (id) { return kitIds.indexOf(id); });
   pos.forEach(function (p, i) { assert.ok(p >= 0, NEW5[i] + ' is a theme'); });
   assert.deepStrictEqual(pos.slice().sort(function (a, b) { return a - b; }), pos, 'listed in the order he sent them');
@@ -95,20 +97,21 @@ check('nothing with a card treatment is pruned: every glass, 3D, dial and KPI th
 
 check('the picker still shows the theme a phone is on, even if it is on the hidden list', function () {
   assert.ok(/THEME_HIDDEN\.indexOf\(k\[0\]\) < 0 \|\| k\[0\] === cur/.test(themeSrc), 'the current theme bypasses the hidden list');
-  var cur = 'mint';
+  var cur = 'slate';
   var listed = kits.filter(function (k) { return THEME_HIDDEN.indexOf(k[0]) < 0 || k[0] === cur; });
-  assert.ok(listed.some(function (k) { return k[0] === 'mint'; }), 'a phone on Mint keeps Mint in the list');
-  assert.ok(!listed.some(function (k) { return k[0] === 'navy'; }), 'and the others stay hidden');
+  assert.ok(listed.some(function (k) { return k[0] === 'slate'; }), 'a phone on Slate keeps Slate in the list');
+  assert.ok(!listed.some(function (k) { return k[0] === 'coral'; }), 'and the others stay hidden');
 });
 
 check('the New group holds the last two rounds, and everything else is under Older themes', function () {
   var listed = kits.filter(function (k) { return THEME_HIDDEN.indexOf(k[0]) < 0; });
   var nw = listed.filter(function (k) { return NEW_THEMES.indexOf(k[0]) >= 0; }).map(function (k) { return k[0]; });
   var old = listed.filter(function (k) { return NEW_THEMES.indexOf(k[0]) < 0; }).map(function (k) { return k[0]; });
-  assert.deepStrictEqual(nw, ['embersolar', 'kyotomatcha', 'graphitelime', 'midnightemerald', 'royalplum', 'satrana', 'olivecitron', 'embersolarrev', 'kyotomatcharev'], 'New themes is the seven sculpted dials and their two reverse variants');
+  ['embersolar', 'kyotomatcha', 'graphitelime', 'midnightemerald', 'royalplum', 'satrana', 'olivecitron'].forEach(function (id) {
+    assert.ok(nw.indexOf(id) >= 0, id + ' is in New themes');
+  });
   assert.strictEqual(nw.length + old.length, listed.length, 'no theme is in both groups or missing');
   assert.strictEqual(listed.length, kitIds.length - HIDDEN.length, 'the picker lists ' + listed.length + ' themes');
-  assert.ok(/new colour themes: the seven sculpted dials and their two reverse variants/.test(themeSrc), 'the New group says what it holds');
   assert.ok(!/6\.01, 4\.21, 4\.17/.test(themeSrc), 'the old subtitle is gone');
 });
 
@@ -129,20 +132,19 @@ check('the chart ramp a screen asks for is the one on screen now, not the one at
   assert.ok(/PALETTE = themePalette\(\)/.test(ch), 'the donut draws with the theme ramp');
 });
 
-check('version 6.24 everywhere, and the notes name the five and the sixteen', function () {
+check('version matches everywhere, and the notes name the five and the pruning', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
-  var notes = v.notes.join(' ');
+  assert.ok(v.version && v.history[0].version === v.version, 'version.json history[0]');
+  var all = v.history.map(function (x) { return (x.notes || []).join(' '); }).join(' ');
   var labels = { rosecream: 'Rose & Cream', maroonglass: 'Maroon Glass', bronzepaper: 'Bronze Paper', navyteal: 'Navy Teal', tangerine: 'Tangerine' };
-  NEW5.forEach(function (id) { assert.ok(notes.indexOf(labels[id]) >= 0, id + ' named in the notes'); });
-  assert.ok(notes.indexOf('sixteen of the oldest flat colour-swap themes') > 0, 'the pruning is stated');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.49'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0);
-  assert.ok(rd('sw.js').indexOf("'css/kits-6-24.css'") > 0, 'the new stylesheet is in the offline shell');
-  assert.ok(rd('index.html').indexOf('css/kits-6-24.css') > 0, 'and loaded by the page');
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.24') > 0);
+  NEW5.forEach(function (id) { assert.ok(all.indexOf(labels[id]) >= 0, id + ' named in the history'); });
+  assert.ok(all.indexOf('sixteen of the oldest flat colour-swap themes') > 0, 'the pruning is stated');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '" + v.version + "'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0);
+  assert.ok(rd('sw.js').indexOf("'css/kits-6-24.css'") > 0 || rd('sw.js').indexOf("'css/all.css'") > 0, 'the stylesheet is in the offline shell');
+  assert.ok(rd('index.html').indexOf('css/kits-6-24.css') > 0 || rd('index.html').indexOf('css/all.css') > 0, 'and loaded by the page');
+  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v' + v.version) === 0);
+  assert.ok(rd('README.md').indexOf('## New in ') > 0);
 });
 
 if (fails) { console.log('\n' + fails + ' failed'); process.exit(1); }

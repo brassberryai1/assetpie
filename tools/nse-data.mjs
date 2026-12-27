@@ -20,6 +20,7 @@
  * here costs nothing but a stale date: the run exits 0 without touching the files.
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -27,6 +28,15 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = join(ROOT, 'data', 'nse');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 const BHAV = 'https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_';
+// 7.162: the archive also serves the current UDIFF equity bhavcopy, one zip per day, and it answered 200 on 24 Dec
+// 2026 while the old csv name answered 403 from the runners. Both names are tried for every session, the one that
+// answers is used, and its URL is written into eod.json so the screen can say where the close came from.
+const UDIFF = 'https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_';
+const UDIFF_TAIL = '_F_0000.csv.zip';
+function bhavUrls(iso) {
+  const p = iso.split('-');
+  return [BHAV + csvDay(iso) + '.csv', UDIFF + p[0] + p[1] + p[2] + UDIFF_TAIL];
+}
 const MCP_BHAV = 'https://mcp.nseindia.in/bhavcopy/cm/mcp';
 const MCP_CM = 'https://mcp.nseindia.in/cmmkt/mcp';
 const KEEP_DAYS = 780; // trading days kept: about three years
@@ -44,36 +54,92 @@ function dayIndex(iso) { return Math.round(Date.parse(iso + 'T00:00:00Z') / 8640
 
 // ---------- network ----------
 // 7.46: nsearchives answers 403 to a bare request. It wants a browser User-Agent, a referer from nseindia.com and the
-// cookies the site hands out on its first page. With those three the same file answers 200 (verified 14 Dec 2026:
+// cookies the site hands out on its first page. With those three the same file answered 200 (verified 14 Dec 2026:
 // 404,495 bytes, 14-Dec-2026 rows). Without them the EOD run fell back to a live snapshot.
-let NSE_COOKIE = '';
+// 7.162: on 24 Dec 2026 the same request answered 403 from the runners for four sessions in a row, and nothing in the
+// log said which URL was asked, what came back, or whether a cookie had been obtained. Every attempt now prints the
+// URL, the status, the bytes, the headers NSE's edge returns and the cookie state, so the next failure explains itself.
+// 7.167: on 24 Dec 2026 the run did not even get a 403 to retry on - the archive answered 200 and then sent nothing, and
+// an empty body was treated as a final answer, so the one attempt was spent and the run fell through to the live feed.
+// A 200 with zero bytes is now retried on the same path as 403, 429 and 5xx, for both archive names, and the log says
+// when it happens.
+let NSE_COOKIE = '', COOKIE_NOTE = 'not asked for yet';
 async function nseCookies() {
   if (NSE_COOKIE) return NSE_COOKIE;
   try {
     const r = await fetch('https://www.nseindia.com/', { headers: { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'en-IN,en;q=0.9' } });
     const list = (typeof r.headers.getSetCookie === 'function' ? r.headers.getSetCookie() : []) || [];
     NSE_COOKIE = list.map(c => String(c).split(';')[0]).filter(Boolean).join('; ');
-  } catch (e) { NSE_COOKIE = ''; }
+    COOKIE_NOTE = 'homepage HTTP ' + r.status + ', ' + list.length + ' set-cookie' + (list.length === 1 ? '' : 's') + (NSE_COOKIE ? ' [' + NSE_COOKIE.split(';').map(s => s.split('=')[0].trim()).join(' ') + ']' : ' (none)');
+  } catch (e) { NSE_COOKIE = ''; COOKIE_NOTE = 'homepage failed: ' + (e && e.message || e); }
+  console.log('  nse cookie: ' + COOKIE_NOTE);
   return NSE_COOKIE;
 }
-async function fetchText(url, tries = 3) {
+// one line per attempt: URL, status, bytes, the edge's own headers, the time it took and the cookie state
+function note(res, url, bytes, ms, mode) {
+  const h = n => { try { return res.headers.get(n) || ''; } catch (e) { return ''; } };
+  const bits = ['HTTP ' + res.status, bytes + ' bytes', 'type ' + (h('content-type') || '-'), ms + 'ms'];
+  const grn = h('akamai-grn'); if (grn) bits.push('akamai-grn ' + grn);
+  const rid = h('x-akamai-request-id'); if (rid) bits.push('akamai-rid ' + rid);
+  const srv = h('server'); if (srv) bits.push('server ' + srv);
+  const ra = h('retry-after'); if (ra) bits.push('retry-after ' + ra);
+  bits.push(mode || ('cookie ' + (NSE_COOKIE ? 'yes' : 'no')));
+  console.log('  ' + url + ' -> ' + bits.join(', '));
+}
+async function fetchRes(url, tries, accept, withCookie) {
   let last = null;
   for (let i = 0; i < tries; i++) {
+    const t0 = Date.now();
     try {
-      const headers = { 'User-Agent': UA, 'Accept': 'text/csv,text/plain,*/*', 'Accept-Language': 'en-IN,en;q=0.9' };
+      const headers = { 'User-Agent': UA, 'Accept': accept || 'text/csv,text/plain,*/*', 'Accept-Language': 'en-IN,en;q=0.9' };
       if (/nseindia\.com/.test(url)) {
         headers.Referer = 'https://www.nseindia.com/';
-        const ck = await nseCookies();
-        if (ck) headers.Cookie = ck;
+        if (withCookie) {
+          const ck = await nseCookies();
+          if (ck) headers.Cookie = ck;
+        }
       }
-      const res = await fetch(url, { headers });
-      if (res.ok) return await res.text();
-      last = new Error('HTTP ' + res.status);
-      if (res.status !== 403 && res.status !== 429 && res.status < 500) break;
-    } catch (e) { last = e; }
+      // a stalled request must never eat the job: 25 s per attempt, then the next name or mode is tried
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(25000) });
+      const buf = Buffer.from(await res.arrayBuffer());
+      note(res, url, buf.length, Date.now() - t0, withCookie ? 'with cookie' : 'no cookie');
+      if (res.ok && buf.length) return { res, buf };
+      last = new Error('HTTP ' + res.status + ' (' + buf.length + ' bytes)');
+      // 7.167: a 200 with an empty body is a failure like any other. NSE's edge does answer 200 and then send nothing,
+      // which is how the 24 Dec close was lost: the attempt went on an empty body, the loop broke, and the run fell
+      // through to the live feed. Retried on the same path as 403, 429 and 5xx, for both archive names.
+      const emptyBody = res.ok && !buf.length;
+      if (emptyBody) console.log('  ' + url + ' -> HTTP ' + res.status + ' with an empty body, retrying');
+      if (!emptyBody && res.status !== 403 && res.status !== 429 && res.status < 500) break;
+    } catch (e) { last = e; console.log('  ' + url + ' -> ' + (e && (e.cause && e.cause.code || e.message) || e)); }
     await sleep(800 * (i + 1));
   }
   throw last || new Error('fetch failed');
+}
+async function fetchText(url, tries = 3) { const r = await fetchRes(url, tries); return r.buf.toString('utf8'); }
+// the UDIFF bhavcopy arrives as a zip holding one csv; this reads it with no dependency at all
+function unzipCsv(buf) {
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= 0 && i >= buf.length - 66000; i--) { if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; } }
+  if (eocd < 0) throw new Error('zip: no end of central directory');
+  let off = buf.readUInt32LE(eocd + 16);
+  const count = buf.readUInt16LE(eocd + 10);
+  for (let n = 0; n < count; n++) {
+    if (buf.readUInt32LE(off) !== 0x02014b50) break;
+    const method = buf.readUInt16LE(off + 10), csize = buf.readUInt32LE(off + 20);
+    const nlen = buf.readUInt16LE(off + 28), elen = buf.readUInt16LE(off + 30), clen = buf.readUInt16LE(off + 32);
+    const lho = buf.readUInt32LE(off + 42);
+    const name = buf.toString('utf8', off + 46, off + 46 + nlen);
+    if (/\.csv$/i.test(name)) {
+      const start = lho + 30 + buf.readUInt16LE(lho + 26) + buf.readUInt16LE(lho + 28);
+      const data = buf.subarray(start, start + csize);
+      if (method === 0) return data.toString('utf8');
+      if (method === 8) return inflateRawSync(data).toString('utf8');
+      throw new Error('zip: unsupported compression ' + method);
+    }
+    off += 46 + nlen + elen + clen;
+  }
+  throw new Error('zip: no csv inside');
 }
 
 // One JSON-RPC call to an NSE MCP endpoint; the tool's own JSON comes back as text inside content[0].
@@ -138,21 +204,52 @@ function trackedSymbols() {
 // ---------- the day's bhavcopy ----------
 // The full file for one day, every series, one row per symbol: SYMBOL, SERIES, DATE1, PREV_CLOSE, OPEN_PRICE,
 // HIGH_PRICE, LOW_PRICE, LAST_PRICE, CLOSE_PRICE, AVG_PRICE, TTL_TRD_QNTY, ...
+// 7.162: the UDIFF file names its columns differently; they are mapped onto the names the rest of this file reads, so
+// one parser serves both files, and only the cash-market stock rows are taken from the UDIFF file.
+// 7.182: a bhavcopy is stamped with the date its own rows carry, never with the date the loop asked for.
+// Source of the defect: 25 Dec 2026 is an NSE holiday and the archive has no file for it, but a request for
+// sec_bhavdata_full_25122026.csv answered with the 24 Dec file. The rows parsed, so the run stamped "official close
+// 25 Dec" over 24 Dec's prices - a figure confidently wrong about its own day. The date now comes out of the file:
+// DATE1 in sec_bhavdata_full ("24-Dec-2026"), TradDt or BizDt in the UDIFF file ("2026-12-24"). No date in the file
+// means the file is not used at all, so a requested date can never be stamped onto another session's rows.
+const BHAV_MON = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+function bhavDate(v) {
+  const s = String(v || '').trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = /^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/.exec(s);
+  if (m) {
+    const mo = BHAV_MON[m[2].toUpperCase()];
+    if (mo) return m[3] + '-' + String(mo).padStart(2, '0') + '-' + String(+m[1]).padStart(2, '0');
+  }
+  return '';
+}
+// the stamp is the file's date, full stop. requestedIso is passed only so the caller can log the mismatch.
+function bhavStamp(requestedIso, rowsIso) { return rowsIso || ''; }
+
+const UDIFF_NAMES = { TCKRSYMB: 'SYMBOL', SCTYSRS: 'SERIES', PRVSCLSGPRIC: 'PREV_CLOSE', OPNPRIC: 'OPEN_PRICE', HGHPRIC: 'HIGH_PRICE', LWPRIC: 'LOW_PRICE', CLSPRIC: 'CLOSE_PRICE', TTLTRADGVOL: 'TTL_TRD_QNTY' };
 function parseBhav(txt) {
   const lines = String(txt).split(/\r?\n/).filter(l => l.trim());
-  if (!lines.length) return new Map();
-  const head = lines[0].split(',').map(s => s.trim().toUpperCase());
+  if (!lines.length) return { rows: new Map(), date: '' };
+  const head = lines[0].split(',').map(s => UDIFF_NAMES[s.trim().toUpperCase()] || s.trim().toUpperCase());
+  const iSgmt = head.indexOf('SGMT'), iTp = head.indexOf('FININSTRMTP');
   const at = n => head.indexOf(n);
   const iSym = at('SYMBOL'), iSer = at('SERIES'), iPrev = at('PREV_CLOSE'), iOpen = at('OPEN_PRICE');
   const iHigh = at('HIGH_PRICE'), iLow = at('LOW_PRICE'), iClose = at('CLOSE_PRICE'), iVol = at('TTL_TRD_QNTY');
-  if (iSym < 0 || iClose < 0) return new Map();
+  // 7.182: the date the rows themselves carry - DATE1 in sec_bhavdata_full, TradDt / BizDt in UDIFF
+  const iDate = [at('DATE1'), at('TRADDT'), at('BIZDT')].filter(i => { return i >= 0; })[0];
+  if (iSym < 0 || iClose < 0) return { rows: new Map(), date: '' };
   const num = (p, k) => { const v = parseFloat(String(k < 0 ? '' : p[k] || '').replace(/,/g, '')); return isFinite(v) ? v : 0; };
   const out = new Map();
+  const seenDates = {};
   for (let i = 1; i < lines.length; i++) {
     const p = lines[i].split(',');
     if (p.length < 9) continue;
+    if (iSgmt >= 0 && String(p[iSgmt] || '').trim().toUpperCase() !== 'CM') continue;
+    if (iTp >= 0 && String(p[iTp] || '').trim().toUpperCase() !== 'STK') continue;
     const sym = String(p[iSym] || '').trim().toUpperCase();
     if (!sym) continue;
+    if (iDate >= 0) { const d = bhavDate(p[iDate]); if (d) seenDates[d] = (seenDates[d] || 0) + 1; }
     const close = num(p, iClose);
     if (!(close > 0)) continue;
     const ser = String(iSer < 0 ? '' : p[iSer] || '').trim().toUpperCase();
@@ -161,20 +258,40 @@ function parseBhav(txt) {
     if (had && had.rank <= rank) continue;
     out.set(sym, { rank, v: [r2(num(p, iOpen)), r2(num(p, iHigh)), r2(num(p, iLow)), r2(close), r2(num(p, iPrev)), Math.round(num(p, iVol))] });
   }
-  return out;
+  // the session date the rows agree on; a file whose rows carry more than one date is stamped with the majority
+  const date = Object.keys(seenDates).sort((a, b) => { return seenDates[b] - seenDates[a] || (a < b ? 1 : -1); })[0] || '';
+  return { rows: out, date };
 }
 
+// 7.162: each session is tried against both archive names and every attempt is printed. The first file that answers
+// with a usable bhavcopy is the one used, and its URL is carried into eod.json.
+async function bhavForDay(iso) {
+  for (const url of bhavUrls(iso)) {
+    // 7.162: the plain browser-looking request only. On 24 Dec 2026 the same request carrying the homepage's cookies
+    // stalled with no answer at all (25 s, aborted) while it answered 200 without them, so the cookie is now tried in
+    // the probe for comparison and never on the path that fetches the file.
+    let got = null;
+    try { got = await fetchRes(url, 2, null, false); } catch (e) { continue; }
+    let txt = '';
+    try { txt = /\.zip$/i.test(url) ? unzipCsv(got.buf) : got.buf.toString('utf8'); } catch (e) { console.log('  ' + url + ' -> unreadable: ' + (e && e.message || e)); continue; }
+    if (!txt || txt.length < 5000) { console.log('  ' + url + ' -> too small to be a bhavcopy (' + txt.length + ' chars)'); continue; }
+    const parsed = parseBhav(txt);
+    const rows = parsed.rows;
+    if (rows.size < 100) { console.log('  ' + url + ' -> only ' + rows.size + ' usable rows'); continue; }
+    const stamp = bhavStamp(iso, parsed.date);
+    if (!stamp) { console.log('  ' + url + ' -> the rows carry no session date, so this file is not used'); continue; }
+    if (stamp !== iso) console.log('  ' + url + ' -> asked for ' + iso + ', the rows are ' + stamp + '; stamping the rows\' own date');
+    return { date: stamp, requested: iso, rows, url };
+  }
+  return null;
+}
 async function latestBhavcopy() {
-  for (let back = 0; back <= 12; back++) {
+  for (let back = 0; back <= 6; back++) {
     const iso = istDate(-back);
     const wd = weekday(iso);
     if (wd === 0 || wd === 6) continue;
-    let txt = null;
-    try { txt = await fetchText(BHAV + csvDay(iso) + '.csv'); } catch (e) { txt = null; }
-    if (!txt || txt.length < 5000) continue;
-    const rows = parseBhav(txt);
-    if (rows.size < 100) continue;
-    return { date: iso, rows };
+    const day = await bhavForDay(iso);
+    if (day) return day;
   }
   return null;
 }
@@ -294,11 +411,12 @@ async function bootstrapSymbol(sym) {
 // ---------- commands ----------
 async function cmdEod() {
   let day = await latestBhavcopy();
-  let source = 'NSE bhavcopy';
+  let source = 'NSE bhavcopy', official = true;
   if (!day) {
     // the archive is not reachable from this runner: the same market from NSE's live feed instead
     day = await snapshotFromFeed().catch(() => null);
     source = (day && day.src) || '';
+    official = false;
     if (!day || !day.rows.size) { console.log('No NSE source answered: leaving the files as they are.'); return; }
     console.log('bhavcopy file not reachable; using the live feed (' + day.rows.size + ' symbols, stamp ' + (day.stamp || day.date) + ')');
   }
@@ -314,8 +432,11 @@ async function cmdEod() {
     else if (!hl && prevQ[sym] && +prevQ[sym][6] > 0) { hl = [+prevQ[sym][6], +prevQ[sym][7]]; carried++; }
     q[sym] = row.v.concat(hl || [0, 0]);
   });
+  // 7.162: the file states whether it holds the exchange's official close. A fallback is never labelled as one, and
+  // the screen reads this field, so a live-feed figure can never again be shown as "close <date>".
   const eod = {
-    src: source, date: day.date, asOf: day.date + 'T15:30:00+05:30',
+    src: source, official: official, date: day.date, asOf: day.date + 'T15:30:00+05:30',
+    srcUrl: day.url || '',
     updated: new Date().toISOString(), fields: ['o', 'h', 'l', 'c', 'pc', 'v', 'h52', 'l52'], n: Object.keys(q).length, q
   };
   // 7.46: the live-feed fallback must never overwrite a day already taken from the bhavcopy. If that file is there
@@ -324,8 +445,14 @@ async function cmdEod() {
   const keepBhav = !!(prevForDate && prevForDate.date === day.date && String(prevForDate.src || '').indexOf('bhavcopy') === 0 && source.indexOf('bhavcopy') !== 0);
   if (keepBhav) console.log('eod.json already holds ' + day.date + ' from the bhavcopy; the live-feed fallback is not allowed to replace it.');
   const wroteEod = keepBhav ? false : writeIfChanged('eod.json', eod);
-  console.log('eod.json: ' + day.date + ', ' + eod.n + ' symbols, ' + w52.size + ' with a fresh 52-week range' + (carried ? ', ' + carried + ' kept from the previous file' : '') + (wroteEod ? ' (written)' : ' (unchanged)'));
+  console.log('eod.json: ' + day.date + ', ' + eod.n + ' symbols, source "' + source + '"' + (official ? ' (official close, ' + (day.url || '') + ')' : ' (NOT the official close)') + ', ' + w52.size + ' with a fresh 52-week range' + (carried ? ', ' + carried + ' kept from the previous file' : '') + (wroteEod ? ' (written)' : ' (unchanged)'));
 
+  if (!official) {
+    // 7.162: history.json is the official close series. A live-feed figure is not appended to it; the session is
+    // written by the next run that does get the bhavcopy for that date, which also replaces any row written earlier.
+    console.log('history.json: not touched - ' + day.date + ' did not come from the bhavcopy, and this file holds only official closes.');
+    return;
+  }
   const syms = trackedSymbols();
   const m = histLoad();
   const closes = {};
@@ -396,17 +523,21 @@ async function cmdLive() {
 
 // Which NSE sources answer from here: printed into the run summary, so a quiet failure explains itself.
 async function cmdProbe() {
-  const day = csvDay(istDate());
   const tests = [];
-  for (let back = 0; back < 4; back++) {
+  for (let back = 0; back < 1; back++) {
     const iso = istDate(-back);
     if (weekday(iso) === 0 || weekday(iso) === 6) continue;
-    const url = BHAV + csvDay(iso) + '.csv';
-    try {
-      const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept': 'text/csv,text/plain,*/*' } });
-      const txt = res.ok ? await res.text() : '';
-      tests.push('bhavcopy file ' + iso + ': HTTP ' + res.status + ', ' + txt.length + ' bytes' + (txt && parseBhav(txt).size ? ', ' + parseBhav(txt).size + ' rows' : ''));
-    } catch (e) { tests.push('bhavcopy file ' + iso + ': ' + (e && e.message || e)); }
+    for (const url of bhavUrls(iso)) {
+      for (const withCookie of [false, true]) {
+        const tag = iso + ' ' + url + (withCookie ? ' (with cookie)' : ' (no cookie)');
+        try {
+          const got = await fetchRes(url, 1, null, withCookie);
+          let n = 0;
+          try { const txt = /\.zip$/i.test(url) ? unzipCsv(got.buf) : got.buf.toString('utf8'); n = parseBhav(txt).rows.size; } catch (e) { n = 0; }
+          tests.push(tag + ': ' + got.res.status + ', ' + got.buf.length + ' bytes' + (n ? ', ' + n + ' rows' : ', no rows'));
+        } catch (e) { tests.push(tag + ': ' + (e && (e.cause && e.cause.code || e.message) || e)); }
+      }
+    }
   }
   try {
     const r = await mcp(MCP_BHAV, 'get_52_week_high_low', { symbol: 'CESC' });
@@ -417,6 +548,7 @@ async function cmdProbe() {
     tests.push('live MCP: ok, ' + ((r && r.stocks && r.stocks.length) || 0) + ' stocks');
   } catch (e) { tests.push('live MCP: ' + (e && e.message || e)); }
   console.log('NSE reachability from this runner');
+  console.log('- cookie: ' + COOKIE_NOTE);
   tests.forEach(t => console.log('- ' + t));
 }
 

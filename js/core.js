@@ -525,6 +525,35 @@
   function fdRedeemed(h) { return !!h && h.type === 'fd' && (h.fdStatus === 'closed' || h.fdStatus === 'redeemed'); }
   function fdInactive(h) { return fdRedeemed(h) || (!!h && h.type === 'fd' && h.fdStatus === 'renewed'); }
   // 2.14.6: SGBs and bonds are their own classes ('sgb', 'bond')
+  // 7.179: which metal a holding is made of, so Portfolio Breakdown can show Gold and Silver as their own lines.
+  // Only what is provably a metal lands there: an SGB, an Other > Gold / Other > Silver entry, or a gold / silver ETF
+  // recognised by its symbol (GOLDBEES, ICICISILVE ...) or by a name that says gold or silver AND ETF / BeES / Fund.
+  // A jewellery entry named "Gold chain" is not an exchange instrument and is left alone. Nothing here changes a
+  // value: it only says which line a holding is counted on.
+  var GOLD_SYMBOLS = { GOLDBEES: 1, GOLDSHARE: 1, GOLDETF: 1, SETFGOLD: 1, HDFCGOLD: 1, AXISGOLD: 1, ICICIGOLD: 1, KOTAKGOLD: 1, IDBIGOLD: 1, QGOLDHALF: 1, SBIGETS: 1, GOLDCASE: 1, LICMFGOLD: 1, TATAGOLD: 1, BSLGOLDETF: 1, MOGSEC: 1, ESGOLD: 1, GOLD1: 1, GOLDIETF: 1 };
+  var SILVER_SYMBOLS = { SILVERBEES: 1, SILVERETF: 1, SILVER: 1, SETFSILVER: 1, ICICISILVE: 1, SBISILVER: 1, TATSILV: 1, AXISSILVER: 1, HDFCSILVER: 1, MOSILVER: 1, SILVERIETF: 1 };
+  function metalClass(h) {
+    if (!h) return '';
+    try { if (isSgb(h)) return 'gold'; } catch (e) { }
+    const nm = String(h.name || '');
+    if (h.type === 'other') {
+      if (h.subtype === 'gold') return 'gold';
+      if (h.subtype === 'silver') return 'silver';
+      if (/\bsilver\b/i.test(nm)) return 'silver';
+      if (/\bgold\b/i.test(nm)) return 'gold';
+      return '';
+    }
+    if (h.type === 'stock') {
+      const sym = String(h.symbol || '').trim().toUpperCase().replace(/\.(NS|BO)$/, '');
+      if (SILVER_SYMBOLS[sym]) return 'silver';
+      if (GOLD_SYMBOLS[sym]) return 'gold';
+      if (/(etf|bees|fund)/i.test(nm)) {
+        if (/\bsilver\b/i.test(nm)) return 'silver';
+        if (/\bgold\b/i.test(nm)) return 'gold';
+      }
+    }
+    return '';
+  }
   function viewClass(h) { const t = h && h.type; if (t === 'stock' || t === 'mf' || t === 'fd') return t; if (isSgb(h)) return 'sgb'; if (isBond(h)) return 'bond'; return 'other'; }
   const SGB_RATE = 2.5;
   const SGB_MONTHS = 96;
@@ -888,6 +917,21 @@
     return moved;
   }
   function hasDebt(st, kind) { return ((st && st.holdings) || []).some(h => { return kind === 'sgb' ? isSgb(h) : isBond(h); }); }
+  // 7.177: a row with no price from any source - no live quote, nothing in the bhavcopy, no statement price, no NAV -
+  // is valued at what it cost, and that cost figure used to sit inside the trading total as if it were a market value.
+  // He asked for it out of that total and named on its own line. The rule is only about a missing price: a row with an
+  // old or stale price still has a price and stays in trading.
+  function hasNoPrice(r) { return !!(r && r.m && r.m.priceSource === 'cost'); }
+  function tradeSplit(rows) {
+    const out = { trading: 0, nonTrading: 0, nonTradingCount: 0, tradingCount: 0, total: 0 };
+    (rows || []).forEach(r => {
+      const v = +r.value || 0;
+      out.total += v;
+      if (hasNoPrice(r)) { out.nonTrading += v; out.nonTradingCount++; }
+      else { out.trading += v; out.tradingCount++; }
+    });
+    return out;
+  }
   function summarize(state, ctx, opts) {
     opts = opts || {};
     const c = { members: state.members, quotes: ctx.quotes || {}, navs: ctx.navs || {} };
@@ -2896,7 +2940,7 @@
     num: num, fmtINR: fmtINR, fmtShort: fmtShort, fmtNum: fmtNum, fmtPct: fmtPct,
     parseDate: parseDate, isoDate: isoDate, addMonths: addMonths, fmtDate: fmtDate, isMarketOpen: isMarketOpen, isPollWindow: isPollWindow, lastPollEnd: lastPollEnd, istNow: istNow,
     yahooSymbol: yahooSymbol, fdValue: fdValue, fdSolveRate: fdSolveRate, fdMaturityDate: fdMaturityDate, fdAmountAt: fdAmountAt,
-    stockMetrics: stockMetrics, mfMetrics: mfMetrics, dayMove: dayMove, quoteIsCurrent: quoteIsCurrent, navIsCurrent: navIsCurrent, prevWeekdayKey: prevWeekdayKey, isHoliday: isHoliday, setExtraHolidays: setExtraHolidays, lastSessionKey: lastSessionKey, navDayKey: navDayKey, otherMetrics: otherMetrics, holdingRow: holdingRow, summarize: summarize, fdInactive: fdInactive, fdRedeemed: fdRedeemed, DAY_PCT_MAX: DAY_PCT_MAX, MF_DAY_PCT_MAX: MF_DAY_PCT_MAX,
+    stockMetrics: stockMetrics, mfMetrics: mfMetrics, dayMove: dayMove, quoteIsCurrent: quoteIsCurrent, navIsCurrent: navIsCurrent, prevWeekdayKey: prevWeekdayKey, isHoliday: isHoliday, setExtraHolidays: setExtraHolidays, lastSessionKey: lastSessionKey, navDayKey: navDayKey, otherMetrics: otherMetrics, holdingRow: holdingRow, summarize: summarize, hasNoPrice: hasNoPrice, tradeSplit: tradeSplit, fdInactive: fdInactive, fdRedeemed: fdRedeemed, DAY_PCT_MAX: DAY_PCT_MAX, MF_DAY_PCT_MAX: MF_DAY_PCT_MAX,
     sortRows: sortRows, filterRows: filterRows, CLASS_LABEL: CLASS_LABEL, assetClass: assetClass,
     parseYahooChart: parseYahooChart, parseYahooSearch: parseYahooSearch, parseMfLatest: parseMfLatest, parseMfNavOnOrBefore: parseMfNavOnOrBefore, mfSipDates: mfSipDates, applyMfSipSchedule: applyMfSipSchedule, parseAmfiNav: parseAmfiNav,
     parseRss: parseRss, newsUrl: newsUrl, parseYahooSpark: parseYahooSpark, parseNewsJson: parseNewsJson, groupNewsUrl: groupNewsUrl, matchNewsSymbol: matchNewsSymbol, newsShortName: newsShortName, newsQuery: newsQuery, decodeEntities: decodeEntities,
@@ -2907,7 +2951,7 @@
     normIsinSym: normIsinSym, isinWhyText: isinWhyText,
     fyOf: fyOf, fyLabel: fyLabel, realizedLedger: realizedLedger, realizedThisFy: realizedThisFy, fdMaturityValueOf: fdMaturityValueOf, fdDuplicateIn: fdDuplicateIn, fdDupUnknown: fdDupUnknown,
     fdMaturedUncredited: fdMaturedUncredited, fdPendingCredit: fdPendingCredit, fdMature: fdMature, debtRedeem: debtRedeem, debtCost: debtCost, coverOk: coverOk, coverShort: coverShort, debtKind: debtKind, sgbSeriesInfo: sgbSeriesInfo, sgbInterest: sgbInterest, sgbMaturityDate: sgbMaturityDate, bondCoupon: bondCoupon, sgbMetrics: sgbMetrics, bondMetrics: bondMetrics, toDebt: toDebt, undoDebt: undoDebt, reclassifyDebt: reclassifyDebt, hasDebt: hasDebt, couponText: couponText, SGB_RATE: SGB_RATE, SGB_NAME: SGB_NAME, BOND_FREQ: BOND_FREQ,
-    uid: uid, viewClass: viewClass, emptyState: emptyState, validateBackup: validateBackup, migrate: migrate, STATE_VERSION: STATE_VERSION, suggestOrganise: suggestOrganise, orgBase: orgBase, brokerCanon: brokerCanon, sameSource: sameSource,
+    uid: uid, viewClass: viewClass, metalClass: metalClass, emptyState: emptyState, validateBackup: validateBackup, migrate: migrate, STATE_VERSION: STATE_VERSION, suggestOrganise: suggestOrganise, orgBase: orgBase, brokerCanon: brokerCanon, sameSource: sameSource,
     detectSource: detectSource, brokerLabels: brokerLabels, setCustomBrokers: setCustomBrokers, brokerKind: brokerKind, sheetMeta: sheetMeta, textMeta: textMeta, parseHoldingReport: parseHoldingReport, parseClientHoldingReport: parseClientHoldingReport, pickByPrice: pickByPrice, looksLikeClientHoldingReport: looksLikeClientHoldingReport, parseDematStatement: parseDematStatement, looksLikeHoldingStatement: looksLikeHoldingStatement, isinCheck: isinCheck, cleanSecName: cleanSecName, personNameGuess: personNameGuess, folderKindGuess: folderKindGuess, folderBrokerGuess: folderBrokerGuess,
     ENTITIES: ENTITIES, entityGuess: entityGuess, personKey: personKey, holdingKey: holdingKey, mergeDrafts: mergeDrafts, snapshotDiff: snapshotDiff,
     parseNseQuote: parseNseQuote, parseBseHeader: parseBseHeader, parseBseSearch: parseBseSearch, listedInfo: listedInfo, listedByName: listedByName, localStockSearch: localStockSearch, parseBseSearchFull: parseBseSearchFull, needsCodes: needsCodes, parseIstStamp: parseIstStamp,

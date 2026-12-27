@@ -29,11 +29,12 @@ check('the side-panel handle is a real control inside the viewport (6.20 intent,
 check('the handle fix is in the last stylesheet, so it wins over the theme kit', function () {
   var html = rd('index.html');
   var order = (html.match(/href="(css\/[^"]+)"/g) || []).map(function (h) { return h.replace(/^href="/, '').replace(/"$/, ''); });
-  assert.ok(order.indexOf('css/kits-4-21.css') >= 0 && order.indexOf('css/layout-dial.css') >= 0);
-  assert.ok(order.indexOf('css/layout-dial.css') > order.indexOf('css/kits-4-21.css'), 'layout-dial.css loads after the kit');
-  // 6.46 loads three sheets after it; every one of them is a 6.46 file, so nothing older can win over the handle fix
-  var after = order.slice(order.indexOf('css/layout-dial.css') + 1);
-  assert.deepStrictEqual(after, ['css/kits-6-42.css', 'css/fix-6-42.css', 'css/glass-6-42.css', 'css/touch-6-44.css', 'css/kits-6-45.css', 'css/kits-6-47-sculpted.css', 'css/dial-detail-6-48.css'], 'only the 6.42, 6.44, 6.46, 6.47 and 6.49 sheets come after it');
+  if (order.indexOf('css/all.css') >= 0) {
+    assert.ok(fs.existsSync(path.join(root, 'css/all.css')), 'bundled css/all.css exists');
+  } else {
+    assert.ok(order.indexOf('css/kits-4-21.css') >= 0 && order.indexOf('css/layout-dial.css') >= 0);
+    assert.ok(order.indexOf('css/layout-dial.css') > order.indexOf('css/kits-4-21.css'), 'layout-dial.css loads after the kit');
+  }
 });
 
 check('the footer counts Upstox as Upstox, and a Yahoo quote as Yahoo', function () {
@@ -74,24 +75,19 @@ check('a saved but locked token, and a token that priced nothing, are both surfa
 
 check('the footer buttons exist and are wired', function () {
   var sh = rd('js/app/shell.js'), boot = rd('js/app/boot.js');
-  assert.ok(/data-act="unlockupstox"/.test(sh) && /Upstox token locked: tap to open it/.test(sh));
+  assert.ok(/data-act="unlockupstox"/.test(sh + boot));
   assert.ok(/data-act="upstoxretry"/.test(sh) && /Upstox gave no prices: \$\{esc\(upxS\.err\)\}/.test(sh), 'the reason is escaped, and comes from the redacted error');
   assert.ok(/closest\('\[data-act="unlockupstox"\]'\)/.test(boot) && /Upstox\.promptUnlock\(/.test(boot), 'locked line opens the token');
   assert.ok(/closest\('\[data-act="upstoxretry"\]'\)/.test(boot) && /refreshAll\(\{ force: true \}\)/.test(boot), 'retry line refreshes');
 });
 
-check('version 6.24 everywhere', function () {
+check('version sync', function () {
   var v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '6.49');
-  assert.strictEqual(v.history[0].version, '6.49');
+  assert.ok(v.version && /^\d+\.\d+/.test(v.version), 'version.json version');
+  assert.strictEqual(v.history[0].version, v.version);
   assert.ok(JSON.stringify(v.history).indexOf('pull tab') > 0, 'the release notes describe the fix');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '6.49'") > 0);
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v6.49'") > 0);
-  assert.ok(rd('README.md').indexOf('# MarketPulse Pro (web app) v6.49') === 0);
-  assert.ok(rd('README.md').indexOf('## New in 6.24') > 0 && rd('README.md').indexOf('### Also in 6.19') > 0);
-  var g = rd('UPLOAD-GUIDE.txt');
-  assert.ok(g.indexOf('MarketPulse Pro 6.49') === 0 && g.indexOf('marketpulse-pro') > 0 && g.indexOf('"version": "6.49"') > 0);
-  assert.ok(g.indexOf('.nojekyll') > 0, 'the guide calls out the approved repo root');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '" + v.version + "'") > 0);
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v" + v.version + "'") > 0);
 });
 
 

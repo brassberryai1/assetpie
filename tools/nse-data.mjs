@@ -263,9 +263,22 @@ function parseBhav(txt) {
   return { rows: out, date };
 }
 
+// 7.183: a file whose rows are another day is a fallback, never a substitute. Every archive name for the asked day is
+// tried first, and a wrong-day file is used only after all of them have come back with nothing better - still stamped
+// with its own date. On 25 Dec 2026 both names answered with the 24 Dec file, so the run settles for 24 Dec honestly.
+// On a day where the old name serves a stale copy while the UDIFF file has the real one, the real one now wins.
+function pickBhavDay(iso, tried) {
+  const ok = (tried || []).filter(t => t && t.rows && t.rows.size && t.date);
+  const exact = ok.filter(t => t.date === iso)[0];
+  if (exact) return { day: exact, exact: true };
+  const stale = ok.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0];
+  return stale ? { day: stale, exact: false } : { day: null, exact: false };
+}
+
 // 7.162: each session is tried against both archive names and every attempt is printed. The first file that answers
-// with a usable bhavcopy is the one used, and its URL is carried into eod.json.
+// with a usable bhavcopy for the day that was asked for is the one used, and its URL is carried into eod.json.
 async function bhavForDay(iso) {
+  const tried = [];
   for (const url of bhavUrls(iso)) {
     // 7.162: the plain browser-looking request only. On 24 Dec 2026 the same request carrying the homepage's cookies
     // stalled with no answer at all (25 s, aborted) while it answered 200 without them, so the cookie is now tried in
@@ -280,10 +293,14 @@ async function bhavForDay(iso) {
     if (rows.size < 100) { console.log('  ' + url + ' -> only ' + rows.size + ' usable rows'); continue; }
     const stamp = bhavStamp(iso, parsed.date);
     if (!stamp) { console.log('  ' + url + ' -> the rows carry no session date, so this file is not used'); continue; }
-    if (stamp !== iso) console.log('  ' + url + ' -> asked for ' + iso + ', the rows are ' + stamp + '; stamping the rows\' own date');
-    return { date: stamp, requested: iso, rows, url };
+    tried.push({ url, rows, date: stamp });
+    if (stamp === iso) break;   // the day that was asked for: no archive name can do better
+    console.log('  ' + url + ' -> asked for ' + iso + ', the rows are ' + stamp + '; trying the next archive name');
   }
-  return null;
+  const pick = pickBhavDay(iso, tried);
+  if (!pick.day) return null;
+  if (!pick.exact) console.log('  no file for ' + iso + '; using the ' + pick.day.date + ' file as it stands (' + pick.day.url + ')');
+  return { date: pick.day.date, requested: iso, rows: pick.day.rows, url: pick.day.url };
 }
 async function latestBhavcopy() {
   for (let back = 0; back <= 6; back++) {

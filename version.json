@@ -1,9 +1,15 @@
 {
- "version": "7.183",
+ "version": "7.184",
  "notes": [
-  "7.183: No price may wear the word official when the app cannot stand behind it. Two fail-open gaps closed. First, the screen treated a missing end-of-day file as official: with nothing loaded it still called the figure on screen the exchange's official close. It now fails closed - no file means not official, and the strip says the day's close has not been fetched, naming no source it cannot prove. Second, the runner stamped a wrong-day bhavcopy with the rows' own date but still used it for the day that was asked for, without trying the next archive name; on 25 Dec 2026 that is how 24 Dec rows were served at all. Every archive name for the asked day is now tried first, and a wrong-day file is only settled for when none of them has the right day."
+  "7.184: A report row that carries a range bar is three lines on a phone again, not one labelled block per column. He scrolls hundreds of holdings and the rows had grown to five blocks each, so three holdings filled the screen. The name keeps its coloured dots, the price now carries the day's change as a percentage beside it, and the day's low, high and the price's position inside them sit on one thin line under it. No figure, source, order or column changed; the same cells are laid out instead of stacked, and no other report table moves."
  ],
  "history": [
+  {
+   "version": "7.183",
+   "notes": [
+    "7.183: No price may wear the word official when the app cannot stand behind it. Two fail-open gaps closed. First, the screen treated a missing end-of-day file as official: with nothing loaded it still called the figure on screen the exchange's official close. It now fails closed - no file means not official, and the strip says the day's close has not been fetched, naming no source it cannot prove. Second, the runner stamped a wrong-day bhavcopy with the rows' own date but still used it for the day that was asked for, without trying the next archive name; on 25 Dec 2026 that is how 24 Dec rows were served at all. Every archive name for the asked day is now tried first, and a wrong-day file is only settled for when none of them has the right day."
+   ]
+  },
   {
    "version": "7.182",
    "notes": [

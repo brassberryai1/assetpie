@@ -545,28 +545,22 @@ html.dark .sub-card { background: rgba(255,255,255,.04); }
   .tbl.cardify td.num span { font-weight: 700; }
   .tbl.cardify td small { white-space: normal; }
   .tbl.cardify tbody tr:hover td { filter: none; }
-  /* 7.184: a row that carries a range bar is three lines on a phone, not one labelled block per column. He scrolls
-     hundreds of holdings: the name (with its dots), the price with today's change as a percentage beside it, then one
-     thin line for the day's low, high and where the price sits inside it. Nothing is dropped and no figure moves; the
-     columns are the same cells, laid out instead of stacked. Other report tables are untouched. */
-  .tbl.cardify tr:has(td[data-label="In range"]), .tbl.cardify tr:has(td[data-label="52W range"]) { display: grid; grid-template-columns: auto auto 1fr; gap: 1px 10px; padding: 8px 12px; margin-bottom: 6px; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td, .tbl.cardify tr:has(td[data-label="52W range"]) td { padding: 0; border: 0; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td:first-child, .tbl.cardify tr:has(td[data-label="52W range"]) td:first-child { grid-column: 1 / -1; grid-row: 1; border-bottom: 0; margin: 0 0 1px; padding: 0; font-size: 14px; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Price"], .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="Price"] { grid-column: 1; grid-row: 2; flex-direction: row; align-items: baseline; gap: 6px; font-size: 13.5px; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Price"] small, .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="Price"] small { display: inline; font-size: 10.5px; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Today"], .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="Today"] { grid-column: 2; grid-row: 2; flex-direction: row; align-items: baseline; font-size: 13px; font-weight: 700; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Day low"], .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Day high"],
-  .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="52W low"], .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="52W high"] { grid-row: 3; flex-direction: row; align-items: center; gap: 4px; font-size: 10.5px; color: var(--muted); font-weight: 600; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Day low"], .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="52W low"] { grid-column: 1; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Day high"], .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="52W high"] { grid-column: 2; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="In range"], .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="52W range"] { grid-column: 3; grid-row: 3; align-items: center; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Price"]::before, .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Today"]::before, .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="In range"]::before,
-  .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="Price"]::before, .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="Today"]::before, .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="52W range"]::before { display: none; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Day low"]::before { content: "L"; display: inline; margin: 0; font-size: 9.5px; }
-  .tbl.cardify tr:has(td[data-label="In range"]) td[data-label="Day high"]::before { content: "H"; display: inline; margin: 0; font-size: 9.5px; }
-  .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="52W low"]::before { content: "L"; display: inline; margin: 0; font-size: 9.5px; }
-  .tbl.cardify tr:has(td[data-label="52W range"]) td[data-label="52W high"]::before { content: "H"; display: inline; margin: 0; font-size: 9.5px; }
-  .tbl.cardify tr:has(td[data-label="In range"]) .rbar, .tbl.cardify tr:has(td[data-label="52W range"]) .rbar { min-width: 44px; height: 5px; }
+  /* 7.185: every report row on a phone is a compact card, not one labelled block per column. He said on 28 Dec:
+     "Reports ke sab me karna hai" - the three-line row in every report, not only the two that draw a range bar.
+     Line 1 is the name with its dots; every value after it sits on the lines below, small label and value together, so
+     a row is two or three lines instead of one block per column. No column is dropped, no figure or source changes,
+     and nothing is recalculated: the same cells are laid out instead of stacked. Desktop and the wide tables keep the
+     grid layout above. A report with eight columns takes three lines; nothing needs four. */
+  .tbl.cardify tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; padding: 8px 12px; margin-bottom: 6px; }
+  .tbl.cardify td { display: inline-flex; flex-direction: row; align-items: baseline; gap: 4px; border: 0; padding: 0; min-width: 0; white-space: normal; font-size: 12.5px; }
+  .tbl.cardify td::before { content: attr(data-label); display: inline; margin: 0; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: var(--muted); }
+  .tbl.cardify td:first-child { flex: 1 0 100%; font-size: 14px; margin-bottom: 1px; border-bottom: 0; }
+  .tbl.cardify td:first-child::before { display: none; }
+  .tbl.cardify td:first-child small { display: inline; font-size: 11px; margin-left: 6px; }
+  .tbl.cardify td[data-label="Price"]::before, .tbl.cardify td[data-label="LTP"]::before, .tbl.cardify td[data-label="Today"]::before { display: none; }
+  .tbl.cardify td[colspan] { flex: 1 0 100%; justify-content: center; }
+  .tbl.cardify tr.tfoot td::before { display: none; }
+  .tbl.cardify .rbar { min-width: 40px; height: 5px; }
   /* editable import table */
   .tbl.cardify.edit tr { grid-template-columns: 1fr 1fr 1fr; }
   .tbl.cardify.edit td:first-child { grid-column: auto; border: 0; padding: 0; margin: 0; font-size: 13px; flex-direction: row; align-items: center; gap: 8px; }

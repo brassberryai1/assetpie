@@ -1,9 +1,15 @@
 {
- "version": "7.184",
+ "version": "7.185",
  "notes": [
-  "7.184: A report row that carries a range bar is three lines on a phone again, not one labelled block per column. He scrolls hundreds of holdings and the rows had grown to five blocks each, so three holdings filled the screen. The name keeps its coloured dots, the price now carries the day's change as a percentage beside it, and the day's low, high and the price's position inside them sit on one thin line under it. No figure, source, order or column changed; the same cells are laid out instead of stacked, and no other report table moves."
+  "7.185: Every report row on a phone is a compact card again, not one labelled block per column. He asked for the same three-line row across all of Reports, not only the two tables that draw a range bar. The name keeps its coloured dots on its own line, every value after it sits small and inline with its label, and the range bar is a 5px line. No column is dropped, no figure or source changes and nothing is recalculated; desktop and the wide tables keep their grid."
  ],
  "history": [
+  {
+   "version": "7.184",
+   "notes": [
+    "7.184: A report row that carries a range bar is three lines on a phone again, not one labelled block per column. He scrolls hundreds of holdings and the rows had grown to five blocks each, so three holdings filled the screen. The name keeps its coloured dots, the price now carries the day's change as a percentage beside it, and the day's low, high and the price's position inside them sit on one thin line under it. No figure, source, order or column changed; the same cells are laid out instead of stacked, and no other report table moves."
+   ]
+  },
   {
    "version": "7.183",
    "notes": [

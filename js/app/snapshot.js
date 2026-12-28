@@ -67,7 +67,7 @@ function snapText() {
   const cd = snapDay(snapCloseDate());
   if (cd) out.push('close ' + esc(cd));
   const ft = snapFetchTs();
-  out.push(ft ? 'fetched ' + esc(snapClock(ft)) : 'not fetched yet');
+  out.push(ft ? 'prices fetched ' + esc(snapClock(ft)) : 'no live prices yet');
   const m = snapMode();
   out.push(m.ok ? '<span>' + esc(m.t) + '</span>' : '<span class="snap-local">● not shared</span>');
   return out.join('<span class="snap-sep"> · </span>');

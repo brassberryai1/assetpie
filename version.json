@@ -1,9 +1,15 @@
 {
- "version": "7.197",
+ "version": "7.198",
  "notes": [
-  "7.197: Restores the version after a retired one-shot workflow re-ran and set it back to 7.194. No code change: this is 7.196's state - the report card's note on its own line, the chevron on the title line, the label on a bare figure."
+  "7.198: The snapshot strip no longer reads as a contradiction: the close date is the NSE bhavcopy it uses, and the second item says plainly whether this device has live prices yet (prices fetched at a time, or no live prices yet). Wording only; no figure or data file changes."
  ],
  "history": [
+  {
+   "version": "7.197",
+   "notes": [
+    "7.197: Restores the version after a retired one-shot workflow re-ran and set it back to 7.194. No code change: this is 7.196's state - the report card's note on its own line, the chevron on the title line, the label on a bare figure."
+   ]
+  },
   {
    "version": "7.194",
    "notes": [

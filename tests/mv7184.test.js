@@ -1,13 +1,16 @@
-/* node tests/mv7184.test.js - 7.184: a report row with a range bar is three lines on a phone.
- * He said at 09:44 on 28 Dec, with a screenshot: "Sahi karo %nahi hai and itna bada kyo ho gaya 3 line me aacha tha".
- * The rows had become one labelled block per column - price, live chip, day low, in-range bar - so three holdings
- * filled the screen and the day's percentage was gone. He also asked that the coloured dots beside each name stay.
+/* node tests/mv7184.test.js - 7.184 / 7.185: every report row is a compact card on a phone.
+ * 28 Dec 2026, with a screenshot of the Reports holdings list: "Sahi karo %nahi hai and itna bada kyo ho gaya 3 line me
+ * aacha tha" - rows had become one labelled block per column, so three holdings filled the screen and the day's
+ * percentage was gone. Then, when 7.184 fixed only the two tables that draw a range bar: "Reports ke sab me karna hai" -
+ * the same row in every report.
  *
  * What is checked:
- *  - the rule exists, is inside the phone media query, and is scoped to rows that carry a range bar
- *  - the price and the day percentage sit on the same line, and the percentage cell is not hidden
- *  - the low / high / bar line is one row, not a block each, and the bar keeps a small height
- *  - the same rule is in the stylesheet the app actually loads (css/all.css), not only the source
+ *  - the rule is inside the phone media query and applies to every cardified report row, not a named table
+ *  - line 1 is the name, full width, with its dots and sub-line left alone
+ *  - every other cell keeps its label, small and inline, so no column disappears
+ *  - the price, LTP and today's percentage carry no label, so the figure line reads as figures
+ *  - the range bar is a 5px line, not a block
+ *  - the stylesheet the app actually loads carries the same rule
  */
 'use strict';
 const assert = require('assert');
@@ -27,32 +30,28 @@ const src = rd('css/app.css');
 const all = rd('css/all.css');
 const phone = src.slice(src.indexOf('@media (max-width: 699px)'), src.indexOf('@media (max-width: 380px)'));
 
-check('the compact row is scoped to rows that carry a range bar', function () {
-  assert.ok(/\.tbl\.cardify tr:has\(td\[data-label="In range"\]\)/.test(phone), 'day range rows');
-  assert.ok(/\.tbl\.cardify tr:has\(td\[data-label="52W range"\]\)/.test(phone), '52-week range rows');
+check('every cardified report row is compact, not a named table', function () {
+  assert.ok(/\.tbl\.cardify tr \{ display: flex; flex-wrap: wrap;/.test(phone), 'rows flow instead of stacking blocks');
+  assert.ok(!/tr:has\(td\[data-label=/.test(phone), 'no per-table scoping left over from 7.184');
 });
-check('it is a phone rule, inside the cardify media query', function () {
-  assert.ok(phone.length > 1000, 'found the phone block');
-  assert.ok(/grid-template-columns: auto auto 1fr/.test(phone), 'three columns: price, percentage, bar');
+check('line 1 is the name, full width', function () {
+  assert.ok(/\.tbl\.cardify td:first-child \{ flex: 1 0 100%/.test(phone), 'the name takes its own line');
+  assert.ok(/\.tbl\.cardify td:first-child::before \{ display: none; \}/.test(phone), 'and carries no label');
+  assert.ok(/\.tbl\.cardify td:first-child small \{ display: inline/.test(phone), 'the sub-line stays with it');
 });
-check('the price and the day percentage share one line', function () {
-  const m = phone.match(/td\[data-label="Price"\][^}]*grid-row: 2[^}]*\}/);
-  assert.ok(m, 'price placed on row 2');
-  const t = phone.match(/td\[data-label="Today"\][^}]*grid-row: 2[^}]*\}/);
-  assert.ok(t, 'today placed on row 2, beside the price');
-  assert.ok(!/td\[data-label="Today"\]\s*\{[^}]*display: none/.test(phone), 'the percentage is never hidden');
+check('every other cell keeps its label, small and inline, so no column is dropped', function () {
+  assert.ok(/\.tbl\.cardify td::before \{ content: attr\(data-label\)/.test(phone), 'labels are kept');
+  assert.ok(!/\.tbl\.cardify td\[data-label="[^"]+"\] \{[^}]*display: none/.test(phone), 'no cell is hidden');
 });
-check('low, high and the bar are one line, and the bar stays thin', function () {
-  assert.ok(/td\[data-label="Day low"\][^}]*grid-row: 3/.test(phone), 'day low on row 3');
-  assert.ok(/td\[data-label="In range"\][^}]*grid-row: 3/.test(phone), 'bar on row 3');
-  assert.ok(/\.rbar \{[^}]*height: 5px/.test(phone), 'a 5px bar, not a block');
+check('the price and the day percentage carry no label, so they read as figures', function () {
+  assert.ok(/td\[data-label="Price"\]::before, \.tbl\.cardify td\[data-label="LTP"\]::before, \.tbl\.cardify td\[data-label="Today"\]::before \{ display: none; \}/.test(phone), 'price, LTP and today are bare');
 });
-check('the first cell keeps the name and its dots, full width', function () {
-  const m = phone.match(/td:first-child[^}]*grid-column: 1 \/ -1[^}]*\}/);
-  assert.ok(m, 'the name row spans the card');
+check('the range bar is a thin line, not a block', function () {
+  assert.ok(/\.tbl\.cardify \.rbar \{ min-width: 40px; height: 5px; \}/.test(phone), 'a 5px bar');
 });
 check('the stylesheet the app loads carries the same rule', function () {
-  assert.ok(/\.tbl\.cardify tr:has\(td\[data-label="In range"\]\)/.test(all), 'css/all.css is rebuilt');
+  assert.ok(/\.tbl\.cardify tr \{ display: flex; flex-wrap: wrap;/.test(all), 'css/all.css is rebuilt');
+  assert.ok(!/tr:has\(td\[data-label=/.test(all), 'and the 7.184 scoped rule is gone from it');
 });
 
 console.log('');

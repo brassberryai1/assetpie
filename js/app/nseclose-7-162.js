@@ -11,10 +11,12 @@
 'use strict';
 (function () {
   function eod() { try { return (window.NseData && NseData.state && NseData.state().eod) || null; } catch (e) { return null; } }
-  // official only when the file says so: `official: false` is final, otherwise the source must be the bhavcopy
+  // official only when the file says so: `official: false` is final, otherwise the source must be the bhavcopy.
+  // 7.183: no eod object is not official. Until 7.183 this returned true when nothing was loaded, which is fail-open -
+  // the one state where the screen knows least could still wear the word official. With no file, the answer is no.
   function official() {
     var e = eod();
-    if (!e) return true;                                  // nothing loaded yet: do not claim the close is missing
+    if (!e) return false;                                 // nothing loaded: not official, and the strip says so
     if (e.official === false) return false;
     return /^NSE bhavcopy/i.test(String(e.src || ''));
   }
@@ -33,6 +35,9 @@
     window.snapText = function () {
       var h = snapText0.apply(this, arguments);
       if (official()) return h;
+      // 7.183: with no eod file there is no close date to report and no source to name. Say the one true thing - the
+      // day's close has not been fetched - and claim nothing about where the prices came from.
+      if (!eod()) return h + '<span class="snap-sep"> · </span><span class="snap-local">close not fetched</span>';
       var cd = (typeof snapDay === 'function') ? snapDay(snapCloseDate()) : snapDay2(eodDate());
       var from = cd ? 'close ' + esc(cd) : '';
       var to = cd
@@ -49,6 +54,7 @@
     window.snapOpen = function () {
       var out = snapOpen0.apply(this, arguments);
       try {
+        if (!eod()) return out;                           // 7.183: the sheet's own line already reads "no NSE close loaded yet"
         if (!official()) {
           var cd = snapDay2(eodDate());
           var body = document.querySelector('.sheet-body');

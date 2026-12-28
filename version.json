@@ -1,9 +1,21 @@
 {
- "version": "7.192",
+ "version": "7.194",
  "notes": [
-  "7.192: Report sections on a phone now fit the screen: the section container is capped at the viewport, the status lines above the table wrap, and a card's label and value pairs wrap instead of running off the right edge. Every field the table prints is still on the card, and the table itself stays in the DOM so the CSV and Excel buttons export every column as before."
+  "7.194: 7.194: Fixes the 7.193 report-card release, which shipped a broken line in the renderer so the app did not load. The card's first-line label and the title note from 7.193 are unchanged; this only repairs the code."
  ],
  "history": [
+  {
+   "version": "7.193",
+   "notes": [
+    "7.193: 7.193: On a phone, a report card's first-line figure that is a bare number now carries its column's label, so the portfolio card's holdings count no longer reads as a naked 6, and a section's note under its title takes its own line instead of wrapping into the title. Labels and wording come from the table's own headers; no figure changes."
+   ]
+  },
+  {
+   "version": "7.192",
+   "notes": [
+    "7.192: Report sections on a phone now fit the screen: the section container is capped at the viewport, the status lines above the table wrap, and a card's label and value pairs wrap instead of running off the right edge. Every field the table prints is still on the card, and the table itself stays in the DOM so the CSV and Excel buttons export every column as before."
+   ]
+  },
   {
    "version": "7.191",
    "notes": [

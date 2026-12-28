@@ -787,8 +787,9 @@ var TSORT = {};
 function repPhone() { try { return !!(window.matchMedia && window.matchMedia('(max-width: 699px)').matches); } catch (e) { return false; } }
 function repCardHtml(it, cols, opts) {
   const cells = cols.map(c => { return { label: stripTags(c.label), html: String(c.td(it)).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') }; });
+  cells.forEach(c => { c.txt = stripTags(c.html); c.bare = !/[₹%]|[A-Za-z]/.test(c.txt); });
   const one = cells[0] || { label: '', html: '' };
-  let x = `<div class="rep-card"${(opts.rowAttr ? opts.rowAttr(it) : '')}><div class="rc-l1"><span class="rc-t">${one.html}</span>${(cells[1] ? `<span class="rc-main">${cells[1].html}</span>` : '')}</div>`;
+  let x = `<div class="rep-card"${(opts.rowAttr ? opts.rowAttr(it) : '')}><div class="rc-l1"><span class="rc-t">${one.html}</span>${(cells[1] ? `<span class="rc-main">${(cells[1].bare ? `<span class="rc-mk">${cells[1].label}</span> ` : '')}${cells[1].html}</span>` : '')}</div>`;
   const rest = cells.slice(2);
   for (let i = 0; i < rest.length; i += 2) {
     const a = rest[i], b = rest[i + 1];

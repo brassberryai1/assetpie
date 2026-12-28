@@ -3446,3 +3446,10 @@ html, body { overscroll-behavior-x: none; }
   .rc-l1, .rc-l { flex-wrap: wrap; }
   .rc-t, .rc-main, .rc-k { min-width: 0; overflow-wrap: anywhere; }
 }
+/* 7.193: two things the phone cards got wrong. A first-line figure that is a bare number carried no label, so the
+   portfolio card's holdings count read as a naked "6"; and a section's note sat inside its title and wrapped into it.
+   A bare figure now prints its column's label first, and a note under a title takes its own line. */
+@media (max-width: 699px) {
+  .rep-card .rc-mk { font-size: 11px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+  #main h3 > .muted.small { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; letter-spacing: 0; }
+}

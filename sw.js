@@ -123,7 +123,7 @@
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
 // 7.167: cache bump only. The app's files are unchanged from 7.166; what changed is tools/nse-data.mjs, which runs in
 // GitHub Actions and is not part of the shell. The name still moves so every device picks the build up as one release.
-var VERSION = 'b2-web-v7.192';
+var VERSION = 'b2-web-v7.194';
 var STATIC = 'mp-static-1'; // images and libraries: kept across updates. Change this name when one of them changes.
 var isStatic = u => /^(\.\/)?(lib|img|icons)\//.test(u);
 var SHELL = ['css/all.css', 

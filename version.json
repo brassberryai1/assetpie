@@ -1,9 +1,21 @@
 {
- "version": "7.185",
+ "version": "7.187",
  "notes": [
-  "7.185: Every report row on a phone is a compact card again, not one labelled block per column. He asked for the same three-line row across all of Reports, not only the two tables that draw a range bar. The name keeps its coloured dots on its own line, every value after it sits small and inline with its label, and the range bar is a 5px line. No column is dropped, no figure or source changes and nothing is recalculated; desktop and the wide tables keep their grid."
+  "7.187: The holding card's four lines now agree with each other. A holding that carries a per-unit cost but no invested amount no longer prints an average cost beside Invested zero - it says no cost saved, because the app's own totals count nothing for it. A holding priced at its cost, an SGB with no live price, no longer reads as a 0.00% gain that would claim it has not moved; it reads at cost, no market price. Figures, sources and every other line are unchanged."
  ],
  "history": [
+  {
+   "version": "7.186",
+   "notes": [
+    "7.186: A holding card that says what it is worth and what it cost. He sent a card from another app and asked for the same shape for every class he holds: the symbol with the overall gain on the first line, average cost beside last price with today's percentage on the second, shares or units beside today's gain on the third, then a hairline and invested beside current value. Green and red with an arrow, the coloured dots kept. Every figure is one the app already holds for the holding - no new arithmetic, and a holding with nothing invested says so instead of showing a 0% gain. Phone widths only; the desktop row and every report table are untouched."
+   ]
+  },
+  {
+   "version": "7.185",
+   "notes": [
+    "7.185: Every report row on a phone is a compact card again, not one labelled block per column. He asked for the same three-line row across all of Reports, not only the two tables that draw a range bar. The name keeps its coloured dots on its own line, every value after it sits small and inline with its label, and the range bar is a 5px line. No column is dropped, no figure or source changes and nothing is recalculated; desktop and the wide tables keep their grid."
+   ]
+  },
   {
    "version": "7.184",
    "notes": [

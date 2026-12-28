@@ -131,13 +131,13 @@ check('the delisted / unlisted rules he already set are untouched', function () 
 });
 
 // ---------- 6. the version, in one commit ----------
-check('version 7.185 in js/app.js, sw.js, version.json and README together', function () {
+check('version 7.187 in js/app.js, sw.js, version.json and README together', function () {
   const v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '7.185');
-  assert.ok(/^7\.185:/.test(v.notes[0]), 'the release note is first');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '7.185';") > 0, 'APP_VERSION');
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v7.185';") > 0, 'sw cache name');
-  assert.ok(/^# MarketPulse Pro \(web app\) v7\.185$/m.test(rd('README.md')), 'README header');
+  assert.strictEqual(v.version, '7.187');
+  assert.ok(/^7\.187:/.test(v.notes[0]), 'the release note is first');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '7.187';") > 0, 'APP_VERSION');
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v7.187';") > 0, 'sw cache name');
+  assert.ok(/^# MarketPulse Pro \(web app\) v7\.187$/m.test(rd('README.md')), 'README header');
 });
 
 check('the new stylesheet rule is in the file the app actually loads', function () {

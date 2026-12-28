@@ -5,6 +5,30 @@
  ],
  "history": [
   {
+   "version": "7.196",
+   "notes": [
+    "7.196: 7.196: The note under a report card's title takes its own line while the card's collapse chevron stays on the title line at the right. Layout only; text and figures unchanged."
+   ]
+  },
+  {
+   "version": "7.194",
+   "notes": [
+    "7.194: 7.194: Fixes the 7.193 report-card release, which shipped a broken line in the renderer so the app did not load. The card's first-line label and the title note from 7.193 are unchanged; this only repairs the code."
+   ]
+  },
+  {
+   "version": "7.195",
+   "notes": [
+    "7.195: 7.195: A report card's title is a flex row, so the note under it stayed beside the title. On a phone the title row now wraps and the note sits on its own line beneath the title. Text and figures unchanged."
+   ]
+  },
+  {
+   "version": "7.194",
+   "notes": [
+    "7.194: 7.194: Fixes the 7.193 report-card release, which shipped a broken line in the renderer so the app did not load. The card's first-line label and the title note from 7.193 are unchanged; this only repairs the code."
+   ]
+  },
+  {
    "version": "7.193",
    "notes": [
     "7.193: 7.193: On a phone, a report card's first-line figure that is a bare number now carries its column's label, so the portfolio card's holdings count no longer reads as a naked 6, and a section's note under its title takes its own line instead of wrapping into the title. Labels and wording come from the table's own headers; no figure changes."

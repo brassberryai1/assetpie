@@ -51,9 +51,9 @@
     // line 1: the symbol, its dots, and the overall gain or loss
     var ov = pnlKnown
       ? '<span class="hc-ov ' + klass(r.pnl) + '">' + arrow(r.pnl) + signed(r.pnl) + ' (' + pct(r.pnlPct) + ')</span>'
-      : (!priced
-        ? '<span class="hc-ov muted" title="This holding has no market price, so its value is its cost and there is no gain or loss to report">at cost, no market price</span>'
-        : '<span class="hc-ov muted" title="This holding has no saved invested amount, so there is no gain to show against one">no cost saved</span>');
+      : (!costKnown
+        ? '<span class="hc-ov muted" title="This holding has no saved invested amount, so there is no gain to show against one">no cost saved</span>'
+        : '<span class="hc-ov muted" title="This holding has no market price, so its value is its cost and there is no gain or loss to report">at cost, no market price</span>');
     // line 2: average cost, last price with today's percentage
     var atp = (costKnown && avg > 0) ? inr2(avg) : '—';
     var ltpTxt = m.hasPrice ? (isMf ? C.fmtNum(price, 4) : inr2(price)) : '—';
@@ -77,10 +77,11 @@
   if (typeof base === 'function') {
     window.rowHtml = function (r, mode) {
       try {
-        // every class he holds gets the card: equity, mutual funds, SGB and bonds. A fixed deposit keeps its own row,
-        // which carries its rate and maturity - a card that hid those would be a worse screen, not a better one.
-        var ac = r ? ((C && C.assetClass) ? C.assetClass(r.h) : r.type) : '';
-        if (phone() && mode !== 'day' && r && (ac === 'stock' || ac === 'mf' || ac === 'sgb' || ac === 'bond')) {
+        // 7.188: every class he holds gets the card - equity, mutual funds, SGB, bonds, digital gold, PPF, fixed
+        // deposits and anything else on the list. He said "sab is type ke chaye" and meant all of it. A class with no
+        // market price reads "at cost, no market price" and a class with no invested amount reads "no cost saved";
+        // nothing is added to his book to make a row look fuller.
+        if (phone() && mode !== 'day' && r && r.id) {
           var h = card(r);
           if (typeof isinFlag === 'function') h = isinFlag(h, r.h);
           return h;

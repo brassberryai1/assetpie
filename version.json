@@ -1,9 +1,15 @@
 {
- "version": "7.182",
+ "version": "7.183",
  "notes": [
-  "7.182: A bhavcopy is now stamped with the session date its own rows carry, never with the date the run asked for. On 25 Dec 2026, an NSE holiday with no file, the archive answered with the 24 Dec file and the run published it as the official close of 25 Dec. The date is now read from the file (DATE1, or TradDt / BizDt in the UDIFF file), a file whose rows are another day is stamped with that day, and a file with no date in it is not used at all. A holiday now leaves the last real session standing with its own date."
+  "7.183: No price may wear the word official when the app cannot stand behind it. Two fail-open gaps closed. First, the screen treated a missing end-of-day file as official: with nothing loaded it still called the figure on screen the exchange's official close. It now fails closed - no file means not official, and the strip says the day's close has not been fetched, naming no source it cannot prove. Second, the runner stamped a wrong-day bhavcopy with the rows' own date but still used it for the day that was asked for, without trying the next archive name; on 25 Dec 2026 that is how 24 Dec rows were served at all. Every archive name for the asked day is now tried first, and a wrong-day file is only settled for when none of them has the right day."
  ],
  "history": [
+  {
+   "version": "7.182",
+   "notes": [
+    "7.182: A bhavcopy is now stamped with the session date its own rows carry, never with the date the run asked for. On 25 Dec 2026, an NSE holiday with no file, the archive answered with the 24 Dec file and the run published it as the official close of 25 Dec. The date is now read from the file (DATE1, or TradDt / BizDt in the UDIFF file), a file whose rows are another day is stamped with that day, and a file with no date in it is not used at all. A holiday now leaves the last real session standing with its own date."
+   ]
+  },
   {
    "version": "7.181",
    "notes": [

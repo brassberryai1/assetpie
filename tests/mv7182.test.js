@@ -92,7 +92,9 @@ check('rows that disagree are stamped with the majority date', function () {
 check('the fetch stamps the file date and never the requested one', function () {
   assert.ok(/const stamp = bhavStamp\(iso, parsed\.date\);/.test(src), 'the stamp comes from the parsed file');
   assert.ok(/if \(!stamp\) \{ console\.log\([^)]*no session date/.test(src), 'a file with no date is refused');
-  assert.ok(/return \{ date: stamp, requested: iso, rows, url \};/.test(src), 'the day carries the file date');
+  assert.ok(/return \{ date: pick\.day\.date, requested: iso, rows: pick\.day\.rows, url: pick\.day\.url \};/.test(src), 'the day carries the file date');
+  // 7.183: the file is handed on through the day picker, which prefers the asked-for day over a wrong-day file
+  assert.ok(/const pick = pickBhavDay\(iso, tried\);/.test(src), 'the day is picked from every attempt');
   assert.ok(!/return \{ date: iso, rows, url \};/.test(src), 'the requested date is never handed on as the day');
 });
 check('eod.json is written from the day the file carries', function () {

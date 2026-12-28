@@ -559,8 +559,26 @@ html.dark .sub-card { background: rgba(255,255,255,.04); }
   .tbl.cardify td:first-child small { display: inline; font-size: 11px; margin-left: 6px; }
   .tbl.cardify td[data-label="Price"]::before, .tbl.cardify td[data-label="LTP"]::before, .tbl.cardify td[data-label="Today"]::before { display: none; }
   .tbl.cardify td[colspan] { flex: 1 0 100%; justify-content: center; }
+/* 7.190: report rows as cards - the table stays in the DOM for CSV/Excel, hidden on a phone */
+  .rep-table { display: none; }
+  .rep-cards { display: block; }
+  .rep-card { padding: 9px 12px; margin-bottom: 6px; border-radius: 14px; background: var(--card2); cursor: pointer; font-variant-numeric: tabular-nums; }
+  html.dark .rep-card { background: rgba(255,255,255,.04); }
+  .rep-card:active { opacity: .75; }
+  .rc-l1 { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+  .rc-l1 .rc-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rc-l1 .rc-main { flex: 0 0 auto; font-weight: 750; font-size: 13.5px; white-space: nowrap; }
+  .rc-l1 .rc-t small { display: inline; font-size: 11px; margin-left: 6px; }
+  .rc-l { display: flex; justify-content: space-between; gap: 10px; margin-top: 3px; font-size: 12px; color: var(--muted); }
+  .rc-l .rc-k { min-width: 0; }
+  .rc-l .rc-k:last-child { text-align: right; }
+  .rc-l .gain, .rc-l .loss { font-weight: 700; }
+  .rc-l.rc-last { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 7px; }
+  .rc-l.rc-last .rc-k { color: var(--text); font-weight: 600; }
+  .rep-card .rbar { min-width: 40px; height: 5px; }
   .tbl.cardify tr.tfoot td::before { display: none; }
   .tbl.cardify .rbar { min-width: 40px; height: 5px; }
+.rep-cards { display: none; }
 /* 7.186: the holding card - four lines, the shape he asked for on 28 Dec ("Sab is type ke chaye") */
 .hcard { padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: var(--card2); cursor: pointer; font-variant-numeric: tabular-nums; }
 html.dark .hcard { background: rgba(255,255,255,.04); }
@@ -575,6 +593,29 @@ html.dark .hcard { background: rgba(255,255,255,.04); }
 .hc-l4 { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 7px; }
 .hc-l4 span { color: var(--text); font-weight: 600; }
 .hc-sym { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+/* 7.191: the accounts list - one total card, then a row per member-and-broker account, each opening to its holdings */
+.hv-seg.hv-seg4 button { font-size: 12px; padding: 9px 2px; }
+.pf-card { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; background: var(--card); }
+.pf-head { display: flex; align-items: center; gap: 8px; }
+.pf-title { font-size: 11.5px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.pf-eye { margin-left: auto; border: 0; background: none; font-size: 16px; line-height: 1; padding: 2px 4px; cursor: pointer; }
+.pf-big { margin-top: 3px; }
+.pf-big b { font-size: 26px; font-weight: 800; letter-spacing: -.6px; font-variant-numeric: tabular-nums; }
+.pf-tline { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 13.5px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.pf-tline .pf-lbl { font-size: 12px; font-weight: 600; color: var(--muted); }
+.pf-day { font-weight: 750; }
+.pf-note { margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.pf-accts { display: flex; flex-direction: column; gap: 8px; }
+.pf-acct { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
+.pf-ah { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; cursor: pointer; font: inherit; color: var(--text); }
+.pf-ah:active { opacity: .7; }
+.pf-an { min-width: 0; flex: 1; }
+.pf-an b { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: .2px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-as { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 3px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pf-av { font-weight: 700; color: var(--text); }
+.pf-chev { color: var(--muted); font-size: 18px; line-height: 1; transform: rotate(90deg); transition: transform .15s; }
+.pf-acct.open .pf-chev { transform: rotate(-90deg); }
+.pf-ab { border-top: 1px solid var(--line); padding: 10px 10px 4px; }
   /* editable import table */
   .tbl.cardify.edit tr { grid-template-columns: 1fr 1fr 1fr; }
   .tbl.cardify.edit td:first-child { grid-column: auto; border: 0; padding: 0; margin: 0; font-size: 13px; flex-direction: row; align-items: center; gap: 8px; }
@@ -3377,6 +3418,35 @@ html, body { overscroll-behavior-x: none; }
   .sheet-body { padding-bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), 20px)); }
   .modal { max-height: 82dvh; }
 }
+/* 7.190: the cards are the phone layout; the table is what desktop and the CSV/Excel buttons read. This sits last so it
+   wins over the base .rep-cards rule above, which keeps them off the desktop screens. */
+@media (max-width: 699px) { .rep-cards { display: block; } }
+@media (max-width: 699px) { .rep-cards { display: block; } .tbl-wrap.rep-table { display: none; } }
+/* 7.190b: the phone report layout, forced. 7.190's rules were being beaten by an earlier .rep-cards display:none
+   somewhere in the built sheet, which left a phone with the table hidden AND the cards hidden. */
+@media (max-width: 699px) {
+  .rep-cards { display: block !important; }
+  .tbl-wrap.rep-table { display: none !important; }
+}
+/* 7.190c: a report card on a phone must fit the screen. The first line held the symbol, the fund's long name and the
+   price in one nowrap row, which made the card 758px wide inside a 390px screen, so the right-hand figures were cut off. */
+@media (max-width: 699px) {
+  .rep-cards, .rep-card { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .rc-l1, .rc-l { min-width: 0; flex-wrap: wrap; }
+  .rc-t, .rc-main, .rc-k { min-width: 0; overflow-wrap: anywhere; }
+}
+/* 7.192: the phone report card fits the screen. A long nowrap status line above the table widened the report section
+   past the viewport (main measured 820px inside a 390px screen), so a card laid itself out 758px wide and its
+   right-hand pair was cut off. The container is capped at the viewport, the status lines wrap, and the label/value
+   pairs wrap instead of clipping. Nothing is removed and the table stays in the DOM for the CSV/Excel buttons. */
+@media (max-width: 699px) {
+  .main { min-width: 0; width: 100%; max-width: 100vw; }
+  .rp-body, .rp-2, .rp-2 > .card { min-width: 0; max-width: 100%; }
+  .rp-status, .pstat { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .rep-cards, .rep-card { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .rc-l1, .rc-l { flex-wrap: wrap; }
+  .rc-t, .rc-main, .rc-k { min-width: 0; overflow-wrap: anywhere; }
+}
 
 /* == css/themes2.css == */
 /* MarketPulse Pro 2.13.0 - eight new theme kits + styles for the live market bar, Live market screen and search engines.
@@ -3752,6 +3822,8 @@ html[data-theme="solar"] { --accent: #ea6200; }
 #btnEye { font-size: 17px; line-height: 1; }
 body.amt-hide :is(.kpi b, .kpi span, .hero .big, .hero .grid3 b, .hero-mini b, td.num, td.hide-sm, td b, .metric-line b, .bar-v, .li-right, .pc-folder b, .kvs b, .kv b, .sum-strip b, .fd-rate, .fdg-tot, .stats b, .num, [data-amt]) { filter: blur(7px); user-select: none; -webkit-user-select: none; transition: filter .18s; }
 body.amt-hide :is(.kpi b, .hero .big, td.num, .li-right, .num):active { filter: none; } /* press and hold to peek */
+/* 7.191: the phone holding card and the accounts list carry their amounts in spans of their own, so the eye has to reach them too */
+body.amt-hide :is(.hcard .hc-ov, .hcard .hc-l2 span, .hcard .hc-l3 span, .hcard .hc-l4 span, .pf-big b, .pf-day, .pf-av) { filter: blur(7px); user-select: none; -webkit-user-select: none; }
 @media (prefers-reduced-motion: reduce) { body.amt-hide * { transition: none !important; } }
 
 /* ================= 3a. SAFFRON IVORY: warm ivory, saffron + maroon, Hindi-friendly Mukta, soft rounded cards ================= */

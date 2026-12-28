@@ -15,6 +15,8 @@ html[data-theme="solar"] { --accent: #ea6200; }
 #btnEye { font-size: 17px; line-height: 1; }
 body.amt-hide :is(.kpi b, .kpi span, .hero .big, .hero .grid3 b, .hero-mini b, td.num, td.hide-sm, td b, .metric-line b, .bar-v, .li-right, .pc-folder b, .kvs b, .kv b, .sum-strip b, .fd-rate, .fdg-tot, .stats b, .num, [data-amt]) { filter: blur(7px); user-select: none; -webkit-user-select: none; transition: filter .18s; }
 body.amt-hide :is(.kpi b, .hero .big, td.num, .li-right, .num):active { filter: none; } /* press and hold to peek */
+/* 7.191: the phone holding card and the accounts list carry their amounts in spans of their own, so the eye has to reach them too */
+body.amt-hide :is(.hcard .hc-ov, .hcard .hc-l2 span, .hcard .hc-l3 span, .hcard .hc-l4 span, .pf-big b, .pf-day, .pf-av) { filter: blur(7px); user-select: none; -webkit-user-select: none; }
 @media (prefers-reduced-motion: reduce) { body.amt-hide * { transition: none !important; } }
 
 /* ================= 3a. SAFFRON IVORY: warm ivory, saffron + maroon, Hindi-friendly Mukta, soft rounded cards ================= */

@@ -553,10 +553,12 @@ function renderHoldings(el, opts) {
   let h = (opts.top || '') + '<div class="toolbar"><input class="search" id="hq" placeholder="Search ' + (lock === 'stock' ? 'stocks' : (lock === 'mf' ? 'mutual funds' : 'holdings')) + '" value="' + esc(holdFilter.q) + '">';
   h += `<button class="btn ghost sm" id="sortBtn">⇅ ${esc((SORTS.filter(s => { return s[0] === S.settings.sort; })[0] || SORTS[0])[1])}${(S.settings.sortDir === 'asc' ? ' ↑' : ' ↓')}</button>`;
   h += `<button class="btn ghost sm" id="auditBtn" type="button" title="Check every holding's symbol, ISIN and price against the source">🩺 Audit data</button></div>`;
-  holdView = S.settings.holdView === 'combined' ? 'combined' : (S.settings.holdView === 'folders' ? 'folders' : 'list');
+  // 7.191: the accounts view is a phone view; on a wide screen the same setting falls back to the list
+  holdView = S.settings.holdView === 'combined' ? 'combined' : (S.settings.holdView === 'folders' ? 'folders' : (S.settings.holdView === 'portfolios' && !isWide() ? 'portfolios' : 'list'));
   const comb = holdView === 'combined';
   const foldersOn = holdView === 'folders';
-  h += `<div class="seg hv-seg"><button type="button" data-hv="list" class="${(holdView === 'list' ? 'on' : '')}">☰ List</button><button type="button" data-hv="folders" class="${(foldersOn ? 'on' : '')}">📁 Folders</button><button type="button" data-hv="combined" class="${(comb ? 'on' : '')}">⧉ Combined</button></div>`;
+  const pfOn = holdView === 'portfolios';
+  h += `<div class="seg hv-seg${(isWide() ? '' : ' hv-seg4')}"><button type="button" data-hv="list" class="${(holdView === 'list' ? 'on' : '')}">☰ List</button><button type="button" data-hv="folders" class="${(foldersOn ? 'on' : '')}">📁 Folders</button>${(isWide() ? '' : `<button type="button" data-hv="portfolios" class="${(pfOn ? 'on' : '')}">▤ Accounts</button>`)}<button type="button" data-hv="combined" class="${(comb ? 'on' : '')}">⧉ Combined</button></div>`;
   let chips = comb ? [['all', 'All'], ['stock', 'Stocks'], ['mf', 'Mutual funds']] : [['all', 'All'], ['stock', 'Stocks'], ['mf', 'Mutual funds'], ['fd', 'FDs']].concat(['sgb', 'bond'].filter(k => { return debtShown(k); }).map(k => { return [k, k === 'sgb' ? 'SGBs' : 'Bonds']; })).concat([['others', 'Others'], ['dead', '🗃 Unlisted/zero']]);
   if (comb && holdFilter.cls !== 'all' && holdFilter.cls !== 'stock' && holdFilter.cls !== 'mf') holdFilter.cls = 'all';
   if (lock === 'stock') chips = [['all', 'All caps']].concat(['large', 'mid', 'small', 'micro', 'etf', 'none'].map(k => { return [k, C.CAP_LABEL[k].replace(' / index fund', '')]; }));
@@ -575,14 +577,17 @@ function renderHoldings(el, opts) {
   // 7.67: he asked to tick each ISIN change himself, so this opens the tick list; nothing is written here
   const missIsin = (typeof isinMissing === 'function' ? isinMissing().length : 0);
   const isinCheck = missIsin + (typeof suspectHoldings === 'function' ? suspectHoldings().length : 0);
-  if (isinCheck && !comb) h += `<div class="row wrap gap" style="margin:8px 0"><button type="button" class="btn sm ghost" data-fillisin="1">🆔 Fix ISINs${(missIsin ? ` (${missIsin} missing)` : '')}</button><span class="small muted">the Screener reads a company by ISIN · you tick each row</span></div>`;
-  if (comb) h += renderCombined(t);
+  if (isinCheck && !comb && !pfOn) h += `<div class="row wrap gap" style="margin:8px 0"><button type="button" class="btn sm ghost" data-fillisin="1">🆔 Fix ISINs${(missIsin ? ` (${missIsin} missing)` : '')}</button><span class="small muted">the Screener reads a company by ISIN · you tick each row</span></div>`;
+  // 7.191: the accounts view carries its own total card, so the strip, the donut and the split line stay out of it
+  if (pfOn) { }
+  else if (comb) h += renderCombined(t);
   else h += `<div class="sum-strip"><div><span class="muted">Value</span><b>${C.fmtShort(val)}</b>${((holdFilter.cls !== 'dead' && (split.nonTradingCount || deadTotal(deadRows) > 0)) ? '<small>trading only</small>' : '')}</div><div><span class="muted">Invested</span><b>${C.fmtShort(inv)}</b></div><div><span class="muted">P&amp;L</span><b class="${cls(pnl)}">${sgn(pnl, C.fmtShort)}</b></div><div><span class="muted">${dayWord()}</span><b class="${cls(day)}">${sgn(day, C.fmtShort)}</b></div></div>`;
   // 7.177: the holdings with no price anywhere, named where the total is, with their count and the value they carry,
   // and the grand total under it so his own figure never moves by a rupee - only the split does.
-  if (!comb) h += tradeSplitHtml(split, deadVal, holdFilter.cls === 'dead');
-  if (!comb && rows.length > 1 && holdFilter.cls !== 'dead') h += weightDonutHtml(rows, val + split.nonTrading + (+deadVal || 0), deadVal);   // 6.98: the weight donut · 7.181: the same total the list prints
-  if (comb) { }
+  if (!comb && !pfOn) h += tradeSplitHtml(split, deadVal, holdFilter.cls === 'dead');
+  if (!comb && !pfOn && rows.length > 1 && holdFilter.cls !== 'dead') h += weightDonutHtml(rows, val + split.nonTrading + (+deadVal || 0), deadVal);   // 6.98: the weight donut · 7.181: the same total the list prints
+  if (pfOn) h += (window.PortfoliosView ? PortfoliosView.html(rows) : '');
+  else if (comb) { }
   else if (!rows.length) h += `<div class="card empty"><div class="em">📭</div>${(S.holdings.length ? 'No holdings match these filters.' : 'No holdings yet. Tap + to add one, or use Import.')}</div>`;
   else if (foldersOn || S.settings.sort === 'member') h += foldTreeHtml(rows);
   else {
@@ -612,6 +617,7 @@ function renderHoldings(el, opts) {
   $$('[data-isinfix]', el).forEach(b => { b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (typeof openIsinFix === 'function') openIsinFix(); }; });
   bindTables(el, () => { again(); });
   bindCommon(el);
+  if (pfOn && window.PortfoliosView) PortfoliosView.bind(el, again);   // 7.188: opening an account and the hide-values eye
   if (typeof bindDialEntries === 'function') bindDialEntries(el);
   bindFoldTree(el);
   const dh = $('#deadHead', el);if (dh) dh.onclick = () => { S.settings.deadOpen = S.settings.deadOpen === 0 ? 1 : 0; save(); again(); };
@@ -728,7 +734,7 @@ function bindFoldTree(el) {
 }
 
 // ---------------- combined holdings: one stock / fund across every person and folder ----------------
-var holdView = 'list'; // 'list' | 'combined'
+var holdView = 'list'; // 'list' | 'folders' | 'combined' | 'portfolios'
 var gsTab = 'holders';  // last tab used in the stock sheet
 function nameKey(n) {
   return String(n || '').toLowerCase().replace(/\((nse|bse)\)/g, ' ').replace(/[^a-z0-9]+/g, ' ')

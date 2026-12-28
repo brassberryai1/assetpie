@@ -1,9 +1,27 @@
 {
- "version": "7.189",
+ "version": "7.192",
  "notes": [
-  "7.189: A holding with no invested amount now says no cost saved rather than at cost, no market price: with nothing invested the useful truth is that there is no cost on record, not that the value equals a cost of zero. A holding that has a cost but no market price, an SGB with no live quote, still reads at cost, no market price. No figure, total or field on his book is touched."
+  "7.192: Report sections on a phone now fit the screen: the section container is capped at the viewport, the status lines above the table wrap, and a card's label and value pairs wrap instead of running off the right edge. Every field the table prints is still on the card, and the table itself stays in the DOM so the CSV and Excel buttons export every column as before."
  ],
  "history": [
+  {
+   "version": "7.191",
+   "notes": [
+    "7.191: The accounts list he asked for on 28 Dec (\"Asa bhi chaye\"). On a phone, Holdings has a fourth view, Accounts: one card with the total value, the day's change and the all-time gain, then a row for every member-and-broker account carrying its own value and change, and each row opens to that account's holdings in the same four-line card 7.187 put on the phone. Every figure is one the holdings already carry - value, gain and day change - and the total is the sum of the accounts, not a second calculation, so the card cannot disagree with the rows under it. An account whose holdings have no price today says so instead of a 0.00% that would read as flat, and names how many it left out; an account of deposits or bonds only reads at cost, no market price, because nothing there moves with the market. Phone widths only: the desktop row, the desktop layout and every report section are untouched. The hide-values eye now also blurs the card's amounts."
+   ]
+  },
+  {
+   "version": "7.190",
+   "notes": [
+    "7.190: Every report section now draws its rows as the holding card's shape on a phone: the row's subject and its main figure on the first line, then every other column as small label and value pairs two to a line, with a hairline above the last pair. It is one change in the one renderer every section uses, and it sits beside the table rather than replacing it, so the CSV and Excel buttons still read the table and the desktop layout is untouched. No column is dropped, merged or recomputed; a row with two figures is two lines, not four."
+   ]
+  },
+  {
+   "version": "7.189",
+   "notes": [
+    "7.189: A holding with no invested amount now says no cost saved rather than at cost, no market price: with nothing invested the useful truth is that there is no cost on record, not that the value equals a cost of zero. A holding that has a cost but no market price, an SGB with no live quote, still reads at cost, no market price. No figure, total or field on his book is touched."
+   ]
+  },
   {
    "version": "7.188",
    "notes": [

@@ -1,8 +1,12 @@
-# MarketPulse Pro (web app) v7.189
+# MarketPulse Pro (web app) v7.192
 
 **MarketPulse Pro** · Portfolio tracker
 
 Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all data stays in the browser on the device; optional account (2.9.0) keeps an encrypted copy in the user's own Google Drive (no server).
+
+## New in 7.191
+
+7.191: the accounts list, in the shape he sent on 28 Dec ("Asa bhi chaye"). Holdings gets a fourth view on a phone, Accounts: one card at the top with the total value, the day's change and the all-time gain, then a row for every member-and-broker account with its own value and change, each opening to its holdings in the same four-line card 7.187 put on the phone. The figures are the holdings' own value, gain and day change; the total is the sum of the accounts, not a second calculation. An account whose holdings have no price today says "no price today" instead of a 0.00% that reads as flat, and names the holdings it left out; an account of deposits or bonds only reads "at cost, no market price", because nothing there moves with the market. Phone widths only - desktop and the report sections are untouched. The hide-values eye now reaches the card's amounts too.
 
 ## Project documents
 [PRD](docs/PRD.md) · [Design](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Data](docs/DATA.md) · [APIs](docs/API.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Features](docs/FEATURES.md) · [Security](docs/SECURITY.md) · [Integrations](docs/INTEGRATIONS.md) · [Testing](docs/TESTING.md) · [Debugging](docs/DEBUGGING.md)

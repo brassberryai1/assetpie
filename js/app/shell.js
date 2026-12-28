@@ -780,6 +780,23 @@ function priceTag(src) { if (src === 'manual') return ' <span class="badge" titl
 
 // Sortable table. cols: [{k, label, v(item) -> sort value, td(item) -> '<td>..</td>', hideSm}]
 var TSORT = {};
+// 7.190: on a phone a report row is the same card shape as a holding row - the thing the row is about and its main
+// figure on the first line, then every other column as small label and value pairs, two to a line, and a hairline above
+// the last pair. Nothing is dropped, merged or recomputed: each line prints the very cell the table prints, and the
+// table itself stays in the DOM (hidden on a phone) so the CSV and Excel buttons still read it exactly as before.
+function repPhone() { try { return !!(window.matchMedia && window.matchMedia('(max-width: 699px)').matches); } catch (e) { return false; } }
+function repCardHtml(it, cols, opts) {
+  const cells = cols.map(c => { return { label: stripTags(c.label), html: String(c.td(it)).replace(/^<td[^>]*>/, '').replace(/<\/td>$/, '') }; });
+  const one = cells[0] || { label: '', html: '' };
+  let x = `<div class="rep-card"${(opts.rowAttr ? opts.rowAttr(it) : '')}><div class="rc-l1"><span class="rc-t">${one.html}</span>${(cells[1] ? `<span class="rc-main">${cells[1].html}</span>` : '')}</div>`;
+  const rest = cells.slice(2);
+  for (let i = 0; i < rest.length; i += 2) {
+    const a = rest[i], b = rest[i + 1];
+    const last = (i + 2 >= rest.length);
+    x += `<div class="rc-l${(last && rest.length > 1 ? ' rc-last' : '')}"><span class="rc-k">${a.label} ${a.html}</span>${(b ? `<span class="rc-k">${b.label} ${b.html}</span>` : '')}</div>`;
+  }
+  return x + '</div>';
+}
 function tableHtml(id, cols, items, opts) {
   opts = opts || {};
   const st = TSORT[id] || (TSORT[id] = { k: opts.sort || cols[0].k, dir: opts.dir || 'desc' });
@@ -806,7 +823,13 @@ function tableHtml(id, cols, items, opts) {
     h += `<tr${attr}>${cols.map(c => { const td = c.td(it).replace(/^<td/, `<td data-label="${esc(stripTags(c.label))}"`); return c.hideSm ? td.replace(/^<td( class=")?/, (m0, q) => { return q ? '<td class="hide-sm ' : '<td class="hide-sm"'; }) : td; }).join('')}</tr>`;
   });
   if (opts.foot) { let fi = 0; h += `<tr class="tfoot">${opts.foot.replace(/<td/g, () => { const c = cols[fi++]; return c ? `<td data-label="${esc(stripTags(c.label))}"` : '<td'; })}</tr>`; }
-  return h + '</tbody></table></div>';
+  h += '</tbody></table></div>';
+  // 7.190: the same rows as cards for a phone, beside the table rather than instead of it
+  if (repPhone()) {
+    h = h.replace('<div class="tbl-wrap cardwrap"><table class="tbl cardify"', '<div class="tbl-wrap cardwrap rep-table"><table class="tbl cardify"');
+    h += '<div class="rep-cards">' + (list.length ? list.map(it => { return repCardHtml(it, cols, opts); }).join('') : `<div class="rep-card"><div class="rc-l1"><span class="rc-t muted">${esc(opts.empty || 'Nothing to show')}</span></div></div>`) + '</div>';
+  }
+  return h;
 }
 function stripTags(s) { return new DOMParser().parseFromString(String(s), 'text/html').body.textContent; } // DOMParser does not run scripts or load images
 // 4.25: every report table gets CSV / Excel buttons (exports the rows as shown, in the current sort order)
@@ -865,7 +888,7 @@ function bindTables(el, rerender) {
       rerender();
     };
   });
-  $$('tr[data-sym]', el).forEach(tr => { tr.onclick = () => { openStockBySym(tr.getAttribute('data-sym')); }; });
+  $$('tr[data-sym], .rep-card[data-sym]', el).forEach(tr => { tr.onclick = () => { openStockBySym(tr.getAttribute('data-sym')); }; });
   $$('tr[data-pf]', el).forEach(tr => { tr.onclick = () => { openPortfolioReport(tr.getAttribute('data-pf')); }; });
   $$('tr[data-id]', el).forEach(tr => { tr.onclick = () => { openHolding(tr.getAttribute('data-id')); }; });
 }

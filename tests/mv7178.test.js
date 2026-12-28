@@ -104,7 +104,7 @@ check('the line under the total names the count, the value and the grand total',
   assert.ok(/Total incl\. non-trading/.test(fn), 'and the total that still counts them');
   assert.ok(/const grand = split\.trading \+ split\.nonTrading \+ \(\+deadVal \|\| 0\)/.test(fn), 'the grand total is the old figure, not a new one');
   assert.ok(/if \(deadView \|\| !split \|\| !split\.nonTradingCount\) return ''/.test(fn), 'nothing is drawn when every holding has a price');
-  assert.ok(/if \(!comb\) h \+= tradeSplitHtml\(split, deadVal, holdFilter\.cls === 'dead'\);/.test(src), 'it sits right under the strip, in every list view');
+  assert.ok(/if \(!comb && !pfOn\) h \+= tradeSplitHtml\(split, deadVal, holdFilter\.cls === 'dead'\);/.test(src), 'it sits right under the strip, in every list view (7.192 added the accounts view, which carries its own total)');
 });
 
 check('the row itself is marked, so nothing vanishes from his book', function () {
@@ -131,13 +131,13 @@ check('the delisted / unlisted rules he already set are untouched', function () 
 });
 
 // ---------- 6. the version, in one commit ----------
-check('version 7.189 in js/app.js, sw.js, version.json and README together', function () {
+check('version 7.192 in js/app.js, sw.js, version.json and README together', function () {
   const v = JSON.parse(rd('version.json'));
-  assert.strictEqual(v.version, '7.189');
-  assert.ok(/^7\.189:/.test(v.notes[0]), 'the release note is first');
-  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '7.189';") > 0, 'APP_VERSION');
-  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v7.189';") > 0, 'sw cache name');
-  assert.ok(/^# MarketPulse Pro \(web app\) v7\.189$/m.test(rd('README.md')), 'README header');
+  assert.strictEqual(v.version, '7.192');
+  assert.ok(/^7\.191:/.test(v.notes[0]), 'the release note is first');
+  assert.ok(rd('js/app.js').indexOf("var APP_VERSION = '7.192';") > 0, 'APP_VERSION');
+  assert.ok(rd('sw.js').indexOf("var VERSION = 'b2-web-v7.192';") > 0, 'sw cache name');
+  assert.ok(/^# MarketPulse Pro \(web app\) v7\.191$/m.test(rd('README.md')), 'README header');
 });
 
 check('the new stylesheet rule is in the file the app actually loads', function () {

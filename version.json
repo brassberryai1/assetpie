@@ -1,9 +1,15 @@
 {
- "version": "7.194",
+ "version": "7.197",
  "notes": [
-  "7.194: 7.194: Fixes the 7.193 report-card release, which shipped a broken line in the renderer so the app did not load. The card's first-line label and the title note from 7.193 are unchanged; this only repairs the code."
+  "7.197: Restores the version after a retired one-shot workflow re-ran and set it back to 7.194. No code change: this is 7.196's state - the report card's note on its own line, the chevron on the title line, the label on a bare figure."
  ],
  "history": [
+  {
+   "version": "7.194",
+   "notes": [
+    "7.194: 7.194: Fixes the 7.193 report-card release, which shipped a broken line in the renderer so the app did not load. The card's first-line label and the title note from 7.193 are unchanged; this only repairs the code."
+   ]
+  },
   {
    "version": "7.196",
    "notes": [

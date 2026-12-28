@@ -1,0 +1,18 @@
+name: Mirror marketpulse-pro 7.198
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pull marketpulse-pro code and commit, then remove this workflow
+        run: |
+          echo 'c2V0IC1lCmN1cmwgLXNTTCBodHRwczovL2NvZGVsb2FkLmdpdGh1Yi5jb20vYnJhc3NiZXJyeWFpMS9tYXJrZXRwdWxzZS1wcm8vdGFyLmd6L3JlZnMvaGVhZHMvbWFpbiAtbyAvdG1wL3NyYy50Z3oKbWtkaXIgLXAgL3RtcC9zcmMgJiYgdGFyIHh6ZiAvdG1wL3NyYy50Z3ogLUMgL3RtcC9zcmMgLS1zdHJpcC1jb21wb25lbnRzPTEKcnN5bmMgLWEgLS1leGNsdWRlICcuZ2l0aHViJyAtLWV4Y2x1ZGUgJ2RhdGEvbnNlLycgL3RtcC9zcmMvIC4vCmdpdCBjb25maWcgdXNlci5uYW1lIG1hcmtldHB1bHNlLWJvdApnaXQgY29uZmlnIHVzZXIuZW1haWwgYm90QHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbQpnaXQgYWRkIC1BCmdpdCBkaWZmIC0tY2FjaGVkIC0tcXVpZXQgfHwgZ2l0IGNvbW1pdCAtbSAiTWlycm9yIG1hcmtldHB1bHNlLXBybyA3LjE5OCAoY29kZSBvbmx5OyBOU0UgZGF0YSBsZWZ0IGFzIGl0IHdhcykiCmdpdCBybSAtcSAtZiAuZ2l0aHViL3dvcmtmbG93cy9taXJyb3ItNzE5OC55bWwgfHwgdHJ1ZQpnaXQgY29tbWl0IC1xIC1tICJNaXJyb3IgNy4xOTg6IHJlbW92ZSB0aGUgb25lLXNob3Qgd29ya2Zsb3ciIHx8IHRydWUKUFVTSEVEPW5vCmZvciBpIGluIDEgMiAzOyBkbwogIGdpdCBmZXRjaCBvcmlnaW4gbWFpbgogIGdpdCByZWJhc2UgLS1hdXRvc3Rhc2ggb3JpZ2luL21haW4gfHwgeyBnaXQgcmViYXNlIC0tYWJvcnQgfHwgdHJ1ZTsgZXhpdCAxOyB9CiAgaWYgZ2l0IHB1c2ggb3JpZ2luIEhFQUQ6bWFpbjsgdGhlbiBQVVNIRUQ9eWVzOyBicmVhazsgZmkKICBzbGVlcCA0CmRvbmUKZWNobyAiUFVTSEVEPSRQVVNIRUQiCg==' | base64 -d > /tmp/apply.sh
+          bash /tmp/apply.sh

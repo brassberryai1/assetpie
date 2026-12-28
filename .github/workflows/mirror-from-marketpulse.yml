@@ -1,0 +1,47 @@
+name: Mirror marketpulse-pro
+
+# One pipeline, one source: assetpie carries marketpulse-pro's code AND its NSE data (data/nse included),
+# so the mirror can never drift behind the app it mirrors. assetpie's own nse-eod / nse-live workflows stay
+# disabled on purpose - nothing here re-enables them.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 2,16 * * *'   # 07:30 and 21:30 IST, after the EOD job's 20:00 IST commit
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-marketpulse
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    # the bot's own commit must not trigger another mirror
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pull marketpulse-pro and commit
+        run: |
+          set -e
+          curl -sSL https://codeload.github.com/brassberryai1/marketpulse-pro/tar.gz/refs/heads/main -o /tmp/src.tgz
+          mkdir -p /tmp/src && tar xzf /tmp/src.tgz -C /tmp/src --strip-components=1
+          rsync -a --exclude '.github' /tmp/src/ ./
+          git config user.name marketpulse-bot
+          git config user.email bot@users.noreply.github.com
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to mirror"; exit 0; fi
+          git commit -m "Mirror marketpulse-pro $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase --autostash origin/main || { git rebase --abort || true; exit 1; }
+            if git push origin HEAD:main; then echo "pushed"; exit 0; fi
+            sleep 4
+          done
+          echo "push failed"; exit 1

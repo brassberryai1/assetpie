@@ -561,6 +561,20 @@ html.dark .sub-card { background: rgba(255,255,255,.04); }
   .tbl.cardify td[colspan] { flex: 1 0 100%; justify-content: center; }
   .tbl.cardify tr.tfoot td::before { display: none; }
   .tbl.cardify .rbar { min-width: 40px; height: 5px; }
+/* 7.186: the holding card - four lines, the shape he asked for on 28 Dec ("Sab is type ke chaye") */
+.hcard { padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: var(--card2); cursor: pointer; font-variant-numeric: tabular-nums; }
+html.dark .hcard { background: rgba(255,255,255,.04); }
+.hcard:active { opacity: .75; }
+.hc-l1 { display: flex; align-items: baseline; gap: 6px; font-size: 15px; }
+.hc-l1 .hc-sym { font-size: 15.5px; letter-spacing: .2px; }
+.hc-l1 .dot { width: 8px; height: 8px; margin: 0; }
+.hc-ov { margin-left: auto; font-weight: 750; font-size: 13.5px; white-space: nowrap; }
+.hc-l2, .hc-l3, .hc-l4 { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 3px; }
+.hc-l2 span:last-child, .hc-l3 span:last-child { text-align: right; }
+.hc-l2 .gain, .hc-l2 .loss, .hc-l3 .gain, .hc-l3 .loss { font-weight: 700; }
+.hc-l4 { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 7px; }
+.hc-l4 span { color: var(--text); font-weight: 600; }
+.hc-sym { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
   /* editable import table */
   .tbl.cardify.edit tr { grid-template-columns: 1fr 1fr 1fr; }
   .tbl.cardify.edit td:first-child { grid-column: auto; border: 0; padding: 0; margin: 0; font-size: 13px; flex-direction: row; align-items: center; gap: 8px; }

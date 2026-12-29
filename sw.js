@@ -42,18 +42,18 @@
  * 7.15: css/layout-dial.css gives the dial ring a default on every theme (it showed as a black disc off the theme kits).
  * 7.14: js/nse-7-14.js (official NSE bhavcopy and live quotes) added to the shell; data/nse/*.json stays network-only.
  * 7.89: every mutual fund scheme code gets its NAV history, not the first 15, and a class figure computed on part of
- *       the class says so (js/app/home.js).
- * 7.88: XIRR for the window on screen in the class sheet (js/app/home.js), and its heading row no longer sticks
+ *       the class says so (js/app/portfolio/home.js).
+ * 7.88: XIRR for the window on screen in the class sheet (js/app/portfolio/home.js), and its heading row no longer sticks
  *       (css/sheetrows-7-13.css).
  * 7.87: the screen stays where he put it on a phone - 16px fields on iOS (no focus zoom), touch-action (no double-tap
  *       zoom), dvh heights instead of 100vh, and phone sheets that end above the system bar (css/app.css).
  * 7.86: no passcode prompt on a normal open - the saved Upstox token opens by itself whether or not the app lock is
- *       set (the key on the device is enough), and with no lock the app says so once in one line (js/app/upstox.js).
+ *       set (the key on the device is enough), and with no lock the app says so once in one line (js/app/market/upstox.js).
  * 7.76: the Ask box gets a button in the top bar, right beside search, so it is one tap from every screen.
  * 7.75: a share's dividends in the Ask box, from Yahoo's own dividend events; the title sits on its own line.
- * 7.74: js/app/ask.js - the ask box (sector, volume, his movers, a share's price and return, dividends).
- * 7.73: js/app/close-7-73.js - from the 15:30 close no screen may call an intraday price today's price.
- * 7.72: js/app/snapshot.js + css/snap-7-72.css - the strip under the top bar that says which build,
+ * 7.74: js/app/market/ask.js - the ask box (sector, volume, his movers, a share's price and return, dividends).
+ * 7.73: js/app/market/close-7-73.js - from the 15:30 close no screen may call an intraday price today's price.
+ * 7.72: js/app/market/snapshot.js + css/snap-7-72.css - the strip under the top bar that says which build,
  *       which book, which close and when prices were fetched on this device, and whether this device
  *       shares its copy with his other one (it does not unless he is signed in).
  * 2.19.3: js/herochart.js (Home hero: real Nifty 50 chart + gold ticker); Yahoo chart requests stay network-only (cross-origin).
@@ -69,26 +69,26 @@
  * 3.04: advanced Downloads options: document selection, custom export name and export version label.
  * 3.05: selective backup/restore, encrypted pre-restore safety copies, weekly/daily local snapshots, and double-confirmed data deletion.
  * 3.13: js/app.js split into js/app.js + js/app/*.js; index.html loads only what Home needs, the rest loads on first use
- *       (js/app/lazy.js). Every split file and library stays precached here, so screens still open offline.
+ *       (js/app/core/lazy.js). Every split file and library stays precached here, so screens still open offline.
  * 4.01: css/kits-3-16.css (eight theme kits from the unpublished 3.16 work).
  * 3.15: css/kits-3-15.css (five new theme kits) + bundled Rajdhani and Jost fonts (no Google Fonts requests).
  * 4.02 (hellorajiv1008.github.io): css/kits-4-02.css (seven theme kits); also clears this site's old 2.9.0 cache fp-web-v2.9.0.
  * 6.17: no Roman-script Hindi (Hinglish) anywhere in the app: the one-line meaning under each scan is proper Hindi in
- *       Devanagari or English, picked in Settings > Behaviour > Language (js/scans.js, js/app/scans.js, js/app/settings.js, css/app.css).
+ *       Devanagari or English, picked in Settings > Behaviour > Language (js/scans.js, js/app/research/scans.js, js/app/system/settings.js, css/app.css).
  * 6.18: Settings > Theme picker previews for the six 6.10 themes (css/kits-6-10.css); before this their cards were an empty box.
- * 6.19: Upstox Analytics Token price source (js/app/upstox.js): read-only, keyed by ISIN, kept in the key vault as a side secret
+ * 6.19: Upstox Analytics Token price source (js/app/market/upstox.js): read-only, keyed by ISIN, kept in the key vault as a side secret
  *       (never in a backup); each price shows its source and the time it arrived, or says there is no price today.
  * 7.08: sort menu on the Equity Stocks, Mutual funds and Fixed deposits panels (css/sort-7-08.css, js/sort-7-08.js).
  * 7.08c: the search row stops short of the round + button, so the sort button is never under it.
- * 7.08b: cache bump only. 7.08 went out before js/app/holdings.js and js/app/fds.js were in the commit, so nothing
+ * 7.08b: cache bump only. 7.08 went out before js/app/portfolio/holdings.js and js/app/portfolio/fds.js were in the commit, so nothing
  *       drew the sort button; those two files are in this build, so every phone re-downloads the shell and gets it.
  * 7.13: table rows (Stock | Price | Value heading) in the Home breakdown sheets (css/sheetrows-7-13.css, js/sheetrows-7-13.js).
  * 7.12: Sort button + "Sort by" bottom sheet in every Home breakdown sheet (css/sort-7-12.css, js/sort-7-12.js),
  *       replacing the 7.08 panel (sort-7-08.* removed from the shell).
  * 7.11: Firebase moved to project marketpulse-pro-acc36; phone alerts key set (js/config.js).
- * 7.10b: cache bump: the sort menu now lives only in the Home Portfolio breakdown sheet (js/app/home.js,
+ * 7.10b: cache bump: the sort menu now lives only in the Home Portfolio breakdown sheet (js/app/portfolio/home.js,
  *        js/sort-7-08.js); the Stocks tab is back as it was.
- * 7.10: phone alerts: js/pushalerts.js, js/app/push.js and the vendored Firebase compat scripts (lib/firebase/, pinned 10.14.1)
+ * 7.10: phone alerts: js/pushalerts.js, js/app/system/push.js and the vendored Firebase compat scripts (lib/firebase/, pinned 10.14.1)
  *       precached; push + notificationclick handlers below show FCM alerts and open the app at this worker's scope (works at
  *       the GitHub Pages sub-path and at the Firebase Hosting root alike).
  * 7.90: an index tile opens its own sheet - the family's holdings in the index and the companies it is made of - and the
@@ -99,18 +99,18 @@
  * 6.06: back arrow in the header of inner pages for the looks without a menu button
  * 6.04: dial shows its session label; a cached chart cut short before the close is refetched
  * 6.03: Dial layout shows NIFTY 50 with the session chart behind it, smaller dial, animated green / red ring
- * 6.02: layouts Dial, P&L card and Silver strip (css/layout-dial.css, dialHeroHtml in js/app/home.js); each new theme picks its layout (THEME_LAYOUT in shell.js); light-theme banner title fix
- * 6.01: twelve new themes from the reference screens (css/kits-6-01.css), hero gauge (js/app/home.js), no-blur fallback (js/app/shell.js)
- * 5.01: who is buying / selling (promoters, FIIs, DIIs), goals, notes, results calendar, tax estimate, backgrounds, voice search, quick card, 3 metallic covers (js/v5.js, js/app/v5.js)
- * 4.29: Lean stale fallback, dividend calendar, portfolio health, target / stop-loss alerts, monthly PDF, opening cover picker (js/health.js, js/app/plus.js, js/app/cover.js, img/cover-*).
+ * 6.02: layouts Dial, P&L card and Silver strip (css/layout-dial.css, dialHeroHtml in js/app/portfolio/home.js); each new theme picks its layout (THEME_LAYOUT in shell.js); light-theme banner title fix
+ * 6.01: twelve new themes from the reference screens (css/kits-6-01.css), hero gauge (js/app/portfolio/home.js), no-blur fallback (js/app/core/shell.js)
+ * 5.01: who is buying / selling (promoters, FIIs, DIIs), goals, notes, results calendar, tax estimate, backgrounds, voice search, quick card, 3 metallic covers (js/v5.js, js/app/core/v5.js)
+ * 4.29: Lean stale fallback, dividend calendar, portfolio health, target / stop-loss alerts, monthly PDF, opening cover picker (js/health.js, js/app/core/plus.js, js/app/core/cover.js, img/cover-*).
  * 4.28: sleeker edge panel (slimmer strip, smaller icons, finer glass; css/kits-4-21.css only); no new files.
- * 4.27: Buy/Sell leans on signal tables + swipeable edge-panel pages (js/app/signals.js, js/app/nav.js, css/kits-4-21.css); no new files.
- * 4.26: Samsung Edge style side panel (styles appended to css/kits-4-21.css, js/app/nav.js); no new files.
+ * 4.27: Buy/Sell leans on signal tables + swipeable edge-panel pages (js/app/research/signals.js, js/app/core/nav.js, css/kits-4-21.css); no new files.
+ * 4.26: Samsung Edge style side panel (styles appended to css/kits-4-21.css, js/app/core/nav.js); no new files.
  * 4.25: new candles, weekly candles, trend and volume signals, pattern alerts, candle chart, track record, table export (no new files).
  * 4.24: Compact / Detail view (styles appended to css/kits-4-21.css); no new files.
  * 4.23: simple menu gets sub menus (styles appended to css/kits-4-21.css); no new files.
  * 4.22: simple menu also shows Charts & patterns and P/E & ratios; no new files.
- * 4.21: simple menu mode, price alerts, evening summary, Editorial themes, per-person tax table (css/kits-4-21.css, js/app/alerts.js).
+ * 4.21: simple menu mode, price alerts, evening summary, Editorial themes, per-person tax table (css/kits-4-21.css, js/app/system/alerts.js).
  * 4.20: Settings > Behaviour > Refresh speed (Normal 5 min / Fast 1 min / Fastest 30 s); relay setup guide; no new files.
  * 4.19: shorter start screen (about 3 s), "Old" label on commodity prices that failed to refresh, easier live ticker on phones; no new files.
  * 4.18: Soft Glass themes in the New themes picker (previews added to css/softglass.css), contrast fixes; no new files.
@@ -118,21 +118,21 @@
  * 4.16: ES6 modernisation inside functions (let/const, arrow callbacks, template literals); top-level shared globals unchanged.
  * 4.15: opt-in 3D style (css/ui3d.css, Settings > Theme > 3D style).
  * 4.14: safe cleanups (pinch-zoom, escaped app name in HTML, FACTOR 68 splash image removed).
- * 4.05: import fix (js/app/import.js).
- * 4.04: import fix only (js/app/import.js).
+ * 4.05: import fix (js/app/system/import.js).
+ * 4.04: import fix only (js/app/system/import.js).
  * 4.03: Delete all data moved into Privacy, backup & restore (no new files). */
 // 7.167: cache bump only. The app's files are unchanged from 7.166; what changed is tools/nse-data.mjs, which runs in
 // GitHub Actions and is not part of the shell. The name still moves so every device picks the build up as one release.
-var VERSION = 'b2-web-v7.198';
+var VERSION = 'b2-web-v7.203';
 var STATIC = 'mp-static-1'; // images and libraries: kept across updates. Change this name when one of them changes.
 var isStatic = u => /^(\.\/)?(lib|img|icons)\//.test(u);
 var SHELL = ['css/all.css', 
   './', 'index.html', 'manifest.webmanifest',
-  'js/app/alerts.js', 'js/health.js', 'js/app/plus.js', 'js/v5.js', 'js/app/v5.js', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/scans.js', 'js/candlescan.js', 'js/app/candle.js', 'js/app/calls.js', 'js/app/splashstill.js',
-  'js/first-paint.js', 'js/app/livefeed.js', 'js/boot-pre.js', 'js/boot-cover.js', 'js/config.js', 'js/holidays.js', 'js/mfcodes.js', 'js/isinmap.js', 'js/recordcheck.js', 'js/bsemap.js', 'js/stocklist.js', 'data/stock-list.json', 'js/core.js', 'js/vault.js', 'js/secure.js', 'js/account.js', 'js/gdrive.js', 'js/fstore.js', 'js/pushalerts.js', 'lib/firebase/firebase-app-compat-10.14.1.js', 'lib/firebase/firebase-messaging-compat-10.14.1.js', 'js/sectors.js', 'js/analytics.js', 'js/pdfdocs.js', 'js/net.js', 'js/livedata.js', 'js/charts.js', 'js/fdparse.js', 'js/fdocr.js', 'js/fdgroup.js', 'js/gsearch.js', 'js/stockanalysis.js', 'js/signals.js', 'js/themeopts.js', 'js/herochart.js', 'js/datacheck.js', 'js/foldtree.js', 'js/portfolios.js', 'js/appname.js', 'js/app/motion.js', 'js/app.js',
-  // 3.13: start-up part of the app (index.html), then the parts js/app/lazy.js loads on first use
-  'js/app/scrollbox-7-153.js', 'js/app/lazy.js', 'js/app/symalias.js', 'js/app/prices.js', 'js/app/upstox.js', 'js/app/shell.js', 'js/app/common.js', 'js/app/sheets.js', 'js/app/holdings.js', 'js/app/portfolios-7-191.js', 'js/app/home.js', 'js/app/dial.js', 'js/app/folders.js', 'js/app/recordfix.js', 'js/app/lock.js', 'js/app/reminders.js', 'js/app/nav.js', 'js/app/account.js', 'js/app/famsync.js', 'js/app/snapshot.js', 'js/app/close-7-73.js', 'js/app/nseclose-7-162.js', 'js/app/ask.js', 'js/app/mfcodes.js', 'js/sort-7-12.js', 'js/idxmerge-7-102.js', 'js/sheetrows-7-13.js', 'js/sheetclick-7-17.js', 'js/app/boot.js', 'js/nse-7-14.js',
-  'js/app/reports.js', 'js/app/news.js', 'js/app/signals.js', 'js/app/mfstars.js', 'js/app/detail.js', 'js/app/fds.js', 'js/app/fdscan.js', 'js/app/forms.js', 'js/app/debt.js', 'js/app/stocks.js', 'js/app/import.js', 'js/app/themes.js', 'js/app/settings.js', 'js/app/push.js', 'js/app/organise.js', 'js/app/family.js', 'js/app/profiles.js', 'js/app/cfo-ratio-7-115.js', 'js/app/errlog-7-118.js', 'js/app/analysis.js', 'js/app/fundamentals.js', 'js/app/acctui.js', 'js/app/downloads.js',
+  'js/app/system/alerts.js', 'js/health.js', 'js/app/core/plus.js', 'js/v5.js', 'js/app/core/v5.js', 'img/bg-thumb-1.webp', 'img/bg-thumb-2.webp', 'img/bg-thumb-3.webp', 'js/market.js', 'js/commodities.js', 'js/mflist.js', 'data/mf-schemes.json', 'data/mf-cats.json', 'js/barstore.js', 'js/mfrating.js', 'js/scans.js', 'js/app/research/scans.js', 'js/candlescan.js', 'js/app/research/candle.js', 'js/app/market/calls.js', 'js/app/core/splashstill.js',
+  'js/first-paint.js', 'js/app/market/livefeed.js', 'js/boot-pre.js', 'js/boot-cover.js', 'js/config.js', 'js/holidays.js', 'js/mfcodes.js', 'js/isinmap.js', 'js/recordcheck.js', 'js/bsemap.js', 'js/stocklist.js', 'data/stock-list.json', 'js/core.js', 'js/vault.js', 'js/secure.js', 'js/account.js', 'js/gdrive.js', 'js/fstore.js', 'js/pushalerts.js', 'lib/firebase/firebase-app-compat-10.14.1.js', 'lib/firebase/firebase-messaging-compat-10.14.1.js', 'js/sectors.js', 'js/analytics.js', 'js/pdfdocs.js', 'js/net.js', 'js/livedata.js', 'js/charts.js', 'js/fdparse.js', 'js/fdocr.js', 'js/fdgroup.js', 'js/gsearch.js', 'js/stockanalysis.js', 'js/signals.js', 'js/themeopts.js', 'js/herochart.js', 'js/datacheck.js', 'js/foldtree.js', 'js/portfolios.js', 'js/appname.js', 'js/app/core/motion.js', 'js/app.js',
+  // 3.13: start-up part of the app (index.html), then the parts js/app/core/lazy.js loads on first use
+  'js/app/core/scrollbox-7-153.js', 'js/app/core/lazy.js', 'js/app/portfolio/symalias.js', 'js/app/market/prices.js', 'js/app/market/upstox.js', 'js/app/core/shell.js', 'js/app/core/common.js', 'js/app/core/sheets.js', 'js/app/portfolio/holdings.js', 'js/app/portfolio/portfolios-7-191.js', 'js/app/portfolio/home.js', 'js/app/portfolio/dial.js', 'js/app/portfolio/folders.js', 'js/app/portfolio/recordfix.js', 'js/app/system/lock.js', 'js/app/system/reminders.js', 'js/app/core/nav.js', 'js/app/system/account.js', 'js/app/system/famsync.js', 'js/app/market/snapshot.js', 'js/app/market/close-7-73.js', 'js/app/market/nseclose-7-162.js', 'js/app/market/ask.js', 'js/app/portfolio/mfcodes.js', 'js/sort-7-12.js', 'js/idxmerge-7-102.js', 'js/sheetrows-7-13.js', 'js/sheetclick-7-17.js', 'js/app/core/boot.js', 'js/nse-7-14.js',
+  'js/app/research/reports.js', 'js/app/market/news.js', 'js/app/research/signals.js', 'js/app/portfolio/mfstars.js', 'js/app/portfolio/detail.js', 'js/app/portfolio/fds.js', 'js/app/portfolio/fdscan.js', 'js/app/portfolio/forms.js', 'js/app/portfolio/debt.js', 'js/app/portfolio/stocks.js', 'js/app/system/import.js', 'js/app/core/themes.js', 'js/app/system/settings.js', 'js/app/system/push.js', 'js/app/portfolio/organise.js', 'js/app/portfolio/family.js', 'js/app/portfolio/profiles.js', 'js/app/research/cfo-ratio-7-115.js', 'js/app/core/errlog-7-118.js', 'js/app/research/analysis.js', 'js/app/research/fundamentals.js', 'js/app/system/acctui.js', 'js/app/portfolio/downloads.js',
   'css/fonts/poppins-latin-400.woff2', 'css/fonts/poppins-latin-600.woff2', 'css/fonts/poppins-latin-700.woff2',
   'css/fonts/montserrat-latin-500.woff2', 'css/fonts/montserrat-latin-700.woff2', 'css/fonts/montserrat-latin-800.woff2',
   'css/fonts/inter-latin-var.woff2', 'css/fonts/nunito-latin-var.woff2', 'css/fonts/dmsans-latin-var.woff2', 'css/fonts/outfit-latin-var.woff2',
@@ -245,6 +245,7 @@ self.addEventListener('fetch', e => {
   // (2.9.0: Google sign-in / Drive / Gmail hosts are cross-origin too, so they are never cached or intercepted)
   if (/version\.json$/.test(url.pathname)) return;   // update check: always network
   if (/\/data\/nse\//.test(url.pathname)) return;   // 7.14: NSE's daily and live data files are never served stale
+  if (/^\/api\//.test(url.pathname)) return;       // same-origin proxy API: always network only
   // 6.71: the scanner engine (tesseract + its cores + the English data, 10.5 MB) lives in its own cache, so it is
   // fetched once per device instead of once per app update. SHELL is re-downloaded on every update; this is not.
   // 6.73: serve the engine from its own cache when the file is already there, otherwise a plain network fetch. Storing

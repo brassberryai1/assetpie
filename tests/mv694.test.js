@@ -9,7 +9,7 @@ var assert = require('assert'), fs = require('fs'), path = require('path');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 var root = path.join(__dirname, '..');
-var SRC = fs.readFileSync(path.join(root, 'js/app/screener.js'), 'utf8');
+var SRC = fs.readFileSync(path.join(root, 'js/app/research/screener.js'), 'utf8');
 function grab(re) { var m = SRC.match(re); assert.ok(m, 'missing ' + re); return m[0]; }
 
 var code = grab(/function dcBlank\(v\) \{[\s\S]*?\n\}/) + '\n' +
@@ -80,7 +80,7 @@ check('when the exchange list did not load, the check says so and does not claim
 check('the screen is reachable: a menu entry and a route', function () {
   var html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(/data-tab="datacheck"/.test(html), 'menu entry');
-  assert.ok(/renderDataCheck/.test(fs.readFileSync(path.join(root, 'js/app/shell.js'), 'utf8')), 'route');
+  assert.ok(/renderDataCheck/.test(fs.readFileSync(path.join(root, 'js/app/core/shell.js'), 'utf8')), 'route');
 });
 
 check('nothing on the screen repairs anything - it says what it would do and waits', function () {

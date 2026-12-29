@@ -88,7 +88,7 @@ check('summarize: a holding with no quote anywhere is priced at cost and counted
 
 // ---------- 4. the screen: the line under the total, and the row marked ----------
 check('the holdings screen keeps the unpriced rows out of its four figures', function () {
-  const src = rd('js/app/holdings.js');
+  const src = rd('js/app/portfolio/holdings.js');
   const block = src.slice(src.indexOf('const split = C.tradeSplit(rows);'), src.indexOf('const deadVal'));
   assert.ok(/const split = C\.tradeSplit\(rows\);/.test(block), 'the strip figures come from the split');
   assert.ok(/rows\.forEach\(r => \{ if \(C\.hasNoPrice\(r\)\) return; inv \+= r\.invested; val \+= r\.value; pnl \+= r\.pnl; day \+= r\.dayChange; \}\);/.test(src),
@@ -96,7 +96,7 @@ check('the holdings screen keeps the unpriced rows out of its four figures', fun
 });
 
 check('the line under the total names the count, the value and the grand total', function () {
-  const src = rd('js/app/holdings.js');
+  const src = rd('js/app/portfolio/holdings.js');
   assert.ok(/function tradeSplitHtml\(split, deadVal, deadView\)/.test(src), 'the line has its own renderer');
   const fn = src.slice(src.indexOf('function tradeSplitHtml('), src.indexOf('function renderHoldings('));
   assert.ok(/NON-TRADING/.test(fn), 'it carries the plain label');
@@ -108,7 +108,7 @@ check('the line under the total names the count, the value and the grand total',
 });
 
 check('the row itself is marked, so nothing vanishes from his book', function () {
-  const shell = rd('js/app/shell.js');
+  const shell = rd('js/app/core/shell.js');
   assert.ok(/src === 'cost' \? ' <span class="badge warn" title="No price from any source: kept out of the trading total, still in the total at what it cost">NON-TRADING<\/span>'/.test(shell),
     'a row with no price shows the NON-TRADING badge');
   assert.ok(/src === 'stale' \? ' <span class="badge" title="Latest refresh failed: last known price">LAST KNOWN<\/span>'/.test(shell), 'a stale price keeps its own badge and stays in trading');
@@ -116,14 +116,14 @@ check('the row itself is marked, so nothing vanishes from his book', function ()
 
 // ---------- 5. nothing else moves ----------
 check('no holding, cost, quantity, symbol or price is written by this change', function () {
-  const src = rd('js/app/holdings.js');
+  const src = rd('js/app/portfolio/holdings.js');
   const fn = src.slice(src.indexOf('function tradeSplitHtml('), src.indexOf('function renderHoldings('));
   assert.ok(!/h\.(qty|avgPrice|symbol|isin|lastPrice)\s*=/.test(fn), 'the new line writes no holding field');
   assert.ok(!/save\(\)/.test(fn), 'and it saves nothing');
 });
 
 check('the delisted / unlisted rules he already set are untouched', function () {
-  const src = rd('js/app/holdings.js');
+  const src = rd('js/app/portfolio/holdings.js');
   assert.ok(/function deadKind\(r\) \{/.test(src), 'deadKind still decides the unlisted / delisted section');
   assert.ok(/if \(lastCloseOf\(r\.h\)\) return 'suspended';/.test(src), 'a scrip with a last close is still suspended, whatever price it shows');
   assert.ok(/h \+= deadSectionHtml\(deadRows\);/.test(src), 'the delisted section still renders below the list');

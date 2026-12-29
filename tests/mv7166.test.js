@@ -1,5 +1,5 @@
 /* node tests/mv7166.test.js - 7.166: the three version markers agree again and the 7.165 screen motion is really
- * delivered - js/app/motion.js is in the service worker's shell (7.164 never asked for it), and the motion itself
+ * delivered - js/app/core/motion.js is in the service worker's shell (7.164 never asked for it), and the motion itself
  * keeps its promises: once per screen open, never on a refresh, about half a second, off for reduced motion.
  */
 'use strict';
@@ -18,7 +18,7 @@ function check(name, fn) {
   catch (e) { bad++; console.log('FAIL ' + name + ': ' + (e.stack || e.message)); }
 }
 
-const motion = rd('js/app/motion.js');
+const motion = rd('js/app/core/motion.js');
 const version = JSON.parse(rd('version.json')).version;
 
 // ---------- 1. the version is one number everywhere ----------
@@ -38,18 +38,18 @@ check('README shows the same version', function () {
 });
 
 // ---------- 2. the motion file is actually delivered ----------
-check('index.html loads js/app/motion.js', function () {
-  assert.ok(/<script src="js\/app\/motion\.js" defer><\/script>/.test(rd('index.html')), 'script tag');
+check('index.html loads js/app/core/motion.js', function () {
+  assert.ok(/<script src="js\/app\/core\/motion\.js" defer><\/script>/.test(rd('index.html')), 'script tag');
 });
 
-check('the service worker precaches js/app/motion.js (7.164 did not, so the file was never fetched)', function () {
+check('the service worker precaches js/app/core/motion.js (7.164 did not, so the file was never fetched)', function () {
   const shell = rd('sw.js').match(/var SHELL = \[([\s\S]*?)\];/);
   assert.ok(shell, 'SHELL list found');
-  assert.ok(/'js\/app\/motion\.js'/.test(shell[1]), 'motion.js is in SHELL');
+  assert.ok(/'js\/app\/core\/motion\.js'/.test(shell[1]), 'motion.js is in SHELL');
 });
 
 check('motion.js compiles', function () {
-  new vm.Script(motion, { filename: 'js/app/motion.js' });
+  new vm.Script(motion, { filename: 'js/app/core/motion.js' });
 });
 
 // ---------- 3. the motion keeps its promises ----------

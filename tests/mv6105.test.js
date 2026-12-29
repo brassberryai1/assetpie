@@ -9,7 +9,7 @@ var assert = require('assert'), fs = require('fs'), path = require('path');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 var root = path.join(__dirname, '..');
-var SHELL = fs.readFileSync(path.join(root, 'js/app/shell.js'), 'utf8');
+var SHELL = fs.readFileSync(path.join(root, 'js/app/core/shell.js'), 'utf8');
 
 check('a warm open does not hold the cover for the full brand moment', function () {
   var src = SHELL.match(/function splashHoldMs\(firstRun\) \{[^\n]*\n/)[0];

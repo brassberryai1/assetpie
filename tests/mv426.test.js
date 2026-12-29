@@ -2,7 +2,7 @@
 'use strict';
 var assert = require('assert'), fs = require('fs'), path = require('path');
 var root = path.join(__dirname, '..');
-var nav = fs.readFileSync(path.join(root, 'js/app/nav.js'), 'utf8');
+var nav = fs.readFileSync(path.join(root, 'js/app/core/nav.js'), 'utf8');
 var css = fs.readFileSync(path.join(root, 'css/kits-4-21.css'), 'utf8');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }

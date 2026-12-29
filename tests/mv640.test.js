@@ -12,7 +12,7 @@ function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) 
 function assert(c, m) { if (!c) throw new Error(m || 'assertion failed'); }
 
 var late = rd('css/layout-dial.css');
-var nav = rd('js/app/nav.js');
+var nav = rd('js/app/core/nav.js');
 var app = rd('css/app.css');
 
 check('1. the drawer label gets the room, and the small controls stop growing', function () {

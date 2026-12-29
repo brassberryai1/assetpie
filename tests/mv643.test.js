@@ -17,10 +17,10 @@ function assert(c, m) { if (!c) throw new Error(m || 'assertion failed'); }
 
 var glass = rd('css/glass-6-42.css');
 var fix = rd('css/fix-6-42.css');
-var shell = rd('js/app/shell.js');
-var kits = rd('js/app/themes.js');
-var common = rd('js/app/common.js');
-var nav = rd('js/app/nav.js');
+var shell = rd('js/app/core/shell.js');
+var kits = rd('js/app/core/themes.js');
+var common = rd('js/app/core/common.js');
+var nav = rd('js/app/core/nav.js');
 var html = rd('index.html');
 var DROPPED = ['royalglass', 'auroraglass', 'sunsetglass', 'bronzeglass', 'navyglass', 'lunaglass'];
 
@@ -43,7 +43,7 @@ check('1. Cyber Glass is the only glass theme in the build', function () {
 check('2. the dial is a plain glass card, and no metal face is left anywhere', function () {
   var kits = rd('css/kits-6-42.css');
   assert(!/dial-metal|--metal/.test(glass + kits), 'the metal faces and their switch are gone from the stylesheets');
-  assert(!/dial-metal/.test(rd('index.html') + rd('js/app/shell.js') + rd('js/app/nav.js')), 'and nothing in the app sets it');
+  assert(!/dial-metal/.test(rd('index.html') + rd('js/app/core/shell.js') + rd('js/app/core/nav.js')), 'and nothing in the app sets it');
   assert(/\.dial-disc \{\s*\n\s*background: var\(--glass\);\s*\n\s*border: 1px solid var\(--glass-line\);\s*\n\s*border-radius: var\(--radius\);\s*\n\s*box-shadow: var\(--glass-shadow\);\s*\n\s*color: var\(--text\);/.test(glass), 'the disc is drawn as a glass surface');
   assert(/\.dial-disc :is\(\.dd-big, \.dn-price\) \{ color: var\(--text\); text-shadow: none; \}/.test(glass), 'the value is the theme ink');
   assert(/\.dial-hero\.up \.dial-disc :is\(\.dd-pct, \.dn-chg\) \{ color: var\(--gain\)/.test(glass), 'a gain is the theme gain colour');
@@ -102,7 +102,7 @@ check('8. version sync and the identifiers that carry saved data', function () {
   var g = rd('UPLOAD-GUIDE.txt');
   assert(/^MarketPulse Pro \d+\.\d+/.test(g), 'UPLOAD-GUIDE header');
   assert(/"version": "\d+\.\d+"/.test(g), 'UPLOAD-GUIDE version line');
-  assert(/fp_state_v1/.test(rd('js/app/folders.js')), 'the saved-state key is unchanged');
+  assert(/fp_state_v1/.test(rd('js/app/portfolio/folders.js')), 'the saved-state key is unchanged');
   assert(/MarketPulse Pro/.test(rd('index.html')), 'the app name is unchanged');
 });
 

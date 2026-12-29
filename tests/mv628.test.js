@@ -12,9 +12,9 @@ function check(name, fn) {
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
 
-var prices = rd('js/app/prices.js');
+var prices = rd('js/app/market/prices.js');
 var market = rd('js/market.js');
-var home = rd('js/app/home.js');
+var home = rd('js/app/portfolio/home.js');
 var css = rd('css/app.css');
 
 // ---- the map: one place, exact keys ----

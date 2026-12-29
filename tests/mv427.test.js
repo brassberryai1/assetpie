@@ -2,13 +2,13 @@
 'use strict';
 var assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 var root = path.join(__dirname, '..');
-var sig = fs.readFileSync(path.join(root, 'js/app/signals.js'), 'utf8');
-var nav = fs.readFileSync(path.join(root, 'js/app/nav.js'), 'utf8');
+var sig = fs.readFileSync(path.join(root, 'js/app/research/signals.js'), 'utf8');
+var nav = fs.readFileSync(path.join(root, 'js/app/core/nav.js'), 'utf8');
 var css = fs.readFileSync(path.join(root, 'css/kits-4-21.css'), 'utf8');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-// load js/app/signals.js as a classic script and call the real sigLean()
+// load js/app/research/signals.js as a classic script and call the real sigLean()
 var ctx = { window: {}, setTimeout: setTimeout, clearTimeout: clearTimeout, Promise: Promise, Date: Date, Math: Math, JSON: JSON, console: console };
 vm.createContext(ctx);
 vm.runInContext(sig, ctx);

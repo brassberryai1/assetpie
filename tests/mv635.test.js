@@ -1,6 +1,6 @@
 /* node tests/mv635.test.js - 6.35: the app's language default, and the movers strip showing fallers.
  *
- * js/app/movers.js and the language helpers in js/app/common.js are plain scripts, so they are loaded here against a
+ * js/app/market/movers.js and the language helpers in js/app/core/common.js are plain scripts, so they are loaded here against a
  * small fake page: real code, fake page.
  */
 'use strict';
@@ -26,7 +26,7 @@ const MIN = 60000;
 
 // ---- the language helpers, loaded from the real file ---------------------------------------------------
 function langApi(settings) {
-  const src = rd('js/app/common.js');
+  const src = rd('js/app/core/common.js');
   const start = src.indexOf('function appLang()');
   const end = src.indexOf('function mfRatingOf');
   const code = src.slice(start, end);
@@ -52,7 +52,7 @@ function sandbox(opts) {
     fmtNum: (v, d) => (+v).toFixed(d || 2)
   };
   const state = { holdings: opts.holdings || [] };
-  const code = rd('js/app/movers.js');
+  const code = rd('js/app/market/movers.js');
   const fn = new Function('window', 'document', 'localStorage', 'S_', 'CACHE', 'C', 'bi', 'esc', 'render', 'openSheet', '$$', 'setTimeout', 'Upstox',
     '"use strict";\nvar S = S_;\n' + code +
     '\nreturn { mvRows: mvRows, mvTopRows: mvTopRows, moversStripHtml: moversStripHtml, mvRowHtml: mvRowHtml, mvOpenList: mvOpenList, MV: function () { return MV_WIN; } };');
@@ -99,7 +99,7 @@ check('an older saved state is stored with the real choice instead of being read
 });
 
 check('the Language control names what follows it, and says English is the default', function () {
-  const st = rd('js/app/settings.js');
+  const st = rd('js/app/system/settings.js');
   const i = st.indexOf('id="appLang"');
   const block = st.slice(i, i + 1400);
   assert.ok(/English is the app(\\u2019|\u2019)s own language and the default/.test(block), 'the hint says English is the default');

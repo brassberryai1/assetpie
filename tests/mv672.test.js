@@ -5,7 +5,7 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var boot = rd('js/app/boot.js'), scan = rd('js/app/fdscan.js'), prof = rd('js/app/profiles.js');
+var boot = rd('js/app/core/boot.js'), scan = rd('js/app/portfolio/fdscan.js'), prof = rd('js/app/portfolio/profiles.js');
 
 check('6.72: the Hindi data is in the build, and it is real traineddata', function () {
   var p = path.join(root, 'lib/ocr/hin.traineddata.gz');

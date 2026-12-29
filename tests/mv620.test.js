@@ -38,7 +38,7 @@ check('the handle fix is in the last stylesheet, so it wins over the theme kit',
 });
 
 check('the footer counts Upstox as Upstox, and a Yahoo quote as Yahoo', function () {
-  var src = rd('js/app/shell.js');
+  var src = rd('js/app/core/shell.js');
   var fnText = src.slice(src.indexOf('function priceMixText()'), src.indexOf('function showUnpriced()'));
   assert.ok(fnText.length > 200, 'priceMixText found');
   var S = { holdings: [
@@ -56,7 +56,7 @@ check('the footer counts Upstox as Upstox, and a Yahoo quote as Yahoo', function
 });
 
 check('a saved but locked token, and a token that priced nothing, are both surfaced', function () {
-  var src = rd('js/app/prices.js');
+  var src = rd('js/app/market/prices.js');
   var fnText = src.slice(src.indexOf('function priceSourceStatus()'), src.indexOf('function refreshUpstox('));
   assert.ok(fnText.length > 100, 'priceSourceStatus found');
   function run(upstox, UPX) {
@@ -74,7 +74,7 @@ check('a saved but locked token, and a token that priced nothing, are both surfa
 });
 
 check('the footer buttons exist and are wired', function () {
-  var sh = rd('js/app/shell.js'), boot = rd('js/app/boot.js');
+  var sh = rd('js/app/core/shell.js'), boot = rd('js/app/core/boot.js');
   assert.ok(/data-act="unlockupstox"/.test(sh + boot));
   assert.ok(/data-act="upstoxretry"/.test(sh) && /Upstox gave no prices: \$\{esc\(upxS\.err\)\}/.test(sh), 'the reason is escaped, and comes from the redacted error');
   assert.ok(/closest\('\[data-act="unlockupstox"\]'\)/.test(boot) && /Upstox\.promptUnlock\(/.test(boot), 'locked line opens the token');
@@ -92,7 +92,7 @@ check('version sync', function () {
 
 
 /* ---------- 6.20: both segments, and a reason for every holding that came back empty ---------- */
-var upSrc = rd('js/app/upstox.js'), upPending = [];
+var upSrc = rd('js/app/market/upstox.js'), upPending = [];
 function upAsync(name, fn) { var pr = fn().then(function () { console.log('ok   ' + name); }, function (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); }); upPending.push(pr); return pr; }
 function upHarness(reply) {
   var mem = new Map();
@@ -147,13 +147,13 @@ upAsync('a scrip Upstox knows nothing about gets its own reason, not a silent ga
 });
 
 check('the app keeps those reasons and can list them for him', function () {
-  var px = rd('js/app/prices.js');
+  var px = rd('js/app/market/prices.js');
   assert.ok(/function upstoxMisses\(\)/.test(px) && /function showUpstoxMisses\(\)/.test(px));
   assert.ok(/UPX\.reasons\[x\.ys\] = reason/.test(px), 'a reason per symbol is kept');
   assert.ok(/UPX\.nokey\[ys\]/.test(px), 'a holding with no key at all is kept too');
   assert.ok(/const keys = Upstox\.keysFor \? Upstox\.keysFor\(h\)/.test(px), 'the due list asks for both keys');
-  assert.ok(/id="upxMiss"/.test(rd('js/app/settings.js')), 'the settings card has the list button');
-  assert.ok(/Which \$\{upLast\.fail\} had no price, and why/.test(rd('js/app/settings.js')), 'and it says how many');
+  assert.ok(/id="upxMiss"/.test(rd('js/app/system/settings.js')), 'the settings card has the list button');
+  assert.ok(/Which \$\{upLast\.fail\} had no price, and why/.test(rd('js/app/system/settings.js')), 'and it says how many');
 });
 
 

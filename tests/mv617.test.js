@@ -61,15 +61,15 @@ check('no Hinglish words in any user-visible string of the app', function () {
 });
 
 check('Language setting: default English, हिंदी on request, saved on the device', function () {
-  var cm = rd('js/app/common.js');
+  var cm = rd('js/app/core/common.js');
   // 6.35: English is the default; only an explicit 'hi' renders Hindi
   assert.ok(/function appLang\(\) \{ return S && S\.settings && S\.settings\.lang === 'hi' \? 'hi' : 'en'; \}/.test(cm), 'appLang');
   assert.ok(/function setAppLang\(l\) \{ S\.settings\.lang = \(l === 'en' \? 'en' : 'hi'\); saveUi\(\); \}/.test(cm), 'setAppLang');
-  var st = rd('js/app/settings.js');
+  var st = rd('js/app/system/settings.js');
   assert.ok(st.indexOf('id="appLang"') > 0, 'select in Settings');
   assert.ok(st.indexOf("option value=\"hi\"") > 0 && st.indexOf("option value=\"en\"") > 0, 'both options');
   assert.ok(/\$\('#appLang', body\)\.onchange = function \(\) \{ setAppLang\(this\.value\);/.test(st), 'onchange saves the choice');
-  var sc = rd('js/app/scans.js');
+  var sc = rd('js/app/research/scans.js');
   assert.ok(sc.indexOf('Scans.hint(SCN.sel, lg)') > 0 && sc.indexOf('lang="${lg}"') > 0, 'scan card uses the chosen language');
   assert.ok(rd('css/app.css').indexOf('.scn-hint[lang="hi"]') > 0, 'Devanagari font for the Hindi line');
   assert.ok(sc.indexOf('advance ya declines') < 0, 'no Roman-script Hindi left in the scan screen source');

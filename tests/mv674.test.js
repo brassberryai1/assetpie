@@ -5,7 +5,7 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var home = rd('js/app/home.js'), css = rd('css/kits-6-51-hardware.css');
+var home = rd('js/app/portfolio/home.js'), css = rd('css/kits-6-51-hardware.css');
 
 // the ladder and its arithmetic, run for real
 function load() {

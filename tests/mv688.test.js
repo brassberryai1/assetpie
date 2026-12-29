@@ -12,7 +12,7 @@ var assert = require('assert'), fs = require('fs'), path = require('path');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 var root = path.join(__dirname, '..');
-var SRC = fs.readFileSync(path.join(root, 'js/app/screener.js'), 'utf8');
+var SRC = fs.readFileSync(path.join(root, 'js/app/research/screener.js'), 'utf8');
 
 var endsSrc = SRC.match(/var SCR_COND_ENDS = \{[\s\S]*?\n\};/)[0] + '\n' +
   SRC.match(/var SCR_ALL_ENDS = \[[^\]]*\];/)[0] + '\n' +

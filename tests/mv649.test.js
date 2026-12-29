@@ -16,8 +16,8 @@ const REV = ['embersolarrev', 'kyotomatcharev'];
 const NINE = SEVEN.concat(REV);
 const css = rd('css/kits-6-47-sculpted.css');
 const block = css.slice(css.indexOf('================= 6.49'));
-const dial = rd('js/app/dial.js');
-const home = rd('js/app/home.js');
+const dial = rd('js/app/portfolio/dial.js');
+const home = rd('js/app/portfolio/home.js');
 const charts = rd('js/charts.js');
 const idx = rd('index.html');
 
@@ -105,7 +105,7 @@ check('9. the donut ring insets each boundary by the cap reach, square rings by 
 });
 
 check('10. no donut asks for the round-cap ring any more; all three cards pass the band only', function () {
-  const ringCalls = (charts + home + rd('js/app/analysis.js') + rd('js/app/reports.js') + rd('js/app/fds.js') + rd('js/app/stocks.js') + rd('js/app/family.js')).match(/style: 'ring'/g) || [];
+  const ringCalls = (charts + home + rd('js/app/research/analysis.js') + rd('js/app/research/reports.js') + rd('js/app/portfolio/fds.js') + rd('js/app/portfolio/stocks.js') + rd('js/app/portfolio/family.js')).match(/style: 'ring'/g) || [];
   assert.strictEqual(ringCalls.length, 0, 'the round-cap ring branch is left unused: the dial is the only round-capped ring');
   assert.ok(/Charts\.donut\(\$\('#dClass'\), clsItems, \(typeof dial7 === 'function' && dial7\(\)\) \? \{ size: 120, band: 0\.14 \}/.test(home), 'asset allocation draws the square style at the same band');
   assert.ok(/Charts\.donut\(\$\('#dAlloc'\), allocItems\.slice\(0, 12\), \(typeof dial7 === 'function' && dial7\(\)\) \? \{ size: 120, band: 0\.14 \}/.test(home), 'owner keeps square segments at the same band');

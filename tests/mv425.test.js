@@ -72,10 +72,10 @@ check('patterns() includes weekly candle and trend families without throwing', f
 });
 check('app wiring: pattern alerts, candle chart, table export, orb indicator', function () {
   ['function checkPatternAlerts()', 'function patternAlertsCardHtml()', 'function fillCandleCard(', 'function candleSvg(', 'function addTableExports(', 'function exportTable(', 'function trackLine('].forEach(function (f) { assert.ok(app.indexOf(f) > 0, f + ' missing'); });
-  assert.ok(fs.readFileSync(path.join(root, 'js/app/signals.js'), 'utf8').indexOf('checkPatternAlerts()') > 0, 'scan does not call checkPatternAlerts');
+  assert.ok(fs.readFileSync(path.join(root, 'js/app/research/signals.js'), 'utf8').indexOf('checkPatternAlerts()') > 0, 'scan does not call checkPatternAlerts');
   var css = fs.readFileSync(path.join(root, 'css/kits-4-21.css'), 'utf8');
   assert.ok(css.indexOf('mvPulseRing') > 0 && css.indexOf('prefers-reduced-motion') > 0, 'orb css');
-  var lazy = fs.readFileSync(path.join(root, 'js/app/lazy.js'), 'utf8');
+  var lazy = fs.readFileSync(path.join(root, 'js/app/core/lazy.js'), 'utf8');
   assert.ok(/detail: \{[^}]*js\/signals\.js/.test(lazy), 'detail group must load signals.js');
 });
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

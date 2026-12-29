@@ -45,8 +45,16 @@
     rss: { perMin: 8, spacing: 1500, hits: [], coolUntil: 0, max: 1, busy: 0 },
     relay2: { perMin: 12, spacing: 1000, hits: [], coolUntil: 0, max: 1, busy: 0 },
     custom: { perMin: 160, spacing: 25, hits: [], coolUntil: 0, max: 8, busy: 0 },
+    local: { perMin: 240, spacing: 15, hits: [], coolUntil: 0, max: 8, busy: 0 },
     direct: { perMin: 160, spacing: 25, hits: [], coolUntil: 0, max: 8, busy: 0 }
   };
+  let localProxyOk = null;
+  function localProxyAllowed() {
+    if (localProxyOk === false) return false;
+    if (typeof location === 'undefined' || !location.protocol || !/^https?:$/.test(location.protocol)) return false;
+    if (/(^|\.)(github\.io|web\.app|firebaseapp\.com)$/i.test(location.hostname || '')) return false;
+    return true;
+  }
   // 7.163: one screen must never fire the same host twice at once - a relay request to query2.finance.yahoo.com
   // waits until the previous one is a full gap old, however many jobs the screen queued.
   const HOST_GAP = { relay: 1500, relay2: 1500, rss: 2000 };
@@ -103,15 +111,16 @@
   function queueSize() { return queue.length + inflight; }
 
   // ---------- fetch helpers ----------
-  function fetchText(url, headers, timeoutMs) {
+  function fetchText(url, headers, timeoutMs, isLocal) {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     // 7.163: our own timeout used to reach the error report as "signal is aborted without reason"; it now says what it is
     const stop = () => { if (!ctl) return; try { ctl.abort(new DOMException('Timeout', 'AbortError')); } catch (e) { try { ctl.abort(); } catch (e2) { } } };
     const to = setTimeout(stop, timeoutMs || 30000);
-    return fetch(url, { headers: headers || {}, signal: ctl ? ctl.signal : undefined, credentials: 'omit', cache: 'no-store' }).then(r => {
+    return fetch(url, { headers: headers || {}, signal: ctl ? ctl.signal : undefined, credentials: isLocal ? 'same-origin' : 'omit', cache: 'no-store' }).then(r => {
+      const mpProxy = !!(r.headers && r.headers.get && r.headers.get('x-mp-proxy') === '1');
       return r.text().then(t => {
         clearTimeout(to);
-        if (!r.ok) { const e = new Error(`HTTP ${r.status}${relayMsg(t)}`); e.status = r.status; throw e; }
+        if (!r.ok) { const e = new Error(`HTTP ${r.status}${relayMsg(t)}`); e.status = r.status; e.mpProxy = mpProxy; throw e; }
         return t;
       });
     }, e => {
@@ -161,33 +170,46 @@
     const expect = /finance\.yahoo\.com$|mfapi\.in$/.test(host) || (/nseindia\.com$/.test(host) && !/(^|\.)n?s?e?archives\.nseindia\.com$/.test(host) && !/\.(csv|xls|zip|txt)$/i.test(u.pathname)) ? 'json' : 'text'; // 2.19.0: NSE archive CSVs are text
     const relayHdr = isJinaish() ? { 'X-Return-Format': 'text' } : {};
     function relay(target) { if (cfg.relay) out.push({ lane: 'relay', url: viaRelay(target), headers: relayHdr, unwrap: expect }); }
+    function local(target, exp) { if (localProxyAllowed()) out.push({ lane: 'local', url: `/api/proxy?url=${encodeURIComponent(target)}`, unwrap: exp !== undefined ? exp : expect, target: host }); }
     if (cfg.custom) out.push({ lane: 'custom', url: viaCustom(url), unwrap: expect });
     if (/mfapi\.in$/.test(host)) {
-      out.push({ lane: 'direct', url: url, unwrap: 'json' });
+      out.push({ lane: 'direct', url: url, unwrap: 'json', timeoutMs: 6000 });
+      local(url, 'json');
       relay(url);
     } else if (/finance\.yahoo\.com$/.test(host)) {
       const q1 = url.replace(/\/\/query2\./, '//query1.');
       const q2 = url.replace(/\/\/query1\./, '//query2.');
+      local(q1, 'json');local(q2, 'json');
       relay(q1);relay(q2);
     } else if (host === 'news.google.com') {
+      local(url, 'text');
       if (cfg.rss) out.push({ lane: 'rss', url: viaRss(url), rss2json: true });
       relay(url);
     } else if (/bseindia\.com$/.test(host)) {
+      local(url, 'text');
       // BSE APIs answer only with a bseindia.com Referer; r.jina.ai forwards X-Referer upstream
       if (cfg.relay) out.push({ lane: 'relay', url: viaRelay(url), headers: Object.assign({ 'X-Referer': 'https://www.bseindia.com/' }, relayHdr), unwrap: 'text' });
     } else if (/nseindia\.com$|screener\.in$/.test(host)) {
-      relay(url); // no CORS and bot-protected: relay only
+      local(url, expect);
+      relay(url); // no CORS and bot-protected: proxy / relay only
     } else if (/(^|\.)(ncdex\.com|ibjarates\.com)$/.test(host)) {
+      local(url, 'text');
       // 2.16.0: NCDEX / IBJA send no CORS header; ask r.jina.ai for the raw page (not its markdown), then allorigins
       if (cfg.relay) out.push({ lane: 'relay', url: viaRelay(url), headers: isJinaish() ? { 'X-Return-Format': 'html' } : {}, unwrap: 'text' });
       if (cfg.relay2) out.push({ lane: 'relay2', url: cfg.relay2.trim() + encodeURIComponent(url) });
     } else if (/amfiindia\.com$/.test(host)) {
-      relay(url.replace('//www.amfiindia.com/', '//portal.amfiindia.com/'));
+      const amfiUrl = url.replace('//www.amfiindia.com/', '//portal.amfiindia.com/');
+      local(amfiUrl, 'text');
+      relay(amfiUrl);
     } else {
       out.push({ lane: 'direct', url: url });
       relay(url);
     }
-    out.forEach(s => { const m = s.url.replace(/^[^:]+:\/\/[^/]+\/?/, '').match(/https?(?::\/\/|%3A%2F%2F)([^/%?]+)/i); s.target = s.lane === 'direct' ? host : (m ? m[1] : host); });
+    out.forEach(s => {
+      if (s.lane === 'local') { s.target = s.target || host; return; }
+      const m = s.url.replace(/^[^:]+:\/\/[^/]+\/?/, '').match(/https?(?::\/\/|%3A%2F%2F)([^/%?]+)/i);
+      s.target = s.lane === 'direct' ? host : (m ? m[1] : host);
+    });
     return out;
   }
 
@@ -201,14 +223,17 @@
   // 7.163: 429 is a signal, not an error to retry straight away. A refusal pauses that route for 45 s, then 90, then
   // 120, and the count goes back to zero the moment a reply comes through. The queued work waits out the pause
   // instead of failing, so one refusal no longer throws away the rest of a refresh.
-  const coolStep = { relay: 0, relay2: 0, rss: 0, custom: 0, direct: 0 };
+  const coolStep = { relay: 0, relay2: 0, rss: 0, custom: 0, local: 0, direct: 0 };
   function coolFor(lane) { const n = (coolStep[lane] = Math.min(4, (coolStep[lane] || 0) + 1)); return Math.min(120000, 45000 * Math.pow(2, n - 1)); }
   function attempt(s, pri) {
     const now = Date.now();
     if (hostBlocks[blockKey(s)] > now) return Promise.reject(Object.assign(new Error(s.lane + ' relay refuses ' + s.target), { status: 403 }));
     return schedule(s.lane, () => {
-      return fetchText(s.url, s.headers, s.lane === 'relay' ? 14000 : 10000).then(t => {
+      const isLocal = s.lane === 'local';
+      const toMs = s.timeoutMs || (isLocal ? (/amfiindia\.com$/.test(s.target) ? 16000 : 12000) : (s.lane === 'relay' ? 14000 : 10000));
+      return fetchText(s.url, s.headers, toMs, isLocal).then(t => {
         coolStep[s.lane] = 0;   // a reply came through: the route is healthy again
+        if (isLocal) localProxyOk = true;
         if (s.rss2json) {
           const j = JSON.parse(t);
           if (j.status !== 'ok') { const e = new Error(`rss2json: ${String(j.message || 'error').slice(0, 90)}`); e.status = 429; throw e; }
@@ -216,6 +241,10 @@
         }
         return s.unwrap ? unwrapRelay(t, s.unwrap) : t;
       }).catch(e => {
+        if (isLocal && (e.status === 404 || e.status === 501) && !e.mpProxy) {
+          localProxyOk = false;
+          throw e;
+        }
         if (e.status === 429 || /too many|short period|rate limit/i.test(e.message)) {
           const ms = coolFor(s.lane);
           coolHosts[blockKey(s)] = Date.now() + ms;

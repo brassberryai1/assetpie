@@ -1,6 +1,6 @@
 /* node tests/mv630.test.js - 6.30: the Screener screen, and the Navigate sheet group row that did two things at once.
  *
- * The screener tests run the real functions out of js/app/screener.js in a sandbox, so what is checked is the code that
+ * The screener tests run the real functions out of js/app/research/screener.js in a sandbox, so what is checked is the code that
  * ships, not a copy of it. The point of most of them is the dash: a check that could not be made is never a pass. */
 'use strict';
 var assert = require('assert'), fs = require('fs'), path = require('path');
@@ -8,7 +8,7 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var src = rd('js/app/screener.js');
+var src = rd('js/app/research/screener.js');
 function load() {
   var fn = new Function('bi', 'esc', 'C', 'S', 'window', 'document', 'CACHE', 'DP', src + '\nreturn {cov: scrCoverage, ev: scrEval, row: scrRowResult, ctx: scrCtxFrom, presets: SCR_PRESETS, conds: SCR_CONDS, pcov: scrPresetCoverage, growth: scrGrowth, line: scrCoverageLine};');
   return fn(function (a, b) { return a; }, function (s) { return s; }, { fmtNum: function (v) { return String(v); } }, { holdings: [] }, {}, {}, {}, {});
@@ -159,7 +159,7 @@ check('the screen reads Upstox fundamentals only, and never scrapes a site', fun
 });
 
 check('the Upstox fundamentals call puts the ISIN in the path and the token in the header', function () {
-  var up = rd('js/app/upstox.js');
+  var up = rd('js/app/market/upstox.js');
   assert.ok(/\/v2\/fundamentals\/' \+ encodeURIComponent\(id\)/.test(up), 'ISIN in the path, encoded');
   assert.ok(/function fundamentals\(isin, what\)/.test(up), 'one reader for the fundamentals endpoints');
   ['income-statement', 'balance-sheet', 'cash-flow', 'key-ratios', 'share-holdings'].forEach(function (e) {
@@ -171,7 +171,7 @@ check('the Upstox fundamentals call puts the ISIN in the path and the token in t
 
 // ---------------- the Navigate sheet row that did two things ----------------
 check('a group row in the Navigate sheet only opens and closes, it does not navigate', function () {
-  var nav = rd('js/app/nav.js');
+  var nav = rd('js/app/core/nav.js');
   var grp = nav.match(/nav-route-group[^`]*`[^`]*`/);
   assert.ok(grp, 'group row found');
   assert.ok(grp[0].indexOf('data-navgrp') >= 0, 'the row carries the toggle');
@@ -180,13 +180,13 @@ check('a group row in the Navigate sheet only opens and closes, it does not navi
 });
 
 check('every group keeps a door to its own screen, as the first tile inside it', function () {
-  var nav = rd('js/app/nav.js');
+  var nav = rd('js/app/core/nav.js');
   assert.ok(/SELF_TILE = \{ holdings: 'All holdings', market: 'Live market', reports: 'Reports', import: 'Import' \}/.test(nav), 'all four groups have a self tile');
   assert.ok(/tiles\.unshift\(Object\.assign\(\{\}, r, \{ label: SELF_TILE\[mr\[0\]\], sub: true \}\)\)/.test(nav), 'placed first');
 });
 
 check('an explicit close now wins over "the current screen is inside this group"', function () {
-  var nav = rd('js/app/nav.js');
+  var nav = rd('js/app/core/nav.js');
   assert.ok(/Object\.prototype\.hasOwnProperty\.call\(menuOpenSubs, mr\[0\]\)/.test(nav), 'the sheet respects a deliberate close');
   assert.ok(/Object\.prototype\.hasOwnProperty\.call\(menuOpenSubs, t\)/.test(nav), 'so does the drawer');
 });
@@ -194,7 +194,7 @@ check('an explicit close now wins over "the current screen is inside this group"
 
 // ---------------- the movers strip ----------------
 check('the movers tape is kept on the phone, capped, and pruned', function () {
-  var mv = rd('js/app/movers.js');
+  var mv = rd('js/app/market/movers.js');
   assert.ok(/localStorage\.getItem\(MV_TAPE_KEY\)/.test(mv) && /localStorage\.setItem\(MV_TAPE_KEY/.test(mv), 'kept in localStorage');
   assert.ok(/var MV_KEEP_MS = 75 \* 60000/.test(mv), 'an hour and a bit, then pruned');
   assert.ok(/var MV_MAX_POINTS = 240/.test(mv), 'capped per stock');
@@ -204,7 +204,7 @@ check('the movers tape is kept on the phone, capped, and pruned', function () {
 });
 
 check('two windows, never one blended figure, and a gap is never a zero', function () {
-  var mv = rd('js/app/movers.js');
+  var mv = rd('js/app/market/movers.js');
   assert.ok(/\[5, 10\]\.map/.test(mv), '5 and 10 minutes are separate windows');
   assert.ok(/mvRows\([^)]*MV_WIN/.test(mv), 'the strip shows one window at a time');
   assert.ok(/if \(!from \|\| !\(from\[1\] > 0\)\) return;/.test(mv), 'no point near the start means the stock is left out, not filled with 0');
@@ -213,7 +213,7 @@ check('two windows, never one blended figure, and a gap is never a zero', functi
 });
 
 check('the strip carries detail: name, from-price, to-price, percentage and the window', function () {
-  var mv = rd('js/app/movers.js');
+  var mv = rd('js/app/market/movers.js');
   var row = mv.slice(mv.indexOf('function mvRowHtml'), mv.indexOf('function moversStripHtml'));
   assert.ok(/mv-nm/.test(row) && /esc\(r\.name\)/.test(row), 'the name');
   assert.ok(/C\.fmtNum\(r\.from, 2\)/.test(row), 'the price it came from');
@@ -225,25 +225,25 @@ check('the strip carries detail: name, from-price, to-price, percentage and the 
 });
 
 check('the strip sits above Market indices and says it is not a signal to trade', function () {
-  var home = rd('js/app/home.js');
+  var home = rd('js/app/portfolio/home.js');
   var a = home.indexOf('moversStripHtml()'), b = home.indexOf("indicesCard('span2')");
   assert.ok(a > 0 && b > 0 && a < b, 'the strip is rendered before the indices card');
-  var mv = rd('js/app/movers.js');
+  var mv = rd('js/app/market/movers.js');
   assert.ok(/not a signal to trade/.test(mv) && /खरीद-बेचने का संकेत नहीं/.test(mv), 'said in both languages');
   assert.ok(/From the prices this app collected/.test(mv), 'and where the numbers come from');
 });
 
 check('the tape only records real, fresh prices', function () {
-  var mv = rd('js/app/movers.js');
+  var mv = rd('js/app/market/movers.js');
   assert.ok(/q\.stale\) return;/.test(mv), 'a stale price is not a point');
   assert.ok(/toDateString\(\) !== today\) a = \[\]/.test(mv), 'yesterday is dropped, so it is never today move');
-  var prices = rd('js/app/prices.js');
+  var prices = rd('js/app/market/prices.js');
   assert.ok(/mvTapeRecord\(\)/.test(prices), 'and it is called where every stored price passes');
 });
 
 
 check('a cached or stale quote arriving again is not a new tick, and sources are never mixed', function () {
-  var mv = rd('js/app/movers.js');
+  var mv = rd('js/app/market/movers.js');
   assert.ok(/var ts = \+q\.time \|\| 0;/.test(mv), 'each point carries the quote own timestamp');
   assert.ok(/if \(last && last\[0\] >= ts\) return;/.test(mv), 'the same quote arriving twice adds nothing');
   assert.ok(/q\.stale\) return;/.test(mv), 'a stale price is not a point');
@@ -253,7 +253,7 @@ check('a cached or stale quote arriving again is not a new tick, and sources are
 });
 
 check('no bridged gap and no overnight move', function () {
-  var mv = rd('js/app/movers.js');
+  var mv = rd('js/app/market/movers.js');
   assert.ok(/bestD > MV_NEAR_MS\) return null/.test(mv), 'a point outside the window tolerance is not used, so a gap is not bridged');
   assert.ok(/toDateString\(\) !== today\) a = \[\]/.test(mv), 'yesterday points are dropped before today first price');
   assert.ok(/if \(\+q\.time && from\[0\] >= \+q\.time\) return;/.test(mv), 'the two points must be two different quotes');

@@ -7,9 +7,9 @@ var C = require(path.join(root, 'js/core.js'));
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-// js/app/isin.js is a classic script: run the real functions with the globals they use
+// js/app/portfolio/isin.js is a classic script: run the real functions with the globals they use
 function loadIsin() {
-  var src = rd('js/app/isin.js');
+  var src = rd('js/app/portfolio/isin.js');
   var store = { holdings: [] };
   var changes = [];
   var toasts = [];
@@ -115,15 +115,15 @@ check('6.77: running it again changes nothing once every holding is filled', fun
 });
 
 check('6.77: it is part of the import, and there is a button for the rest', function () {
-  var imp = rd('js/app/import.js'), hold = rd('js/app/holdings.js'), html = rd('index.html'), det = rd('js/app/detail.js');
+  var imp = rd('js/app/system/import.js'), hold = rd('js/app/portfolio/holdings.js'), html = rd('index.html'), det = rd('js/app/portfolio/detail.js');
   assert.ok(/fillIsinsFlow\(\{ report: true \}\)/.test(imp), 'runs by itself after an import');
   assert.ok(/data-fillisin="1"/.test(hold) && /fillIsinsFlow\(\{\}\)/.test(hold), 'and a button on Holdings');
-  assert.ok(/<script src="js\/app\/isin\.js"(?:\s+defer)?><\/script>/.test(html), 'the module is loaded');
+  assert.ok(/<script src="js\/app\/portfolio\/isin\.js"(?:\s+defer)?><\/script>/.test(html), 'the module is loaded');
   assert.ok(/ISIN not known/.test(det), 'and a holding without one says so');
 });
 
 check('6.77: it reads the list that already ships with the app, so it needs no network of its own', function () {
-  var src = rd('js/app/isin.js');
+  var src = rd('js/app/portfolio/isin.js');
   assert.ok(/window\.StockList\.load\(\)/.test(src), 'the bundled exchange list');
   assert.ok(!/fetch\(/.test(src), 'no download of its own');
 });

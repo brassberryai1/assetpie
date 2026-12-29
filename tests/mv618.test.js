@@ -8,7 +8,7 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var kitsSrc = rd('js/app/themes.js');
+var kitsSrc = rd('js/app/core/themes.js');
 var kitIds = [];
 kitsSrc.slice(kitsSrc.indexOf('var THEME_KITS = ['), kitsSrc.indexOf('function themesPickerHtml')).replace(/\['([a-z0-9]+)',/g, function (m, id) { kitIds.push(id); return m; });
 var css = fs.readdirSync(path.join(root, 'css')).filter(function (f) { return /\.css$/.test(f); })

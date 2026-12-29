@@ -55,9 +55,9 @@ check('index.html defines a Content-Security-Policy meta tag covering Google sig
   requiredHosts.forEach(h => assert.ok(conn[0].indexOf(h) >= 0, 'connect-src includes ' + h));
 });
 
-// ---- 2. Sandboxed PDF preview iframe in js/app/profiles.js --------------------------------------------
+// ---- 2. Sandboxed PDF preview iframe in js/app/portfolio/profiles.js --------------------------------------------
 check('uploaded PDF preview iframe carries sandbox without allow-scripts', function () {
-  const src = rd('js/app/profiles.js');
+  const src = rd('js/app/portfolio/profiles.js');
   const m = src.match(/<iframe[^>]*class="doc-frame"[^>]*>/);
   assert.ok(m, 'doc-frame iframe present');
   assert.ok(/\bsandbox="allow-same-origin"/.test(m[0]), 'iframe has sandbox="allow-same-origin"');
@@ -66,7 +66,7 @@ check('uploaded PDF preview iframe carries sandbox without allow-scripts', funct
 
 // ---- 3. Escalating cool-down on wrong PIN / passphrase / password attempts ----------------------------
 check('lockCooldownSec escalates exponentially and caps at 60 seconds', function () {
-  const src = rd('js/app/lock.js');
+  const src = rd('js/app/system/lock.js');
   const store = {};
   const ls = {
     getItem: k => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
@@ -111,8 +111,8 @@ check('lockCooldownSec escalates exponentially and caps at 60 seconds', function
 });
 
 check('lock.js and account.js wire throttle into PIN, passphrase and account login prompts', function () {
-  const lockSrc = rd('js/app/lock.js');
-  const acctSrc = rd('js/app/account.js');
+  const lockSrc = rd('js/app/system/lock.js');
+  const acctSrc = rd('js/app/system/account.js');
   assert.ok(/throttle:\s*'pin'/.test(lockSrc), 'requirePin and showAppLock pass pin throttle');
   assert.ok(/lockStartWait\(thr/.test(lockSrc), 'lock.js uses lockStartWait');
   assert.ok(/lockThrottle\('acct'\)/.test(acctSrc), 'account.js uses acct throttle');

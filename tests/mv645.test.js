@@ -62,11 +62,11 @@ check('setting the layout stores it and re-applies it, and marks both controls',
   assert.ok(/data-hl/.test(fn) && /data-tp="layout"/.test(fn), 'does not mark both controls');
 });
 check('the switch is on Settings and on the Theme page, and both are bound', function () {
-  assert.ok(rd('js/app/settings.js').indexOf('${homeLayoutRowHtml()}') > 0, 'not on Settings');
-  assert.ok(rd('js/app/settings.js').indexOf('bindHomeLayout(el)') > 0, 'Settings switch not bound');
-  assert.ok(rd('js/app/themes.js').indexOf('${homeLayoutRowHtml()}') > 0, 'not on the Theme page');
-  assert.ok(rd('js/app/themes.js').indexOf('bindHomeLayout(el)') > 0, 'Theme page switch not bound');
-  assert.ok(rd('js/app/settings.js').indexOf('Home layout') > 0 && rd('js/app/themes.js').indexOf('Home layout') > 0);
+  assert.ok(rd('js/app/system/settings.js').indexOf('${homeLayoutRowHtml()}') > 0, 'not on Settings');
+  assert.ok(rd('js/app/system/settings.js').indexOf('bindHomeLayout(el)') > 0, 'Settings switch not bound');
+  assert.ok(rd('js/app/core/themes.js').indexOf('${homeLayoutRowHtml()}') > 0, 'not on the Theme page');
+  assert.ok(rd('js/app/core/themes.js').indexOf('bindHomeLayout(el)') > 0, 'Theme page switch not bound');
+  assert.ok(rd('js/app/system/settings.js').indexOf('Home layout') > 0 && rd('js/app/core/themes.js').indexOf('Home layout') > 0);
 });
 check('the row says what is on now when the layout is not one of the three', function () {
   assert.ok(/function homeLayoutNow\(\)/.test(app));

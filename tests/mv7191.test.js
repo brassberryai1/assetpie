@@ -26,8 +26,8 @@ function check(name, fn) {
 }
 
 const pure = rd('js/portfolios.js');
-const view = rd('js/app/portfolios-7-191.js');
-const hold = rd('js/app/holdings.js');
+const view = rd('js/app/portfolio/portfolios-7-191.js');
+const hold = rd('js/app/portfolio/holdings.js');
 const html = rd('index.html');
 const P = require('../js/portfolios.js');
 
@@ -112,8 +112,8 @@ check('the holdings inside an account are the 7.187 card, not a second shape', f
 });
 
 check('it is loaded after holdings.js and the pure module is loaded first', function () {
-  const i = html.indexOf('js/app/holdings.js');
-  const j = html.indexOf('js/app/portfolios-7-191.js');
+  const i = html.indexOf('js/app/portfolio/holdings.js');
+  const j = html.indexOf('js/app/portfolio/portfolios-7-191.js');
   const k = html.indexOf('js/portfolios.js');
   assert.ok(i > 0 && j > i, 'the view loads after holdings');
   assert.ok(k > 0 && k < i, 'the pure module loads before the screens');

@@ -21,7 +21,7 @@ function fnText(src, name) {
 }
 
 // the alias table is a browser file: load it into this context so core.js sees window.SYM_ALIAS (it reads globalThis)
-vm.runInThisContext(rd('js/app/symalias.js'), { filename: 'symalias.js' });
+vm.runInThisContext(rd('js/app/portfolio/symalias.js'), { filename: 'symalias.js' });
 var C = require('../js/core.js');
 
 check('a renamed ticker resolves to the live ISIN, not to a similar name', function () {
@@ -67,7 +67,7 @@ check('no alias can point at a dead ISIN or an odd Yahoo symbol', function () {
 });
 
 check('an Upstox reply is matched in the pipe form, the reply key form and the symbol form', function () {
-  var src = rd('js/app/upstox.js');
+  var src = rd('js/app/market/upstox.js');
   var picker = eval('(' + fnText(src, 'picker') + ')');
   var byKey = { 'NSE_EQ|INE182D01020': 'MARATHON.NS' };
   var p = picker(byKey, { MARATHON: 'MARATHON.NS' });
@@ -78,7 +78,7 @@ check('an Upstox reply is matched in the pipe form, the reply key form and the s
 });
 
 check('a scrip a long reply left out is asked for once more, and only when the batch did answer', function () {
-  var src = rd('js/app/upstox.js');
+  var src = rd('js/app/market/upstox.js');
   assert.ok(/const miss = keys\.filter\(k => byKey\[k\] && !answered\[byKey\[k\]\]\);/.test(src), 'the missing keys are collected');
   assert.ok(/if \(!miss\.length \|\| miss\.length === keys\.length\) return;/.test(src), 'no retry when nothing came back at all');
   assert.ok(/return request\('\/v3\/market-quote\/ltp\?' \+ qs\)\.then\(t => \{/.test(src), 'the second ask is a single ltp request');
@@ -86,7 +86,7 @@ check('a scrip a long reply left out is asked for once more, and only when the b
 });
 
 check('every unpriced row names the identifier it asked about', function () {
-  var src = rd('js/app/upstox.js');
+  var src = rd('js/app/market/upstox.js');
   assert.ok(/out\.errors\[x\.ys\] = 'No quote for ' \+ String\(ks\[0\]\)\.split\('\|'\)\.pop\(\)/.test(src), 'the ISIN is in the reason');
   var isinOf = function () { return ''; };
   var whyNoKey = eval('(' + fnText(src, 'whyNoKey') + ')');
@@ -95,7 +95,7 @@ check('every unpriced row names the identifier it asked about', function () {
 });
 
 check('the unpriced list is kept on the device with ISIN, name and reason', function () {
-  var src = rd('js/app/prices.js');
+  var src = rd('js/app/market/prices.js');
   assert.ok(/function logMiss\(ys, h, why\)/.test(src), 'logMiss');
   assert.ok(/S\.pxMiss = S\.pxMiss \|\| \{\};/.test(src), 'saved in the app state');
   assert.ok(/id: isin,/.test(src) && /name: String\(\(h && h\.name\) \|\| prev\.name \|\| ''\)/.test(src), 'identifier and name');
@@ -108,12 +108,12 @@ check('the unpriced list is kept on the device with ISIN, name and reason', func
 
 check('the alias table loads before the price code, in the page and in the offline cache', function () {
   var html = rd('index.html');
-  var a = html.indexOf('js/app/symalias.js'), b = html.indexOf('js/app/prices.js');
+  var a = html.indexOf('js/app/portfolio/symalias.js'), b = html.indexOf('js/app/market/prices.js');
   assert.ok(a > 0, 'index.html loads the alias table');
   assert.ok(a < b, 'before prices.js');
   var sw = rd('sw.js');
-  assert.ok(sw.indexOf("'js/app/symalias.js'") > 0, 'the service worker caches it');
-  assert.ok(sw.indexOf("'js/app/symalias.js'") < sw.indexOf("'js/app/prices.js'"), 'in that order');
+  assert.ok(sw.indexOf("'js/app/portfolio/symalias.js'") > 0, 'the service worker caches it');
+  assert.ok(sw.indexOf("'js/app/portfolio/symalias.js'") < sw.indexOf("'js/app/market/prices.js'"), 'in that order');
 });
 
 check('no picture in the app can be saved by pressing and holding it', function () {
@@ -125,7 +125,7 @@ check('no picture in the app can be saved by pressing and holding it', function 
   assert.ok(/-webkit-touch-callout:\s*none/.test(rule), 'and no save sheet on a long press');
   assert.ok(/-webkit-user-drag:\s*none/.test(rule), 'and it cannot be dragged out');
   assert.ok(/-webkit-user-select:\s*none/.test(rule), 'and it cannot be selected');
-  var boot = rd('js/app/boot.js');
+  var boot = rd('js/app/core/boot.js');
   assert.ok(boot.indexOf("document.addEventListener('contextmenu'") > 0, 'the image menu is refused too');
   assert.ok(/contextmenu', e => \{ const t = e\.target; if \(t && \(t\.tagName === 'IMG' \|\| \(t\.closest && t\.closest\('picture'\)\)\)\) e\.preventDefault\(\); \}, true\)/.test(boot), 'on a picture or its picture wrapper, in the capture phase');
   assert.ok(/dragstart', e => \{ if \(e\.target && e\.target\.tagName === 'IMG'\) e\.preventDefault\(\); \}, true\)/.test(boot), 'and a drag of a picture');
@@ -142,12 +142,12 @@ check('the only files the app writes are the ones a labelled button asks for', f
     });
   })(path.join(root, 'js'));
   var uniq = out.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
-  assert.deepStrictEqual(uniq, ['js/app.js', 'js/app/app.js', 'js/app/profiles.js', 'js/app/shell.js'], 'an anchor with download exists only in the save helpers');
+  assert.deepStrictEqual(uniq, ['js/app.js', 'js/app/core/app.js', 'js/app/portfolio/profiles.js', 'js/app/core/shell.js'], 'an anchor with download exists only in the save helpers');
   assert.ok(out.length >= 3, 'save helpers present');
-  var cover = rd('js/app/cover.js');
+  var cover = rd('js/app/core/cover.js');
   assert.ok(cover.indexOf("localStorage.setItem('fp_cover_p'") > 0, 'a photo picked as the cover stays on the device');
   assert.ok(!/\.download\s*=|saveFile\(|downloadBlob\(|navigator\.share|toBlob\(|showSaveFilePicker/.test(cover), 'and is never written out as a file');
-  var v5 = rd('js/app/v5.js');
+  var v5 = rd('js/app/core/v5.js');
   var bg = v5.slice(v5.indexOf('function openBgPicker('), v5.indexOf('// ---------- Home: quick card'));
   assert.ok(bg.length > 200, 'the background picker was found');
   assert.ok(!/\.download\s*=|saveFile\(|downloadBlob\(|navigator\.share|toBlob\(/.test(bg), 'the background picker only sets a key');
@@ -157,19 +157,19 @@ check('the only files the app writes are the ones a labelled button asks for', f
 
 check('every save or share control says in Hindi what it saves', function () {
   var need = [
-    ['js/app/downloads.js', ["bi('⬇ Download all · one PDF'", "bi('📊 Excel workbook'", "bi('📤 Share all'", "bi('⬇ PDF'"]],
-    ['js/app/settings.js', ["bi('Download encrypted backup (.dpbk)'", "bi('Share encrypted backup'", "bi('Download backup (JSON)'", "bi('Share / save to Drive or WhatsApp'", "bi('Export holdings (CSV)'"]],
-    ['js/app/profiles.js', ["bi('⬇ Save'", "bi('⬇ Download'"]],
-    ['js/app/scans.js', ["bi('Export CSV'"]],
-    ['js/app/acctui.js', ["bi('⬇ Download'"]],
-    ['js/app/reminders.js', ["bi('Export all FD maturities (.ics)'"]],
-    ['js/app/shell.js', ["bi('Download this table as CSV'", "bi('Download this table as Excel'"]]
+    ['js/app/portfolio/downloads.js', ["bi('⬇ Download all · one PDF'", "bi('📊 Excel workbook'", "bi('📤 Share all'", "bi('⬇ PDF'"]],
+    ['js/app/system/settings.js', ["bi('Download encrypted backup (.dpbk)'", "bi('Share encrypted backup'", "bi('Download backup (JSON)'", "bi('Share / save to Drive or WhatsApp'", "bi('Export holdings (CSV)'"]],
+    ['js/app/portfolio/profiles.js', ["bi('⬇ Save'", "bi('⬇ Download'"]],
+    ['js/app/research/scans.js', ["bi('Export CSV'"]],
+    ['js/app/system/acctui.js', ["bi('⬇ Download'"]],
+    ['js/app/system/reminders.js', ["bi('Export all FD maturities (.ics)'"]],
+    ['js/app/core/shell.js', ["bi('Download this table as CSV'", "bi('Download this table as Excel'"]]
   ];
   need.forEach(function (pair) {
     var src = rd(pair[0]);
     pair[1].forEach(function (t) { assert.ok(src.indexOf(t) >= 0, pair[0] + ' labels ' + t); });
   });
-  var bi = rd('js/app/common.js');
+  var bi = rd('js/app/core/common.js');
   assert.ok(/function bi\(en, hi\) \{ return appLang\(\) === 'hi' \? hi : en; \}/.test(bi), 'bi() picks the language');
 });
 

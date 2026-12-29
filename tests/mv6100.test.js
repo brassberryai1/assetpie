@@ -9,7 +9,7 @@ var assert = require('assert'), fs = require('fs'), path = require('path');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 var root = path.join(__dirname, '..');
-var DET = fs.readFileSync(path.join(root, 'js/app/detail.js'), 'utf8');
+var DET = fs.readFileSync(path.join(root, 'js/app/portfolio/detail.js'), 'utf8');
 var CSS = fs.readFileSync(path.join(root, 'css/app.css'), 'utf8');
 var HW = fs.readFileSync(path.join(root, 'css/kits-6-51-hardware.css'), 'utf8');
 

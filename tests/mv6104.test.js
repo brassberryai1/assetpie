@@ -11,7 +11,7 @@ var assert = require('assert'), fs = require('fs'), path = require('path');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 var root = path.join(__dirname, '..');
-var SRC = fs.readFileSync(path.join(root, 'js/app/calls.js'), 'utf8');
+var SRC = fs.readFileSync(path.join(root, 'js/app/market/calls.js'), 'utf8');
 
 // run the real functions from the shipped file, with only the app's helpers stubbed
 var CACHE = { quotes: {} };

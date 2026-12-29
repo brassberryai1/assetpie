@@ -14,9 +14,9 @@ function assert(c, m) { if (!c) throw new Error(m || 'assertion failed'); }
 var late = rd('css/layout-dial.css');
 var app = rd('css/app.css');
 var html = rd('index.html');
-var prices = rd('js/app/prices.js');
-var boot = rd('js/app/boot.js');
-var nav = rd('js/app/nav.js');
+var prices = rd('js/app/market/prices.js');
+var boot = rd('js/app/core/boot.js');
+var nav = rd('js/app/core/nav.js');
 
 check('1. the dial ring turns again, exactly as 6.39 had it', function () {
   assert(/@keyframes ddSpin \{ to \{ transform: rotate\(360deg\); \} \}/.test(late), 'ddSpin is back');

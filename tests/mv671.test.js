@@ -8,7 +8,7 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var sw = rd('sw.js'), boot = rd('js/app/boot.js');
+var sw = rd('sw.js'), boot = rd('js/app/core/boot.js');
 
 check('6.71: the engine has its own cache, and the service worker serves it from there', function () {
   assert.ok(/var OCR_CACHE = 'mv-ocr-v1'/.test(boot), 'one cache name, declared once');

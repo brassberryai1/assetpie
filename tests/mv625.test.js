@@ -9,7 +9,7 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var shell = rd('js/app/shell.js'), sheets = rd('js/app/sheets.js'), css = rd('css/app.css'), boot = rd('js/app/boot.js');
+var shell = rd('js/app/core/shell.js'), sheets = rd('js/app/core/sheets.js'), css = rd('css/app.css'), boot = rd('js/app/core/boot.js');
 
 check('a render never scrolls the page to the top any more', function () {
   var body = shell.slice(shell.indexOf('function renderContent('), shell.indexOf('var tabHist = [];'));

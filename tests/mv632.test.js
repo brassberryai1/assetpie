@@ -89,7 +89,7 @@ check('a sector record can never be stored as a holding sector', function () {
 });
 
 check('the re-index is wired to a real button in the backup sheet', function () {
-  var s = rd('js/app/settings.js');
+  var s = rd('js/app/system/settings.js');
   assert.ok(/id="reindexBtn"/.test(s));
   assert.ok(/function reindexNow\(body\)/.test(s));
   assert.ok(/DataCheck\.reindexHoldings\(S, \{/.test(s));

@@ -154,10 +154,13 @@ var NseData = (function () {
 
   // Write NSE's figures into one cached quote. A fresher quote from Upstox (or any newer source) is never overwritten.
   function applyTo(ys, sym) {
-    var q = quoteFor(sym);
-    if (!q) return 0;
     var C = cache(); if (!C) return 0;
     var cur = C.quotes[ys] || (C.quotes[ys] = {});
+    // Carry the actual feed snapshot time with an existing NSE price too, including when that snapshot is now too old
+    // for liveRow() to return a fresh price. The shared UI can then state how old the snapshot is.
+    if (cur.src === 'nse' && N.live && N.live.asOf) cur.asOf = N.live.asOf;
+    var q = quoteFor(sym);
+    if (!q) return 0;
     var wrote = 0;
     var curT = num(cur.time);
     // 7.70: the bhavcopy close is the exchange's official figure for that day, so it replaces any quote of the same
@@ -169,6 +172,8 @@ var NseData = (function () {
       // ts is "when this figure was fetched", and the footer prints it as the newest price. For the day's bhavcopy the
       // figure is the close of that day, so the honest stamp is the close's own time; a live quote was fetched now.
       cur.ts = (q.via === 'bhavcopy') ? q.time : Date.now();
+      if (q.via === 'live') cur.asOf = q.asOf || '';
+      else delete cur.asOf;
       delete cur.stale;
       if (q.prevClose > 0) cur.prevClose = q.prevClose;
       // 7.26: NSE's live snapshot carries today's own open / high / low / volume, so they go in with the live price - the
@@ -374,7 +379,7 @@ var NseData = (function () {
   // open, and paints the new figures only when the snapshot really moved. It never invents a price and never fails
   // loudly: a miss leaves everything exactly as it was.
   var LIVE_POLL_MS = 5 * 60000;
-  var liveT = null, liveStamp = '';
+  var liveT = null, liveStamp = '', liveAgePainted = '';
   function liveMark(v) { return (v && (v.asOf || v.nseStamp)) ? String(v.asOf || v.nseStamp) : ''; }
   function refreshLive() {
     if (!marketOpen()) return Promise.resolve(false);
@@ -383,13 +388,21 @@ var NseData = (function () {
     return getJson(url, 12000).then(function (j) {
       if (!j || !j.q) return false;
       var mark = liveMark(j);
-      if (mark && mark === liveMark(N.live)) return false;      // same snapshot: nothing to paint
+      if (mark && mark === liveMark(N.live)) {
+        var snapshotAt = Date.parse(mark);
+        if (snapshotAt > 0 && Date.now() - snapshotAt >= 30 * 60000 && liveAgePainted !== mark) {
+          liveAgePainted = mark;
+          try { scheduleRender(); } catch (e) { }
+        }
+        return false;      // same snapshot: nothing to paint unless its stale-age label just became due
+      }
       N.live = j; N.liveAt = Date.now();
+      liveAgePainted = '';
       var c = cache();
       if (c) { c.nse = c.nse || {}; c.nse.live = j; c.nse.liveAt = N.liveAt; c.nse.day = today(); try { if (typeof saveCache === 'function') saveCache(); } catch (e) { } }
       var n = 0;
       try { n = applyQuotes(); } catch (e) { }
-      if (n) { try { scheduleRender(); } catch (e) { } }
+      try { scheduleRender(); } catch (e) { }
       return true;
     }).catch(function () { return false; });
   }

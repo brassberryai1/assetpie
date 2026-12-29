@@ -9,8 +9,8 @@ var assert = require('assert'), fs = require('fs'), path = require('path');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 var root = path.join(__dirname, '..');
-var SCR = fs.readFileSync(path.join(root, 'js/app/screener.js'), 'utf8');
-var HOL = fs.readFileSync(path.join(root, 'js/app/holdings.js'), 'utf8');
+var SCR = fs.readFileSync(path.join(root, 'js/app/research/screener.js'), 'utf8');
+var HOL = fs.readFileSync(path.join(root, 'js/app/portfolio/holdings.js'), 'utf8');
 
 function grab(src, re) { var m = src.match(re); assert.ok(m, 'missing ' + re); return m[0]; }
 

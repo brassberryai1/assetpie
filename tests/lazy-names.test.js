@@ -8,7 +8,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-const file = path.join(__dirname, '..', 'js', 'app', 'lazy.js');
+const file = path.join(__dirname, '..', 'js', 'app', 'core', 'lazy.js');
 const src = fs.readFileSync(file, 'utf8');
 
 const start = src.indexOf('markStubs([');

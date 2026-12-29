@@ -3465,3 +3465,16 @@ html, body { overscroll-behavior-x: none; }
   #main h3 > .muted.small { order: 2; flex: 1 0 100%; margin-top: 3px; }
   #main h3 > .cz-chev { order: 1; margin-left: auto; }
 }
+/* 7.200: quick menu find inside the drawer/sidebar and Navigate sheet */
+.menu-find-wrap { padding: 4px 10px 8px; }
+.nav-find-wrap { padding: 0 0 10px; }
+.menu-find-inp { width: 100%; box-sizing: border-box; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2, var(--card)); color: var(--text); font: inherit; font-size: 13px; }
+.menu-find-inp::placeholder { color: var(--muted); }
+.menu-find-inp:focus { outline: none; border-color: var(--accent, var(--brand, #3d6bff)); }
+#tabbar [data-tab].find-hide { display: none !important; }
+#tabbar .nav-grp-hint, .nav-route-search .nav-grp-hint { display: block; margin-left: auto; font-size: 10px; font-weight: 600; color: var(--muted); opacity: .9; white-space: nowrap; }
+.nav-route-search .nav-route-sheet { justify-content: flex-start; text-align: left; }
+.nav-route-search .nav-route-sheet > span { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.nav-route-search .nav-grp-hint { margin-left: 0; }
+.menu-find-empty { padding: 12px 14px; text-align: center; }
+.side-rail .menu-find-wrap { display: none; }

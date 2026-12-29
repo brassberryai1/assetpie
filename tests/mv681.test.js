@@ -49,7 +49,7 @@ check('two real FDs at the same bank stay two', function () {
 });
 
 // the form must actually consult it, before it writes, and must not overwrite anything when it matches
-var forms = rd('js/app/forms.js');
+var forms = rd('js/app/portfolio/forms.js');
 check('the FD form checks for the duplicate before it saves', function () {
   var at = forms.indexOf("if (type === 'fd' && isNew && !h.renewedFrom)");
   assert.ok(at > 0, 'the guard is in the save path');
@@ -105,7 +105,7 @@ check('adding or refusing never touches the FDs already there', function () {
   assert.ok(!/splice|delete S\.holdings/.test(block), 'nothing is removed');
 });
 check('the scan says which fields it could not read', function () {
-  var scan = rd('js/app/fdscan.js');
+  var scan = rd('js/app/portfolio/fdscan.js');
   assert.ok(/Not read: /.test(scan), 'the line exists');
   ['institution', 'principal', 'tenure', 'rate', 'deposit date', 'maturity date', 'deposit number'].forEach(function (k) {
     assert.ok(scan.indexOf("bi('" + k + "'") > 0, k + ' can be named');

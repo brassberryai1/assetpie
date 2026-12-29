@@ -9,7 +9,7 @@ var assert = require('assert'), fs = require('fs'), path = require('path');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 var root = path.join(__dirname, '..');
-var SC = fs.readFileSync(path.join(root, 'js/app/screener.js'), 'utf8');
+var SC = fs.readFileSync(path.join(root, 'js/app/research/screener.js'), 'utf8');
 
 var src = SC.match(/function dcCopyText\(rep\) \{[\s\S]*?\n\}/)[0];
 var C = {

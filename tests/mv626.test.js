@@ -8,9 +8,9 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var app = rd('js/app.js'), boot = rd('js/app/boot.js'), prices = rd('js/app/prices.js'),
-  shell = rd('js/app/shell.js'), upx = rd('js/app/upstox.js'), settings = rd('js/app/settings.js'),
-  css = rd('css/app.css'), sheets = rd('js/app/sheets.js');
+var app = rd('js/app.js'), boot = rd('js/app/core/boot.js'), prices = rd('js/app/market/prices.js'),
+  shell = rd('js/app/core/shell.js'), upx = rd('js/app/market/upstox.js'), settings = rd('js/app/system/settings.js'),
+  css = rd('css/app.css'), sheets = rd('js/app/core/sheets.js');
 
 // ---- the 60 s default ----
 check('the intervals are exactly his four, and 1 minute is the default', function () {
@@ -110,7 +110,7 @@ check('a missing price still says so, and never borrows another number', functio
 });
 
 check('the row, the table and the detail all show the stamp, and Old has its own colour', function () {
-  var hold = rd('js/app/holdings.js'), det = rd('js/app/detail.js');
+  var hold = rd('js/app/portfolio/holdings.js'), det = rd('js/app/portfolio/detail.js');
   assert.ok(/stamp\.old \? ' old' : ' bad'/.test(hold), 'the holding row and the table column mark Old');
   assert.ok(/stamp\.old \? ' old' : ' bad'/.test(det), 'the stock detail marks it too');
   assert.ok(/\.px-stamp\.old \{/.test(css), 'and the stylesheet gives it the warning colour');
@@ -250,7 +250,7 @@ check('a holdings row with no price is listed, and the count is that list', func
 });
 
 check('the row opens in place and remembers that for the session', function () {
-  var home = rd('js/app/home.js');
+  var home = rd('js/app/portfolio/home.js');
   assert.ok(/var INS_OPEN = \{\};/.test(home), 'the open state is remembered per row');
   assert.ok(/INS_OPEN\[key\] = open \?/.test(home), 'and written when a row is tapped');
   assert.ok(/const st = INS_OPEN\[i.key\] \|\| '';/.test(home), 'a re-render reads it back, so a price refresh cannot close the row');
@@ -261,7 +261,7 @@ check('the row opens in place and remembers that for the session', function () {
 });
 
 check('a long list is capped with "See all N", and the summary line stays while closed', function () {
-  var home = rd('js/app/home.js');
+  var home = rd('js/app/portfolio/home.js');
   assert.ok(/var INS_CAP = 8;/.test(home), 'eight rows, then a button');
   assert.ok(/'See all ' \+ rows.length/.test(home), 'the button names the true total');
   assert.ok(/ins-more/.test(home) && /\.ins-more \{ display: none; \}/.test(css), 'the rest stay out of the way until asked for');

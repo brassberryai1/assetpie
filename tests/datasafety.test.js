@@ -6,5 +6,5 @@ const ctx = { loadFailed: true, localStorage: { setItem: k => writes.push(k) }, 
 vm.runInNewContext(cut('function save() {', 'var autoBackupFailed'), ctx);
 ctx.save();
 assert.deepStrictEqual(writes, [], 'damaged data is never overwritten');
-assert.ok(/if \(loadFailed\) \{ showRecovery\(\); return; \}/.test(fs.readFileSync(__dirname + '/../js/app/boot.js', 'utf8')));
+assert.ok(/if \(loadFailed\) \{ showRecovery\(\); return; \}/.test(fs.readFileSync(__dirname + '/../js/app/core/boot.js', 'utf8')));
 console.log('all checks passed');

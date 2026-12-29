@@ -6,7 +6,7 @@ var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
 check('the cover and background pickers no longer say the picture is downloaded', function () {
-  var cv = rd('js/app/cover.js'), v5 = rd('js/app/v5.js');
+  var cv = rd('js/app/core/cover.js'), v5 = rd('js/app/core/v5.js');
   assert.ok(cv.indexOf('is downloaded') < 0, 'cover picker');
   assert.ok(v5.indexOf('is downloaded') < 0, 'background picker');
   assert.ok(/remembered on this phone/.test(cv) && /गैलरी/.test(cv), 'the cover sheet says where the choice lives, in both languages');
@@ -22,7 +22,7 @@ check('the Live ticker sheet says what the strip holds', function () {
 });
 
 check('a row he does not care about can be hidden, never deleted', function () {
-  var px = rd('js/app/prices.js');
+  var px = rd('js/app/market/prices.js');
   assert.ok(/S\.pxHide\[b\.getAttribute\('data-hide'\)\] = Date\.now\(\)/.test(px), 'hiding is remembered on the device');
   assert.ok(/data-hide="\$\{esc\(r\.sym\)\}"/.test(px), 'every row has a Hide button');
   assert.ok(/Show ' \+ hiddenN \+ ' hidden row/.test(px), 'and the hidden rows can be brought back');

@@ -6,7 +6,7 @@ const vm = require('vm');
 const assert = require('assert');
 
 const ROOT = path.join(__dirname, '..');
-const src = fs.readFileSync(path.join(ROOT, 'js/app/analysis.js'), 'utf8');
+const src = fs.readFileSync(path.join(ROOT, 'js/app/research/analysis.js'), 'utf8');
 
 const ctx = {
   window: {},
@@ -14,7 +14,7 @@ const ctx = {
   console,
   Math, Number, Array, Object, Date, isFinite
 };
-vm.runInNewContext(src, ctx, { filename: 'js/app/analysis.js' });
+vm.runInNewContext(src, ctx, { filename: 'js/app/research/analysis.js' });
 const T = ctx.window.AnalysisTools;
 assert.ok(T, 'AnalysisTools exported on window');
 

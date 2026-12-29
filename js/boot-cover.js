@@ -50,14 +50,35 @@
       try { sessionStorage.setItem('fp_sw_reloaded', '1'); } catch (e) { }
       setTimeout(function () { try { location.replace(location.pathname + '?u=' + Date.now()); } catch (e) { } }, 1200);
     });
+    var lastSwCheck = 0;
+    var swBackoffMs = 2 * 60 * 1000;
+    function checkSwUpdate(reg) {
+      if (!reg || typeof reg.update !== 'function') return;
+      var now = Date.now();
+      if (now - lastSwCheck < swBackoffMs) return;
+      lastSwCheck = now;
+      try {
+        var p = reg.update();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            swBackoffMs = 2 * 60 * 1000;
+          }).catch(function (err) {
+            var msg = String((err && err.message) || err || '');
+            if (msg.indexOf('429') >= 0) swBackoffMs = 5 * 60 * 1000;
+          });
+        }
+      } catch (e) { }
+    }
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
-        try { reg.update(); } catch (e) { }
+        // register() already fetches/checks sw.js on load; avoid firing a duplicate update immediately.
+        lastSwCheck = Date.now();
         document.addEventListener('visibilitychange', function () {
-          if (!document.hidden) { try { reg.update(); } catch (e) { } }
+          if (!document.hidden) checkSwUpdate(reg);
         });
       }).catch(function (e) {
-        console.warn('SW registration failed', e);
+        var msg = String((e && e.message) || e || '');
+        if (msg.indexOf('429') < 0) console.warn('SW registration failed', e);
       });
     });
   }

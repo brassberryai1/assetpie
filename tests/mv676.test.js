@@ -109,7 +109,7 @@ check('6.76: a row the app cannot price still imports, at cost, and says so', fu
 });
 
 check('6.76: the preview offers a Type on every row, so nothing is silently a share', function () {
-  var imp = rd('js/app/import.js');
+  var imp = rd('js/app/system/import.js');
   assert.ok(/<td data-label="Type"><select data-k="type">/.test(imp), 'a Stock / MF / FD control on each row');
   assert.ok(/not found online/.test(imp), 'and a plain warning on a row that does not resolve');
 });

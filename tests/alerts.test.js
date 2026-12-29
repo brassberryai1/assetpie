@@ -110,7 +110,7 @@ check('wiring: config, service worker, workflows, hosting', function () {
   assert.ok(/^B[A-Za-z0-9_-]{80,}$/.test(cfgJs.FIREBASE.vapidKey), 'vapidKey is a public Web Push key (7.11)');
   assert.ok(cfgJs.FIREBASE.messagingSenderId);
   var sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  ['js/pushalerts.js', 'js/app/push.js', 'lib/firebase/firebase-app-compat-10.14.1.js', 'lib/firebase/firebase-messaging-compat-10.14.1.js'].forEach(function (f) {
+  ['js/pushalerts.js', 'js/app/system/push.js', 'lib/firebase/firebase-app-compat-10.14.1.js', 'lib/firebase/firebase-messaging-compat-10.14.1.js'].forEach(function (f) {
     assert.ok(sw.indexOf("'" + f + "'") > 0, f + ' precached'); assert.ok(fs.existsSync(path.join(root, f)), f + ' exists');
   });
   assert.ok(/addEventListener\('push'/.test(sw) && /addEventListener\('notificationclick'/.test(sw) && /registration\.scope/.test(sw));

@@ -16,7 +16,7 @@ var assert = require('assert'), fs = require('fs'), path = require('path');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 var root = path.join(__dirname, '..');
-var SRC = fs.readFileSync(path.join(root, 'js/app/detail.js'), 'utf8');
+var SRC = fs.readFileSync(path.join(root, 'js/app/portfolio/detail.js'), 'utf8');
 function grab(re) { var m = SRC.match(re); assert.ok(m, 'missing ' + re); return m[0]; }
 
 var code = grab(/function cdlSlots\(t0, t1\) \{[\s\S]*?\n\}/) + '\n' +
@@ -92,7 +92,7 @@ check('the range is stated on the screen in words', function () {
 });
 
 check('the candle chart only calls helpers that exist on its own screen', function () {
-  var det = fs.readFileSync(path.join(root, 'js/app/detail.js'), 'utf8');
+  var det = fs.readFileSync(path.join(root, 'js/app/portfolio/detail.js'), 'utf8');
   var bare = det.match(/(^|[^.\w])istDay\(/g) || [];
   assert.strictEqual(bare.length, 0, 'istDay is defined inside Signals and is not a global: use Signals.istDay (6.98a)');
   assert.ok(/Signals\.istDay\(b\.t\[i\]\)/.test(det), 'the grid maps a bar to its day through Signals.istDay');

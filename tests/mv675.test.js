@@ -148,7 +148,7 @@ check('6.75: this financial year picks the right bucket', function () {
 
 // ---------------- the screens that carry it ----------------
 check('6.75: the FD card records the credit and routes the old button to it', function () {
-  var fds = rd('js/app/fds.js'), hold = rd('js/app/holdings.js');
+  var fds = rd('js/app/portfolio/fds.js'), hold = rd('js/app/portfolio/holdings.js');
   assert.ok(/function openFdCredit\(id\)/.test(fds), 'the sheet exists');
   assert.ok(/C\.fdMature\(/.test(fds), 'and it writes through fdMature');
   assert.ok(/data-fdact="credit"/.test(fds), 'the card offers Record credit');
@@ -157,14 +157,14 @@ check('6.75: the FD card records the credit and routes the old button to it', fu
 });
 
 check('6.75: a matured FD is still listed, out of net worth, with its amount', function () {
-  var fds = rd('js/app/fds.js'), home = rd('js/app/home.js');
+  var fds = rd('js/app/portfolio/fds.js'), home = rd('js/app/portfolio/home.js');
   assert.ok(/const matured = all0\.filter\(r => \{ return C\.fdPendingCredit\(r\.h\) > 0; \}\);/.test(fds), 'FD screen');
   assert.ok(/const pendFds = \(S\.holdings \|\| \[\]\)\.filter/.test(home), 'and Home, from the holdings themselves');
   assert.ok(/credit pending/.test(home) && /data-fdact="credit"/.test(home), 'with the amount and the button');
 });
 
 check('6.75: Sell and Cover sit at the top of the holding page, and a short gets Cover', function () {
-  var d = rd('js/app/detail.js');
+  var d = rd('js/app/portfolio/detail.js');
   assert.strictEqual((d.match(/if \(!o\.group\) x \+= tradeBtnsHtml\(h\);/g) || []).length, 2, 'stock page and fund page');
   assert.ok(/data-trade="cover"/.test(d), 'a short is covered');
   assert.ok(/function openCover\(h0\)/.test(d), 'with its own sheet');
@@ -173,14 +173,14 @@ check('6.75: Sell and Cover sit at the top of the holding page, and a short gets
 });
 
 check('6.75: redeeming a bond asks for the amount, and Reports has the year table', function () {
-  var dbt = rd('js/app/debt.js'), rep = rd('js/app/reports.js');
+  var dbt = rd('js/app/portfolio/debt.js'), rep = rd('js/app/research/reports.js');
   assert.ok(/function openDebtRedeem\(id\)/.test(dbt) && /C\.debtRedeem\(/.test(dbt), 'debt redemption sheet');
   assert.ok(/openDebtRedeem\(b\.getAttribute\('data-did'\)\)/.test(dbt), 'wired to the Redeem button');
   assert.ok(/Realised by financial year/.test(rep) && /C\.realizedLedger\(S\)/.test(rep), 'Reports');
 });
 
 check('6.75: Home carries the realised line and opens the year table', function () {
-  var home = rd('js/app/home.js');
+  var home = rd('js/app/portfolio/home.js');
   assert.ok(/id="realisedStrip"/.test(home), 'the strip');
   assert.ok(/C\.realizedThisFy\(S\)/.test(home), 'this year');
   assert.ok(/rpSec = 'realised'; setTab\('reports'\)/.test(home), 'tapping it opens the table');
@@ -196,7 +196,7 @@ check('6.75: a "Sell" column no longer turns an ordinary holding into a short', 
 });
 
 check('6.75: every short is listed in one place, with its count and a one-tap fix', function () {
-  var hold = rd('js/app/holdings.js'), home = rd('js/app/home.js'), lazy = rd('js/app/lazy.js');
+  var hold = rd('js/app/portfolio/holdings.js'), home = rd('js/app/portfolio/home.js'), lazy = rd('js/app/core/lazy.js');
   assert.ok(/function shortCardHtml\(\)/.test(hold), 'the card');
   assert.ok(/Short positions <span class="badge warn">\$\{list\.length\}/.test(hold), 'with the count');
   assert.ok(/data-shortfix=/.test(hold) && /function setHoldingLong\(id\)/.test(hold), 'one tap sets it long, with undo');
@@ -207,7 +207,7 @@ check('6.75: every short is listed in one place, with its count and a one-tap fi
 });
 
 check('6.75: a short holding says so on its own page and can always be closed', function () {
-  var d = rd('js/app/detail.js');
+  var d = rd('js/app/portfolio/detail.js');
   assert.ok(/SHORT position<\/b>/.test(d), 'a plain-words strip at the top');
   assert.ok(/Edit → Position → Long \(bought\)/.test(d), 'and the fix, in the same sentence');
 });

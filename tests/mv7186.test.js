@@ -25,7 +25,7 @@ function check(name, fn) {
   catch (e) { bad++; console.log('FAIL ' + name + ': ' + (e.stack || e.message)); }
 }
 
-const src = rd('js/app/holdcard-7-186.js');
+const src = rd('js/app/portfolio/holdcard-7-186.js');
 const html = rd('index.html');
 
 check('every class he holds is a card, not only the four he named first', function () {
@@ -67,8 +67,8 @@ check('a fund says Units and NAV, a share says Shares and LTP, an SGB says Grams
   assert.ok(/\(isMf \? 'NAV' : 'LTP'\)/.test(src), 'NAV for a fund');
 });
 check('the page loads it after holdings.js, so the override lands', function () {
-  const i = html.indexOf('js/app/holdings.js');
-  const j = html.indexOf('js/app/holdcard-7-186.js');
+  const i = html.indexOf('js/app/portfolio/holdings.js');
+  const j = html.indexOf('js/app/portfolio/holdcard-7-186.js');
   assert.ok(i > 0 && j > i, 'holdcard comes after holdings');
 });
 

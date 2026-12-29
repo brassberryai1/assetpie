@@ -8,7 +8,7 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var html = rd('index.html'), nav = rd('js/app/nav.js'), shell = rd('js/app/shell.js');
+var html = rd('index.html'), nav = rd('js/app/core/nav.js'), shell = rd('js/app/core/shell.js');
 
 // every drawer tab button, in markup order, with its initial hidden flag
 var tabs = [], re = /<button type="button" data-tab="([^"]+)"([^>]*)>/g, m;
@@ -45,7 +45,7 @@ check('6.14: a group with screens under it still opens its own screen from the N
   assert.ok(grp, 'group row found');
   assert.ok(grp[0].indexOf('data-navgrp') >= 0, 'group row lost its toggle');
   assert.ok(grp[0].indexOf('data-navroute') < 0, 'a group row must not also be a route: one tap, one action');
-  assert.ok(/SELF_TILE = \{ holdings: 'All holdings', market: 'Live market', reports: 'Reports', import: 'Import' \}/.test(nav), 'every group keeps its own screen as its first tile');
+  assert.ok(/var MENU_SELF_TILE = \{ holdings: 'All holdings', family: 'Family & profiles', market: 'Live market', reports: 'Reports', settings: 'Settings' \}/.test(nav), 'every group keeps its own screen as its first tile');
   assert.ok(/tiles\.unshift\(Object\.assign\(\{\}, r, \{ label: SELF_TILE\[mr\[0\]\], sub: true \}\)\)/.test(nav), 'and that tile is built from the group route');
   // navigationRoutes in simple mode adds the group entry itself as a route
   assert.ok(/MENU_SIMPLE\.forEach\(r => \{ add\(r, false\)/.test(nav), 'simple routes dropped the group entries');
@@ -60,8 +60,8 @@ check('6.14: every screen has a top bar title (no fallback to the app name)', fu
 });
 
 check('6.15: the simple Navigate sheet names Reports explicitly', function () {
-  // the Analytics group carries an explicit first tile labelled Reports that opens the reports screen
-  assert.ok(/SELF_TILE = \{[^}]*reports: 'Reports'[^}]*\}/.test(nav), 'self-tile map missing: the word Reports is not in the simple sheet');   // 6.30: the map now covers every group
+  // the Research & Tools group carries an explicit first tile labelled Reports that opens the reports screen
+  assert.ok(/MENU_SELF_TILE = \{[^}]*reports: 'Reports'[^}]*\}/.test(nav), 'self-tile map missing: the word Reports is not in the simple sheet');
   assert.ok(/tiles\.unshift\(Object\.assign\(\{\}, r, \{ label: SELF_TILE\[mr\[0\]\], sub: true \}\)\)/.test(nav), 'self tile is not placed first in the group tiles');
 });
 

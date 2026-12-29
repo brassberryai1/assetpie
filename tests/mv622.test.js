@@ -20,7 +20,7 @@ function fnText(src, name) {
 }
 
 check('a failed Upstox message cannot outlive the failure', function () {
-  var px = rd('js/app/prices.js');
+  var px = rd('js/app/market/prices.js');
   var clear = fnText(px, 'clearUpstoxError');
   assert.ok(/UPX\.err = ''/.test(clear) && /UPX\.ok = 0/.test(clear) && /UPX\.lastRun = 0/.test(clear), 'clearing forgets the error, the count and the time');
   assert.ok(/window\.clearUpstoxError = clearUpstoxError/.test(px), 'the token code can call it');
@@ -30,20 +30,20 @@ check('a failed Upstox message cannot outlive the failure', function () {
   var st = fnText(px, 'priceSourceStatus');
   assert.ok(/if \(UPX\.running\) return null;/.test(st), 'no verdict while the call is in flight');
   assert.ok(st.indexOf('locked') < st.indexOf('UPX.err'), 'a locked token is reported as locked, never as a failure');
-  var up = rd('js/app/upstox.js');
+  var up = rd('js/app/market/upstox.js');
   assert.ok(/function tokSet\(v\) \{ TOK = v; if \(v && typeof window !== 'undefined' && window\.clearUpstoxError\)/.test(up), 'opening the token clears the message');
   assert.strictEqual((up.match(/tokSet\(/g) || []).length, 4, 'the setter is defined and used at all three places a token reaches memory');
   assert.ok(!/^\s*TOK = (token|new TextDecoder)/m.test(up), 'and no site assigns the token around it');
 });
 
 check('the footer reports the age of the price, not the time of the refresh', function () {
-  var sh = rd('js/app/shell.js');
+  var sh = rd('js/app/core/shell.js');
   assert.ok(!/updated \$\{fmtTime\(CACHE\.lastRefresh\)\}/.test(sh), 'the refresh time is no longer printed as if it were the price time');
   assert.ok(/priceFresh\(\)/.test(sh) && /pf2\.line/.test(sh), 'the footer line carries the newest price and its age');
   assert.ok(/data-act="refreshnow"/.test(sh), 'and an old price offers a refresh on the card itself');
   // the shipped functions, run against a fixed clock
   var now = Date.parse('2026-12-09T22:54:00+05:30');
-  var code = [fnText(rd('js/app/prices.js'), 'pxAge'), fnText(sh, 'istDayKey'), fnText(sh, 'fmtDay'), fnText(sh, 'priceNewest'), fnText(sh, 'fmtClock'), fnText(sh, 'ageText'), fnText(sh, 'priceFresh')].join('\n');
+  var code = [fnText(rd('js/app/market/prices.js'), 'pxAge'), fnText(sh, 'istDayKey'), fnText(sh, 'fmtDay'), fnText(sh, 'priceNewest'), fnText(sh, 'fmtClock'), fnText(sh, 'ageText'), fnText(sh, 'priceFresh')].join('\n');
   function build(quotes, today) {
     var RealDate = Date;
     function FakeDate(v) { return new RealDate(v === undefined ? today : v); }
@@ -72,17 +72,17 @@ check('the footer reports the age of the price, not the time of the refresh', fu
 });
 
 check('the loading counter always ends with the refresh', function () {
-  var px = rd('js/app/prices.js');
+  var px = rd('js/app/market/prices.js');
   assert.ok(/quoteProgress = \{ done: 0, total: syms\.length, t: Date\.now\(\) \}/.test(px), 'the counter carries the time it started');
   var all = fnText(px, 'refreshAll');
   assert.ok(/clearTimeout\(refreshAll\._pt\)/.test(all), 'the watchdog is cleared');
   assert.ok(/quoteProgress = null;/.test(all), 'and the counter is cleared with the refresh');
   assert.ok(/setTimeout\(\(\) => \{ if \(quoteProgress\) \{ quoteProgress = null;/.test(all), 'a refresh that never ends cannot leave the line behind');
-  assert.ok(/quoteProgress && Date\.now\(\) - \(quoteProgress\.t \|\| 0\) < 120000/.test(rd('js/app/shell.js')), 'the line is not drawn from a counter older than two minutes');
+  assert.ok(/quoteProgress && Date\.now\(\) - \(quoteProgress\.t \|\| 0\) < 120000/.test(rd('js/app/core/shell.js')), 'the line is not drawn from a counter older than two minutes');
 });
 
 check('tap to retry says what it is doing and what came of it', function () {
-  var px = rd('js/app/prices.js'), boot = rd('js/app/boot.js');
+  var px = rd('js/app/market/prices.js'), boot = rd('js/app/core/boot.js');
   var retry = fnText(px, 'retryUpstox');
   assert.ok(/Upstox\.locked\(\)/.test(retry) && /promptUnlock/.test(retry), 'a locked token opens the door first');
   assert.ok(/clearUpstoxError\(\)/.test(retry), 'the old line goes at once');

@@ -9,9 +9,9 @@ function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) 
 var IDS = ['softslateemerald', 'softslateroyal', 'softslateamber', 'softslaterose'];
 
 check('all 4 Soft Slate colour variants are registered in THEMES, THEME_KITS, and NEW_THEMES', function () {
-  var sh = rd('js/app/shell.js');
-  var th = rd('js/app/themes.js');
-  var cm = rd('js/app/common.js');
+  var sh = rd('js/app/core/shell.js');
+  var th = rd('js/app/core/themes.js');
+  var cm = rd('js/app/core/common.js');
   IDS.forEach(function (id) {
     assert.ok(new RegExp("\\['" + id + "',\\s*'[^']+',\\s*false,\\s*'#").test(sh), id + ' in THEMES (light)');
     assert.ok(th.indexOf("'" + id + "'") >= 0, id + ' in THEME_KITS');

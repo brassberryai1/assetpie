@@ -1,6 +1,6 @@
 /* node tests/mv634.test.js - 6.35: the movers strip's window chips, and the candle warm-up on a cold open.
  *
- * js/app/movers.js is a plain script, so it is loaded here against a small fake window: real code, fake page.
+ * js/app/market/movers.js is a plain script, so it is loaded here against a small fake window: real code, fake page.
  */
 'use strict';
 const assert = require('assert');
@@ -65,7 +65,7 @@ function sandbox(opts) {
     fmtPct: v => (+v).toFixed(2) + '%'
   };
   const state = { holdings: holdings };
-  const code = rd('js/app/movers.js');
+  const code = rd('js/app/market/movers.js');
   const fn = new Function('window', 'document', 'localStorage', 'S', 'CACHE', 'C', 'S_', 'bi', 'esc', 'render', 'openSheet', 'setTimeout', 'Upstox',
     '"use strict";\nvar S = S_;\n' + code + '\nreturn { mvRows: mvRows, mvWarmUp: mvWarmUp, mvSeedFromCandles: mvSeedFromCandles, mvThinText: mvThinText, mvEmptyText: mvEmptyText, mvWire: mvWire, MV: function () { return MV_WIN; }, tape: function () { return mvTapeLoad(); }, err: function () { return MV_WARM_ERR; }, warmed: function () { return MV_WARMED; } };');
   const realTimeout = setTimeout;
@@ -84,7 +84,7 @@ const HOLD = [
 check('the 5 / 10 min chips are handled on the document, so a re-render cannot leave them dead', function () {
   const s = sandbox({ holdings: HOLD, strip: false });
   assert.ok(s.doc.handlers.click && s.doc.handlers.click.length, 'a click handler is registered at load');
-  const src = rd('js/app/movers.js');
+  const src = rd('js/app/market/movers.js');
   const wire = src.slice(src.indexOf('function mvWire()'), src.indexOf('function mvOpenList'));
   assert.ok(!/data-mvwin/.test(wire), 'mvWire no longer binds the chips');
   assert.ok(/data-mvwin/.test(src), 'the chips still carry their window');
@@ -232,11 +232,11 @@ check('a failed warm-up leaves the strip on the sentence it shows today', functi
 
 // ---- wiring and version --------------------------------------------------------------------------------
 check('the strip is wired on every render, and the candle call is one instrument per request', function () {
-  const home = rd('js/app/home.js');
+  const home = rd('js/app/portfolio/home.js');
   assert.ok(/if \(typeof mvWire === 'function'\) mvWire\(\);/.test(home));
   const idx = home.slice(home.indexOf('idxJob = null;'));
   assert.ok(/mvWire/.test(idx), 'the indices path still wires it as a fallback');
-  const up = rd('js/app/upstox.js');
+  const up = rd('js/app/market/upstox.js');
   assert.ok(/\/v3\/historical-candle\/intraday\/' \+ encodeURIComponent\(key\) \+ '\/minutes\/1'/.test(up), 'Intraday Candle V3, minutes/1');
   assert.ok(/candles: candles/.test(up), 'it is exported for the strip');
   assert.ok(/Authorization/.test(up), 'the token travels in the header, never in the URL');

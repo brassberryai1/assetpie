@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const src = fs.readFileSync(path.join(root, 'js/app/alerts.js'), 'utf8');
+const src = fs.readFileSync(path.join(root, 'js/app/system/alerts.js'), 'utf8');
 
 let fails = 0;
 function check(name, fn) {

@@ -71,7 +71,7 @@ check('a Yahoo search reply with no name yields an empty name, not the symbol', 
 });
 
 check('the card shows market value for a short, and keeps the net-worth figure separate', function () {
-  var s = rd('js/app/detail.js');
+  var s = rd('js/app/portfolio/detail.js');
   assert.ok(/const mvAll = \(g\.mv \|\| 0\) \+ \(g\.shortMv \|\| 0\);/.test(s));
   assert.ok(/<small>\$\{\(g\.shortQty \? 'Market value' : 'Total value'\)\}<\/small><b>\$\{C\.fmtINR\(mvAll, 0\)\}/.test(s));
   assert.ok(!/Total value<\/small><b>\$\{C\.fmtINR\(g\.value/.test(s), 'the old total-value line is gone');
@@ -82,7 +82,7 @@ check('the card shows market value for a short, and keeps the net-worth figure s
 });
 
 check('both "today" lines go through the one helper, and nothing else subtracts the previous close by hand', function () {
-  var d = rd('js/app/detail.js'), sh = rd('js/app/shell.js');
+  var d = rd('js/app/portfolio/detail.js'), sh = rd('js/app/core/shell.js');
   assert.ok(/function dayMoveHtml\(m\)/.test(sh) && /function dayWhyHtml\(m\)/.test(sh));
   assert.strictEqual((d.match(/dayMoveHtml\(/g) || []).length, 2);
   assert.strictEqual((d.match(/dayWhyHtml\(/g) || []).length, 2);
@@ -90,7 +90,7 @@ check('both "today" lines go through the one helper, and nothing else subtracts 
 });
 
 check('the reasons are in English and in Devanagari, never Roman Hindi', function () {
-  var sh = rd('js/app/shell.js');
+  var sh = rd('js/app/core/shell.js');
   var dev = /[\u0900-\u097F]/;
   ['noPrev', 'notToday', 'noQuote', 'noPrice', 'big'].forEach(function (k) {
     var re = new RegExp("why === '" + k + "'");
@@ -105,14 +105,14 @@ check('the reasons are in English and in Devanagari, never Roman Hindi', functio
 });
 
 check('the add form shows no P&L and no exposure without an average price', function () {
-  var f = rd('js/app/forms.js');
+  var f = rd('js/app/portfolio/forms.js');
   assert.ok(/if \(qty > 0 && avgP > 0\) t \+=/.test(f), 'P&L only with both numbers');
   assert.ok(/Enter the average price to see the invested amount and the P&L/.test(f));
   assert.ok(!/p\.innerHTML = \(g\('f_symbol'\)/.test(f), 'the old always-on footer is gone');
 });
 
 check('a second buy of the same stock blends at the weighted average, with a way to keep lots apart', function () {
-  var f = rd('js/app/forms.js');
+  var f = rd('js/app/portfolio/forms.js');
   assert.ok(/function blendTarget\(sym, exch, memberId, position\)/.test(f));
   assert.ok(/ex\.avgPrice = Math\.round\(\(q1 \* p1 \+ h\.qty \* h\.avgPrice\) \/ nq \* 10000\) \/ 10000;/.test(f));
   assert.ok(/let sepLot = false;/.test(f) && /id=\\"f_seplot\\"|id="f_seplot"/.test(f));
@@ -122,7 +122,7 @@ check('a second buy of the same stock blends at the weighted average, with a way
 });
 
 check('the app\'s own list answers a search before Yahoo, and Yahoo never blocks it', function () {
-  var c = rd('js/app/common.js'), f = rd('js/app/forms.js');
+  var c = rd('js/app/core/common.js'), f = rd('js/app/portfolio/forms.js');
   assert.ok(/const push = \(items, note, keepEmpty\) =>/.test(c), 'bindSearch can paint twice');
   assert.ok(/let lastNote = '';/.test(c));
   assert.ok(/lastNote = ''; \/\/ 6\.31: a note belongs to one search, never to the next one/.test(c), 'a source note never carries into the next search');
@@ -132,7 +132,7 @@ check('the app\'s own list answers a search before Yahoo, and Yahoo never blocks
 });
 
 check('the name box is filled from cleanCoName, not from the raw reply', function () {
-  var f = rd('js/app/forms.js');
+  var f = rd('js/app/portfolio/forms.js');
   assert.ok(/\$\('#f_name', body\)\.value = C\.cleanCoName\(x\.name, x\.symbol\);/.test(f));
   assert.ok(/\$\('#f_name', body\)\.value = C\.cleanCoName\(q\.name, g\('f_symbol'\)\);/.test(f));
   assert.ok(!/\$\('#f_name', body\)\.value = x\.name;/.test(f));

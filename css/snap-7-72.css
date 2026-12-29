@@ -11,3 +11,423 @@
 .snap-strip:active { opacity: .7; }
 @supports not (background: color-mix(in srgb, red 50%, blue)) { .snap-strip { background: var(--bg); } }
 @media (prefers-color-scheme: dark) { .snap-strip .snap-local { color: #ffb84d; } }
+
+/* MarketPulse Pro · 7.201: clear card-style drawer & mobile Navigate sheet, real ▸ / ▾ arrows,
+ * tree lines, person-first Viewing folders, and clean wrapped suspect-holding warnings. */
+
+/* 1. Suspect holdings card (scoped to stocks/all; wraps cleanly and collapses when long) */
+.suspect-card { padding: 0; margin: 10px 0; border: 1px solid color-mix(in srgb, #e07a2f 60%, var(--line)); overflow: hidden; }
+.suspect-details { width: 100%; }
+.suspect-sum { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.suspect-sum::-webkit-details-marker { display: none; }
+.suspect-sum::after { content: "▸"; flex: 0 0 auto; font-size: 14px; font-weight: 800; color: #f09a4a; transition: transform .18s ease; }
+.suspect-details[open] > .suspect-sum::after { transform: rotate(90deg); }
+.suspect-sum .suspect-title { font-size: 14px; font-weight: 800; color: var(--text); flex: 1 1 auto; min-width: 0; }
+.suspect-sum .suspect-sub { display: none; }
+.suspect-body { padding: 0 14px 10px; border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
+.suspect-row { cursor: pointer; border-radius: 10px; transition: background .14s ease; }
+.suspect-row:hover, .suspect-row:active { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.suspect-why { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; line-height: 1.38; margin-top: 2px; }
+@media (min-width: 520px) { .suspect-sum .suspect-sub { display: inline; flex: 0 0 auto; } }
+
+/* 2. Drawer / Sidebar card-style group menu with 1-line subtitle, count pill & crisp ▸ / ▾ arrow */
+#drawer #tabbar { gap: 0; padding: 2px 0 8px; }
+#drawer #tabbar button.nav-grp-card {
+  display: grid !important;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px !important;
+  width: 100%;
+  margin: 7px 0 0;
+  padding: 10px 10px 10px 10px;
+  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--card) 92%, var(--card2));
+  min-height: 54px;
+  text-align: left;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+#drawer #tabbar button.nav-grp-card.nav-grp-home { margin-top: 2px; }
+#drawer #tabbar button.nav-grp-card.nav-grp-open {
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: color-mix(in srgb, var(--accent) 7%, var(--card));
+}
+#drawer #tabbar button.nav-grp-card > svg {
+  width: 34px !important; height: 34px !important; flex: 0 0 34px !important;
+  padding: 7px; border-radius: 10px; box-sizing: border-box;
+  background: color-mix(in srgb, var(--accent) 13%, var(--card2));
+  fill: var(--accent);
+}
+#drawer #tabbar button.nav-grp-card > span {
+  display: flex; flex-direction: column; gap: 2px;
+  min-width: 0 !important; white-space: normal !important;
+  font-size: 13.8px; font-weight: 760; line-height: 1.2;
+}
+#drawer #tabbar button.nav-grp-card > span[data-desc]::after {
+  content: attr(data-desc);
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#drawer #tabbar button.nav-grp-card.active::before,
+#drawer #tabbar button.nav-grp-card[aria-current="page"]::before { display: none; }
+#drawer #tabbar button.nav-grp-card.active,
+#drawer #tabbar button.nav-grp-card[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent) 13%, var(--card));
+  color: var(--text);
+}
+#drawer #tabbar button.nav-grp-card.active > svg,
+#drawer #tabbar button.nav-grp-card[aria-current="page"] > svg {
+  background: var(--accent);
+  fill: #fff;
+}
+
+/* Override the 10px pulsing dot in kits-4-21.css for menu chevrons: crisp count pill + ▸ / ▾ */
+#drawer #tabbar button .nav-chev,
+#tabbar button .nav-chev {
+  width: auto !important;
+  min-width: 44px !important;
+  height: 26px !important;
+  flex: 0 0 auto !important;
+  padding: 0 8px !important;
+  gap: 4px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--accent) 12%, var(--card2)) !important;
+  color: var(--accent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 11px !important;
+  font-style: normal !important;
+}
+#drawer #tabbar button .nav-chev::before,
+#tabbar button .nav-chev::before {
+  content: attr(data-n) !important;
+  width: auto !important;
+  height: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  animation: none !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  color: inherit !important;
+}
+#drawer #tabbar button .nav-chev::after,
+#tabbar button .nav-chev::after {
+  content: "▸" !important;
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  border: 0 !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  color: inherit !important;
+  transform: rotate(0deg);
+  transition: transform .18s ease;
+}
+#drawer #tabbar button .nav-chev[data-open="1"],
+#tabbar button .nav-chev[data-open="1"] {
+  background: var(--accent) !important;
+  color: #fff !important;
+  border-color: transparent;
+}
+#drawer #tabbar button .nav-chev[data-open="1"]::after,
+#tabbar button .nav-chev[data-open="1"]::after {
+  transform: rotate(90deg);
+}
+
+/* Tree lines (│ and └) under expanded drawer group */
+#drawer #tabbar button.nav-sub {
+  position: relative;
+  margin: 0 0 0 18px !important;
+  padding: 9px 11px 9px 22px !important;
+  min-height: 40px;
+  border: 0;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-right: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-radius: 0 !important;
+  background: color-mix(in srgb, var(--card2) 70%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+}
+#drawer #tabbar button.nav-sub::before {
+  content: "";
+  display: block !important;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 12px;
+  height: 0;
+  border-top: 2px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: 0;
+  background: transparent;
+  bottom: auto;
+}
+#drawer #tabbar button.nav-sub.nav-sub-last {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 14px !important;
+  margin-bottom: 2px !important;
+}
+#drawer #tabbar button.nav-sub.active,
+#drawer #tabbar button.nav-sub[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 14%, var(--card2));
+  border-left-color: var(--accent);
+  color: var(--accent);
+  font-weight: 760;
+}
+#drawer #tabbar button.nav-sub.active::before,
+#drawer #tabbar button.nav-sub[aria-current="page"]::before {
+  border-top-color: var(--accent);
+}
+#drawer #tabbar.grid-mode button.nav-grp-card { display: flex !important; }
+#drawer #tabbar.grid-mode button.nav-grp-card > span[data-desc]::after { display: none; }
+#drawer #tabbar.grid-mode button.nav-sub { margin-left: 0 !important; border-left: 1px solid var(--line); border-radius: 14px !important; padding: 10px 6px !important; }
+#drawer #tabbar.grid-mode button.nav-sub::before { display: none !important; }
+
+/* Keep desktop collapsed icon rail clean */
+html.side-rail #drawer #tabbar button.nav-grp-card {
+  display: flex !important; justify-content: center; padding: 8px; margin: 4px 0; min-height: 44px;
+}
+html.side-rail #drawer #tabbar button.nav-grp-card > span[data-desc]::after,
+html.side-rail #drawer #tabbar button.nav-grp-card .nav-chev { display: none !important; }
+
+/* Quick search box in both drawer & Navigate sheet */
+.menu-find-wrap { padding: 4px 0 8px; }
+.menu-find-inp {
+  width: 100%; box-sizing: border-box; min-height: 42px;
+  padding: 9px 14px; border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  background: var(--card2); color: var(--text); font: inherit; font-size: 13.5px; outline: none;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.menu-find-inp:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* 3. Mobile Navigate sheet: elevated group cards, subtitles, count pill, real ▸ / ▾ arrow */
+.nav-route-grouped { display: flex; flex-direction: column; gap: 9px; padding-bottom: 6px; }
+.nrg-card {
+  border: 1px solid color-mix(in srgb, var(--line) 94%, transparent);
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--card) 96%, var(--card2));
+  overflow: hidden;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.nrg-card.open {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--line));
+  box-shadow: 0 8px 20px -14px rgba(0, 0, 0, .55);
+}
+.nrg-card > .nav-route-group,
+.nrg-card > .nav-route-solo {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 11px 13px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  text-align: left;
+}
+.nrg-card.open > .nav-route-group {
+  background: color-mix(in srgb, var(--accent) 9%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent) !important;
+}
+.nrg-card > .nav-route-group > svg,
+.nrg-card > .nav-route-solo > svg {
+  width: 38px !important; height: 38px !important; flex: 0 0 38px !important;
+  padding: 8px; border-radius: 12px; box-sizing: border-box;
+  background: color-mix(in srgb, var(--accent) 14%, var(--card2));
+  fill: var(--accent);
+}
+.nrg-card.open > .nav-route-group > svg { background: var(--accent); fill: #fff; }
+.nrg-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.nrg-txt b { font-size: 14.5px; font-weight: 780; color: var(--text); line-height: 1.2; }
+.nrg-desc { font-size: 11.5px; font-weight: 500; color: var(--muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-route-group .nrg-cnt {
+  flex: 0 0 auto; min-width: 24px; padding: 3px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--card2));
+  color: var(--accent); font-size: 11.5px; font-weight: 800; text-align: center;
+}
+/* Real ▸ / ▾ arrow replacing the pulsing dot inside Navigate sheet & Viewing folders */
+.nav-route-group .cz-chev.nav-grp-chev,
+.ds-exp .cz-chev.ds-chev {
+  width: 26px !important; min-width: 26px !important; height: 26px !important; flex: 0 0 26px !important;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--card2) 85%, transparent);
+  color: var(--muted) !important;
+  font-size: 14px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+}
+.nav-route-group .cz-chev.nav-grp-chev::before,
+.ds-exp .cz-chev.ds-chev::before {
+  content: "▸" !important;
+  width: auto !important; height: auto !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important; animation: none !important;
+  font-size: 14px !important; font-weight: 900 !important; line-height: 1 !important; color: inherit !important;
+  transform: rotate(0deg); transition: transform .18s ease;
+}
+.nav-route-group .cz-chev.nav-grp-chev::after,
+.ds-exp .cz-chev.ds-chev::after { display: none !important; content: none !important; }
+.nav-route-group .cz-chev.nav-grp-chev[data-open="1"],
+.ds-exp .cz-chev.ds-chev[data-open="1"] { color: var(--accent) !important; }
+.nav-route-group .cz-chev.nav-grp-chev[data-open="1"]::before,
+.ds-exp .cz-chev.ds-chev[data-open="1"]::before { transform: rotate(90deg); }
+
+.nrg-subs {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px; padding: 10px 10px 11px;
+  background: color-mix(in srgb, var(--bg) 35%, transparent);
+}
+.nrg-subs[hidden] { display: none; }
+.nrg-subs .nav-route.nav-route-sheet {
+  flex-direction: row !important; justify-content: flex-start !important; align-items: center !important;
+  gap: 9px !important; min-height: 48px !important; padding: 9px 11px !important;
+  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent) !important;
+  border-radius: 13px !important; background: var(--card) !important;
+  text-align: left !important; font-size: 12.8px !important; font-weight: 660 !important;
+}
+.nrg-subs .nav-route.nav-route-sheet svg { width: 19px !important; height: 19px !important; flex: 0 0 19px !important; }
+.nrg-subs .nav-route.nav-route-sheet.nrg-self {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line)) !important;
+  background: color-mix(in srgb, var(--accent) 8%, var(--card)) !important;
+}
+
+/* 4. Viewing · Family folders: clean person-first expandable cards + compact Tools grid */
+.ds-people { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.ds-person-card {
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  border-radius: 15px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--card) 92%, var(--card2));
+  margin: 0;
+}
+.ds-person-card.open { border-color: color-mix(in srgb, var(--accent) 36%, var(--line)); }
+.ds-person-card .ds-row.ds-main { border: 0; background: transparent; min-height: 46px; padding: 7px 10px; border-radius: 11px; }
+.ds-person-card .ds-row.ds-main.on { background: var(--accent); color: #fff; }
+.ds-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ds-meta { font-size: 10.8px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-row.on .ds-meta { color: rgba(255, 255, 255, .86); }
+.ds-person-card .ds-subs { margin: 4px 4px 4px 16px; gap: 4px; padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--accent) 26%, var(--line)); }
+.ds-p-cls { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 4px; }
+.ds-p-chip {
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card2); color: var(--text);
+  font: inherit; font-size: 11px; font-weight: 650; padding: 3px 9px; cursor: pointer;
+}
+.ds-p-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ds-p-chip b { opacity: .85; margin-left: 2px; }
+.ds-tools.ds-tools-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px;
+}
+.ds-tools.ds-tools-grid .ds-tool {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  width: 100%; min-height: 38px; padding: 6px 10px;
+  border-radius: 12px; font-size: 11.8px; text-align: left;
+}
+.ds-tools.ds-tools-grid .ds-tool span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-tools.ds-tools-grid .ds-tool b { flex: 0 0 auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .suspect-sum::after, #drawer #tabbar button .nav-chev::after, .nav-route-group .cz-chev.nav-grp-chev::before, .ds-exp .cz-chev.ds-chev::before { transition: none !important; }
+}
+
+/* MarketPulse Pro · 7.202: fix live ticker right-edge fade/cutoff, sidebar brand clipping, and desktop group ordering */
+html body #liveBar#liveBar {
+  padding: 5px 12px !important;
+  gap: 6px !important;
+  border-top: 1px solid rgba(20, 24, 31, .08) !important;
+  border-bottom: 1px solid rgba(20, 24, 31, .1) !important;
+  box-shadow: none !important;
+}
+html body #liveBar#liveBar .lb-live {
+  padding: 4px 8px !important;
+  font-size: 10.5px !important;
+  min-height: 28px !important;
+  border: 1px solid rgba(20, 24, 31, .1) !important;
+}
+html body #liveBar#liveBar .lb-track {
+  gap: 6px !important;
+  padding: 1px 4px 1px 0 !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+html body #liveBar#liveBar .lb-track.lb-mq {
+  padding-left: 6px !important;
+  mask-image: linear-gradient(90deg, transparent 0, #000 1%, #000 99%, transparent) !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 1%, #000 99%, transparent) !important;
+}
+html body #liveBar#liveBar .lb-run { gap: 6px !important; }
+html body #liveBar#liveBar .lb-chip {
+  padding: 4px 8px !important;
+  gap: 5px !important;
+  font-size: 11.5px !important;
+  min-height: 28px !important;
+  border: 1px solid rgba(20, 24, 31, .12) !important;
+  background: #fff !important;
+}
+html body #liveBar#liveBar .lb-n { font-size: 10.5px !important; }
+html body #liveBar#liveBar .lb-c { font-size: 10.5px !important; }
+@media (min-width: 1000px) {
+  body:not(.layout-grid) #liveBar { padding-left: 14px !important; padding-right: 14px !important; }
+}
+
+/* Keep sidebar brand icon and text cleanly padded and single-line */
+#drawer { padding-left: 12px !important; padding-right: 12px !important; }
+#drawer .side-brand {
+  gap: 9px !important;
+  padding: 10px 4px 12px !important;
+  align-items: center !important;
+  margin-bottom: 8px !important;
+  overflow: visible !important;
+}
+#drawer .side-brand img {
+  width: 36px !important;
+  height: 36px !important;
+  flex: 0 0 36px !important;
+  border-radius: 10px !important;
+}
+#drawer .side-brand > div { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+#drawer .side-brand b { font-size: 14.5px !important; line-height: 1.2 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#drawer .side-brand .sb-sub { font-size: 11px !important; line-height: 1.25 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#drawer .side-brand small:last-child { font-size: 10.5px !important; line-height: 1.25 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#drawer .side-brand .side-toggle { flex: 0 0 32px !important; width: 32px !important; height: 32px !important; margin-left: 2px !important; }
+
+/* Keep desktop System & Data group card directly above its own sub-items and keep card borders visible */
+@media (min-width: 1000px) {
+  #drawer #tabbar button.nav-grp-card {
+    border: 1px solid color-mix(in srgb, var(--line) 92%, transparent) !important;
+    background: color-mix(in srgb, var(--card) 92%, var(--card2)) !important;
+    padding: 9px 10px !important;
+  }
+  #drawer #tabbar button.nav-grp-card.nav-grp-open {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line)) !important;
+    background: color-mix(in srgb, var(--accent) 7%, var(--card)) !important;
+  }
+  #drawer #tabbar button.nav-grp-card[data-tab="settings"] {
+    order: 0 !important;
+    margin-top: 7px !important;
+  }
+  #drawer #tabbar button.nav-grp-card[data-tab="settings"]::before { display: none !important; }
+  html.shell-box .topbar { box-shadow: 0 1px 0 var(--line) !important; border-radius: 0 !important; }
+}
+
+

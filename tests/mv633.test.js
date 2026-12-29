@@ -264,14 +264,14 @@ check('a damaged stored copy is ignored, never fatal', function () {
 check('the module is wired where the app needs it', function () {
   assert.ok(/js\/stocklist\.js/.test(rd('index.html')), 'index.html loads it');
   assert.ok(/'js\/stocklist\.js'/.test(rd('sw.js')) && /'data\/stock-list\.json'/.test(rd('sw.js')), 'the service worker caches both');
-  const boot = rd('js/app/boot.js');
+  const boot = rd('js/app/core/boot.js');
   assert.ok(/StockList\.load\(\)/.test(boot) && /StockList\.maybeWeekly\(\)/.test(boot), 'boot loads it and asks for the weekly refresh');
-  const forms = rd('js/app/forms.js');
+  const forms = rd('js/app/portfolio/forms.js');
   assert.ok(/StockList\.ready\(\)/.test(forms) && /StockList\.refresh\(\{\}\)/.test(forms), 'a search miss refreshes the list');
   assert.ok(/C\.localStockSearch\(q, 12\)/.test(forms), 'the older bundled map still fills any gap');
-  const set = rd('js/app/settings.js');
+  const set = rd('js/app/system/settings.js');
   assert.ok(/StockList\.info/.test(set) && /StockList\.search/.test(set), 'the re-index asks the new list first');
-  const com = rd('js/app/common.js');
+  const com = rd('js/app/core/common.js');
   assert.ok(/a source note never sits on top of "No results"/.test(com) && /keepEmpty/.test(com), 'a status note is shown, a source note is not');
 });
 

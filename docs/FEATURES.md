@@ -4,7 +4,7 @@
 Persons (individuals, HUF) hold folders (demat accounts, MF accounts, FD folders). Profiles keep PAN, bank, demat details (masked on screen and in PDFs). Every holding belongs to a folder; Home and lists filter by person or folder.
 
 ## Stocks
-- Live NSE / BSE prices (Yahoo, NSE, BSE, optional ICICI Breeze through the relay), day change ₹ and %, per-share move.
+- Live NSE / BSE prices (Yahoo, NSE, BSE, optional ICICI Breeze through the relay), day change ₹ and %, per-share move. NSE-sourced cached prices show their snapshot age after 30 minutes during market hours.
 - Holdings list, heatmap, sector view, fundamentals, news per stock.
 - **Buy more** (updates average cost) and **Sell** (realised P&L = (sell price − average cost) × qty); selling everything moves the holding to *Sold holdings* with its trades.
 - Demat SGB and bond rows are recognised (`Core.debtKind`) and kept in their own SGB / Bond screens.

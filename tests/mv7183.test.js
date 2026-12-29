@@ -1,7 +1,7 @@
 /* node tests/mv7183.test.js - 7.183: never let a price wear the word official when the app cannot stand behind it.
  *
  * Two fail-open gaps left in 7.182:
- *  1. js/app/nseclose-7-162.js official() returned true when no eod object was loaded - the one state where the screen
+ *  1. js/app/market/nseclose-7-162.js official() returned true when no eod object was loaded - the one state where the screen
  *     knows least could still call a figure the exchange's official close. It now fails closed: no file, not official,
  *     and the strip says the day's close has not been fetched.
  *  2. tools/nse-data.mjs stamped a wrong-day file honestly but still used it for the day that was asked for, without
@@ -33,7 +33,7 @@ function check(name, fn) {
 }
 
 // ---------- the real nseclose file, run against a stub window ----------
-const closeSrc = rd('js/app/nseclose-7-162.js');
+const closeSrc = rd('js/app/market/nseclose-7-162.js');
 function loadClose(eodObj, base) {
   // base is what the app's own strip and helpers look like before this file wraps them. The context's global object
   // is the window, the way it is in a browser, so the file's bare NseData / esc resolve as they do on the page.

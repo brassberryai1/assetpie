@@ -13,7 +13,7 @@ var S = { holdings: [] };
 var C = { yahooSymbol: (s) => s + '.NS', fmtNum: (v) => String(v) };
 
 function loadScreener() {
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   var fn = new Function('bi', 'esc', 'C', 'S', 'CACHE', 'DP', 'document', 'window', 'localStorage', 'toast', 'openSheet', 'fld', 'inp', '$', '$$', 'closeTop', 'renderScreener', 'httpGet', 'fetch',
     src + '\n;return {SCR_STATE:SCR_STATE, SCR_MKT:SCR_MKT, SCR_CONDS:SCR_CONDS, SCR_PRESETS:SCR_PRESETS,'
     + 'csv:scrParseCsvLine, uni500:scrUniverseNifty500, cmp:scrCmpOk, customResult:scrCustomResult,'
@@ -28,7 +28,7 @@ var K = loadScreener();
 
 check('6.78: the screen opens on his own holdings, with market as a choice', function () {
   assert.strictEqual(K.SCR_STATE.scope, 'mine');
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   assert.ok(/'mine', bi\('My holdings'/.test(src) && /'market', bi\('Market/.test(src) && /'nse', bi\('All NSE'/.test(src), 'three scopes');
   assert.ok(/data-scrscope="' \+ sc\[0\]/.test(src), 'each one is a chip');
   assert.ok(/scope === 'mine' \? bi\('Run'/.test(src), 'the button says Run on holdings and Scan now on market');
@@ -39,7 +39,7 @@ check('6.78/6.88: a market pass costs the calls the chosen screen needs, and nev
   // asked for, so cash flow, promoter holding and the quarterly checks were empty for every company in a market scan.
   // The scan now asks for what the screen needs - five endpoints for Quality + Growth, six for Stricter - and the
   // number is taken from the conditions themselves, so an endpoint no condition reads is still never fetched.
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   var m = src.match(/function scrQuoteCtx[\s\S]*?\n\}/);
   assert.ok(m, 'scrQuoteCtx exists');
   assert.ok(/var need = \(ends && ends\.length\) \? ends : SCR_ALL_ENDS;/.test(m[0]), 'the endpoint list is passed in');
@@ -49,7 +49,7 @@ check('6.78/6.88: a market pass costs the calls the chosen screen needs, and nev
 });
 
 check('6.78: the scan runs in small batches with a pause, and can be stopped', function () {
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   assert.ok(/todo\.slice\(i, i \+ 3\)/.test(src), 'three in flight');
   assert.ok(/setTimeout\(r, 220\)/.test(src), 'a pause between batches');
   assert.ok(/SCR_MKT\.stop/.test(src), 'a stop flag');
@@ -57,7 +57,7 @@ check('6.78: the scan runs in small batches with a pause, and can be stopped', f
 });
 
 check('6.78: what it reads is kept, so a second run the same day is free', function () {
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   assert.ok(/cache\[it\.isin\] && cache\[it\.isin\]\.ts > Date\.now\(\) - 20 \* 3600 \* 1000/.test(src), 'only companies not read in the last 20 hours are fetched');
   assert.ok(/window\.ScrCache\.put/.test(src), 'written to the cache');
 });
@@ -97,7 +97,7 @@ check('6.78: the Nifty 500 list is read from NSE, quoted commas and all', functi
   assert.deepStrictEqual(K.csv('"Company, Name",Industry,Symbol,Series,ISIN Code'), ['Company, Name', 'Industry', 'Symbol', 'Series', 'ISIN Code']);
   var rows = ['Company Name,Industry,Symbol,Series,ISIN Code'];
   for (var i = 0; i < 420; i++) rows.push('Company ' + i + ',Sector,SYM' + i + ',EQ,INE' + String(100000 + i) + '0101' + (i % 10));
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   var fn = new Function('bi', 'esc', 'C', 'S', 'CACHE', 'DP', 'document', 'window', 'localStorage', 'toast', 'openSheet', 'fld', 'inp', '$', '$$', 'closeTop', 'renderScreener', 'httpGet', 'fetch',
     src + '\n;return {uni500:scrUniverseNifty500};');
   var api = fn(x => x, x => x, C, S, { quotes: {} }, {}, {}, {}, LS, () => { }, () => { }, () => '', () => '', () => null, () => [], () => { }, () => { }, () => Promise.resolve(rows.join('\n')), null);
@@ -109,7 +109,7 @@ check('6.78: the Nifty 500 list is read from NSE, quoted commas and all', functi
 });
 
 check('6.78: a short list is refused instead of screening a fraction of the market', function () {
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   var fn = new Function('bi', 'esc', 'C', 'S', 'CACHE', 'DP', 'document', 'window', 'localStorage', 'toast', 'openSheet', 'fld', 'inp', '$', '$$', 'closeTop', 'renderScreener', 'httpGet', 'fetch',
     src + '\n;return {uni500:scrUniverseNifty500};');
   var api = fn(x => x, x => x, C, S, { quotes: {} }, {}, {}, {}, LS, () => { }, () => { }, () => '', () => '', () => null, () => [], () => { }, () => { }, () => Promise.resolve('a,b\n1,2'), null);
@@ -153,7 +153,7 @@ check('6.78: a passing custom row shows the number, the operator and his thresho
 });
 
 check('6.78: the builder writes through the same condition list the presets use', function () {
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   assert.ok(/function openScreenBuilder/.test(src), 'the builder exists');
   // 6.92: the builder draws the catalogue from SCR_GROUPS and looks every id up in SCR_CONDS, so the list is still one
   assert.ok(/var SCR_GROUPS = \[/.test(src) && /SCR_CONDS\[cid\]/.test(src), 'its conditions come from the one list');
@@ -163,7 +163,7 @@ check('6.78: the builder writes through the same condition list the presets use'
 
 // ---------------- the row that printed undefined/undefined ----------------
 function loadRow() {
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   var fn = new Function('bi', 'esc', 'C', 'S', 'CACHE', 'DP', 'document', 'window', 'localStorage', 'toast', 'openSheet', 'fld', 'inp', '$', '$$', 'closeTop', 'renderScreener', 'httpGet', 'fetch',
     src + '\n;return {rowHtml:scrRowHtml, rowResult:scrRowResult, holdings:scrHoldings, CONDS:SCR_CONDS};');
   return fn(x => x, x => x, C, S, { quotes: {} }, {}, { querySelectorAll: () => [] }, {}, LS, () => { }, () => { }, () => '', () => '', () => null, () => [], () => { }, () => { }, null, null);
@@ -196,7 +196,7 @@ check('6.78: a holding whose symbol is really its ISIN is shown by its name', fu
 
 
 check('6.78: a row that could not be read says why, in two or three words', function () {
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   assert.ok(/function scrWhyShort/.test(src), 'a short reason for each case');
   assert.ok(/token refused/.test(src) && /rate limit/.test(src) && /no fundamentals/.test(src), 'token, rate limit, no data');
   var html = R.rowHtml({ symbol: 'X', name: 'X', failed: true, why: 'empty', reason: 'Upstox has no fundamentals for this ISIN' }, 0, { en: 'x', hi: 'x' });
@@ -205,7 +205,7 @@ check('6.78: a row that could not be read says why, in two or three words', func
 });
 
 check('6.78: stopping a scan keeps what it read and marks the result partial', function () {
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   assert.ok(/window\.ScrCache\.put\(it\.isin, rec\)/.test(src), 'each company is stored the moment it is read');
   assert.ok(/stopped: !!SCR_MKT\.stop/.test(src), 'the stop is recorded in the scan meta');
   assert.ok(/PARTIAL/.test(src), 'and the card calls it partial');
@@ -218,7 +218,7 @@ check('6.78: stopping a scan keeps what it read and marks the result partial', f
 });
 
 check('6.78: progress is a count, not a spinner', function () {
-  var src = rd('js/app/screener.js');
+  var src = rd('js/app/research/screener.js');
   // 6.95: the ring carries the share and the counts are printed beside it - "done of total companies read"
   assert.ok(/SCR_MKT\.done \+ ' of ' \+ \(SCR_MKT\.total \|\| '\?'\) \+ ' companies read'/.test(src), 'done of total while it runs');
   assert.ok(/SCR_MKT\.stop = true/.test(src), 'and a stop button while it runs');

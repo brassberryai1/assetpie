@@ -8,7 +8,7 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var src = rd('js/app/profiles.js');
+var src = rd('js/app/portfolio/profiles.js');
 function load() {
   var stub = "var window={},document={getElementById:function(){return null;},querySelectorAll:function(){return [];},querySelector:function(){return null;},addEventListener:function(){}};"
     + "var S={persons:[],holdings:[],settings:{}};var C={uid:function(){return 'x';},fmtDate:function(x){return x;}};"
@@ -17,7 +17,7 @@ function load() {
     + "function requirePin(){}function initials(){return '';}function entityBadge(){return '';}function txt(){return '';}"
     + "function inp(){return '';}function fld(){return '';}function confirmBox(){}function picker(){}function render(){}"
     + "function bi(a,b){return a;}var tab='';var HI=false;";
-  var title = rd('js/app/common.js').match(/function titleCase\(s\)[^\n]*\n/)[0];
+  var title = rd('js/app/core/common.js').match(/function titleCase\(s\)[^\n]*\n/)[0];
   return new Function(stub + '\n' + title + '\n' + src + '\n;return {parseIdDoc:parseIdDoc,idAddress:idAddress,isNameLineAny:isNameLineAny};')();
 }
 var API = load();

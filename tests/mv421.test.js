@@ -30,9 +30,9 @@ check('price alerts: storage, check, re-arm, notification and UI are wired', fun
   assert.ok(/delete a\.fired; delete a\.firedPrice/.test(app), 'alert re-arm missing');
   assert.ok(/S\.alerts = alerts\(\)\.filter/.test(app), 'alert delete missing');
   // checked after refreshes and on foreground
-  var prices = fs.readFileSync(path.join(root, 'js/app/prices.js'), 'utf8');
+  var prices = fs.readFileSync(path.join(root, 'js/app/market/prices.js'), 'utf8');
   assert.ok((prices.match(/checkPriceAlerts\(\)/g) || []).length >= 2, 'prices.js does not check alerts after refresh');
-  var boot = fs.readFileSync(path.join(root, 'js/app/boot.js'), 'utf8');
+  var boot = fs.readFileSync(path.join(root, 'js/app/core/boot.js'), 'utf8');
   assert.ok(boot.indexOf('checkPriceAlerts()') > 0, 'boot.js foreground check missing');
   // alert condition logic, evaluated from the shipped source
   var src = app.match(/function alertHit\(a, price\) \{[^\n]*\}/)[0];
@@ -42,13 +42,13 @@ check('price alerts: storage, check, re-arm, notification and UI are wired', fun
 });
 
 check('alerts.js is eager, precached and the dashboard shows the cards', function () {
-  assert.ok(html.indexOf('<script src="js/app/alerts.js"></script>') > 0, 'alerts.js not in index.html');
-  assert.ok(sw.indexOf("'js/app/alerts.js'") > 0, 'alerts.js not precached');
-  var home = fs.readFileSync(path.join(root, 'js/app/home.js'), 'utf8');
+  assert.ok(html.indexOf('<script src="js/app/system/alerts.js"></script>') > 0, 'alerts.js not in index.html');
+  assert.ok(sw.indexOf("'js/app/system/alerts.js'") > 0, 'alerts.js not precached');
+  var home = fs.readFileSync(path.join(root, 'js/app/portfolio/home.js'), 'utf8');
   assert.ok(home.indexOf('priceAlertsCardHtml()') > 0 && home.indexOf('eveningSummaryCardHtml()') > 0, 'dashboard cards missing');
-  var hold = fs.readFileSync(path.join(root, 'js/app/holdings.js'), 'utf8');
+  var hold = fs.readFileSync(path.join(root, 'js/app/portfolio/holdings.js'), 'utf8');
   assert.ok(hold.indexOf('bindAlertRows(el)') > 0 && hold.indexOf('bindSummaryActs(el)') > 0, 'bindCommon wiring missing');
-  var rem = fs.readFileSync(path.join(root, 'js/app/reminders.js'), 'utf8');
+  var rem = fs.readFileSync(path.join(root, 'js/app/system/reminders.js'), 'utf8');
   assert.ok(rem.indexOf('alertsListHtml()') > 0 && rem.indexOf('snapshotCardHtml()') > 0, 'Alerts screen sections missing');
 });
 
@@ -61,7 +61,7 @@ check('evening summary + WhatsApp snapshot builders exist with share targets', f
 });
 
 check('news: key-event flag and Results & dividends filter', function () {
-  var news = fs.readFileSync(path.join(root, 'js/app/news.js'), 'utf8');
+  var news = fs.readFileSync(path.join(root, 'js/app/market/news.js'), 'utf8');
   assert.ok(news.indexOf('NEWS_KEY') > 0 && news.indexOf('function isKeyNews') > 0, 'key flag missing');
   assert.ok(news.indexOf('data-nk="1"') > 0 && news.indexOf('all.filter(isKeyNews)') > 0, 'filter chip missing');
   var src = news.match(/var NEWS_KEY = \/[^/]*\/i;/)[0];
@@ -71,7 +71,7 @@ check('news: key-event flag and Results & dividends filter', function () {
 });
 
 check('tax view: per family member capital gains table', function () {
-  var an = fs.readFileSync(path.join(root, 'js/app/analysis.js'), 'utf8');
+  var an = fs.readFileSync(path.join(root, 'js/app/research/analysis.js'), 'utf8');
   assert.ok(an.indexOf('Capital gains by family member') > 0, 'table missing');
   assert.ok(an.indexOf('Math.max(0, ltNet - 125000) * 0.125') > 0 && an.indexOf('Math.max(0, stNet) * 0.20') > 0, 'tax estimate missing');
 });

@@ -10,7 +10,7 @@ var root = path.join(__dirname, '..'), rd = function (f) { return fs.readFileSyn
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
-var html = rd('index.html'), scan = rd('js/app/fdscan.js'), prof = rd('js/app/profiles.js'), sw = rd('sw.js');
+var html = rd('index.html'), scan = rd('js/app/portfolio/fdscan.js'), prof = rd('js/app/portfolio/profiles.js'), sw = rd('sw.js');
 
 check('6.73: the policy allows WebAssembly, which the scanner is written in', function () {
   var csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];

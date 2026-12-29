@@ -1,0 +1,20 @@
+{
+  "name": "marketpulse-pro",
+  "version": "7.202.0",
+  "private": true,
+  "description": "MarketPulse Pro: track family stocks, mutual funds, FDs and more. Data stays on your device.",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -e \"const fs=require('fs'); ['index.html','sw.js','manifest.webmanifest','css/all.css','js/app.js'].forEach(f=>{if(!fs.existsSync(f)) throw new Error('Missing '+f)}); console.log('Build check passed (static PWA).');\"",
+    "lint": "bash -c 'bad=0; for f in server.js sw.js js/*.js $(find js/app -name \"*.js\" | sort); do node --check \"$f\" || bad=1; done; exit $bad'",
+    "test": "bash -c 'mkdir -p /tmp/t && for t in tests/*.test.js; do node \"$t\" || exit 1; done'"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

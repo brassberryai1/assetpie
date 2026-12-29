@@ -15,7 +15,7 @@ function checkAsync(name, fn) {
   pending.push(p);
   return p;
 }
-var src = rd('js/app/upstox.js'), px = rd('js/app/prices.js'), set = rd('js/app/settings.js');
+var src = rd('js/app/market/upstox.js'), px = rd('js/app/market/prices.js'), set = rd('js/app/system/settings.js');
 var TOKEN = 'TESTTOKEN0123456789abcdefghij', PASS = 'passcode-1234';
 
 function makeStore() {
@@ -179,8 +179,8 @@ checkAsync('a rejected token is reported without the token in the message', func
 });
 
 check('index.html loads the adapter, and the service worker precaches it', function () {
-  assert.ok(/<script src="js\/app\/upstox\.js"(?:\s+defer)?><\/script>/.test(rd('index.html')));
-  assert.ok(rd('sw.js').indexOf("'js/app/upstox.js'") > 0);
+  assert.ok(/<script src="js\/app\/market\/upstox\.js"(?:\s+defer)?><\/script>/.test(rd('index.html')));
+  assert.ok(rd('sw.js').indexOf("'js/app/market/upstox.js'") > 0);
 });
 
 check('the source order lives in one place, Upstox first with the public route as fallback', function () {
@@ -270,8 +270,8 @@ check('a stock with no price says so, and an older price is never shown as today
   assert.ok(/istDayKey\(q\.time\) === istDayKey\(Date\.now\(\)\)/.test(stamp));
   assert.ok(/pxAge\(q\.time\)/.test(stamp), '6.26: every price carries its age');
   assert.ok(/bi\('Old price', 'पुराना भाव'\)/.test(stamp), 'and an old one says so in both languages');
-  assert.ok(rd('js/app/holdings.js').indexOf('priceStamp(CACHE.quotes[ysPx], ysPx)') > 0);
-  assert.ok(rd('js/app/detail.js').indexOf('priceStamp(q, ys)') > 0);
+  assert.ok(rd('js/app/portfolio/holdings.js').indexOf('priceStamp(CACHE.quotes[ysPx], ysPx)') > 0);
+  assert.ok(rd('js/app/portfolio/detail.js').indexOf('priceStamp(q, ys)') > 0);
 });
 
 check('version sync', function () {

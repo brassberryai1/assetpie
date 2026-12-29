@@ -25,7 +25,7 @@ function check(name, fn) {
   catch (e) { bad++; console.log('FAIL ' + name + ': ' + (e.stack || e.message)); }
 }
 
-const shell = rd('js/app/shell.js');
+const shell = rd('js/app/core/shell.js');
 const css = rd('css/app.css');
 const all = rd('css/all.css');
 

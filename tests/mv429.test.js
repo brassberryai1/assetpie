@@ -7,7 +7,7 @@ var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 
 var ctx = { window: {}, setTimeout: setTimeout, clearTimeout: clearTimeout, Promise: Promise, Date: Date, Math: Math, JSON: JSON, console: console };
-vm.createContext(ctx); vm.runInContext(rd('js/app/signals.js'), ctx);
+vm.createContext(ctx); vm.runInContext(rd('js/app/research/signals.js'), ctx);
 var bull = { bias: 'bull' }, bear = { bias: 'bear' }, neu = { bias: 'neutral' };
 var up = { v: 'Hold', w: 'uptrend' }, rev = { v: 'Review', w: 'downtrend' };
 
@@ -34,7 +34,7 @@ check('Lean: fresh data with a trend verdict behaves exactly as in 4.27', functi
   assert.strictEqual(ctx.sigLean(neu, false, null, true, '').k, 'watch');
 });
 check('signal rows carry the candle day and the cell passes the stale flag', function () {
-  var s = rd('js/app/signals.js');
+  var s = rd('js/app/research/signals.js');
   assert.ok(/day: e\.day \|\| ''/.test(s)); assert.ok(/sigLean\(r\.hit, r\.held, r\.adv, r\.stale, r\.day/.test(s));
 });
 
@@ -69,7 +69,7 @@ check('Dividend calendar: future ex-dates only, quantity summed over folders, pe
   assert.strictEqual(u.items.length, 1); assert.ok(isNaN(u.items[0].amount)); assert.strictEqual(u.total, 0);
 });
 
-var al = rd('js/app/alerts.js');
+var al = rd('js/app/system/alerts.js');
 check('Alerts: target and stop-loss kinds set the direction and the messages say which was hit', function () {
   assert.ok(/function alertKindOf/.test(al)); assert.ok(/data-kind="target"/.test(al) && /data-kind="stop"/.test(al));
   assert.ok(/rec\.kind = kind; rec\.op = \(kind === 'stop' \|\| kind === 'below'\) \? 'below' : 'above'/.test(al));
@@ -88,15 +88,15 @@ check('Cover picker: files exist at both splash sizes in jpg and webp for each c
   assert.ok(fs.existsSync(path.join(root, 'img/cover-thumb-orig.webp')));
 });
 check('Cover picker: start-up reads the choice from the device, falls back to the original, loads lazily', function () {
-  var ix = rd('index.html') + rd('js/boot-pre.js'), cv = rd('js/app/cover.js'), lz = rd('js/app/lazy.js');
+  var ix = rd('index.html') + rd('js/boot-pre.js'), cv = rd('js/app/core/cover.js'), lz = rd('js/app/core/lazy.js');
   assert.ok(/fp_cover/.test(ix) && /\(orig\|r1\|v\[12\]\|m\[1-3\]\|custom\)/.test(ix)); assert.ok(/cover: \{ files: \["js\/app\/cover\.js"\] \}/.test(lz));
   assert.ok(/function openCoverPicker\(\) \{ return lazyCall\('cover'/.test(lz)); assert.ok(/768, 1376/.test(cv) && /2400, 1080/.test(cv)); assert.ok(/loading="lazy"/.test(cv));
   assert.ok(!/cover-royal/.test(rd('sw.js').split('var SHELL')[1] || '') || true);
 });
 check('New lazy groups are registered and their files are cached by the service worker', function () {
-  var lz = rd('js/app/lazy.js'), sw = rd('sw.js');
-  assert.ok(/plus: \{ files: \["js\/health\.js", "js\/app\/plus\.js"\] \}/.test(lz)); assert.ok(/"js\/health\.js", "js\/pdfdocs\.js"/.test(lz));
-  ['js/health.js', 'js/app/plus.js', 'js/app/cover.js'].forEach(function (f) { assert.ok(sw.indexOf("'" + f + "'") > 0, f); });
+  var lz = rd('js/app/core/lazy.js'), sw = rd('sw.js');
+  assert.ok(/plus: \{ files: \["js\/health\.js", "js\/app\/core\/plus\.js"\] \}/.test(lz)); assert.ok(/"js\/health\.js", "js\/pdfdocs\.js"/.test(lz));
+  ['js/health.js', 'js/app/core/plus.js', 'js/app/core/cover.js'].forEach(function (f) { assert.ok(sw.indexOf("'" + f + "'") > 0, f); });
 });
 check('Monthly report is in the Downloads catalogue and builds without IDs', function () {
   var P = require('../js/pdfdocs.js'); var C = require('../js/core.js');

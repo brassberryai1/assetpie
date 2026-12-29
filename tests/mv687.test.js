@@ -15,7 +15,7 @@ var assert = require('assert'), fs = require('fs'), path = require('path');
 var fails = 0;
 function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + ': ' + e.message); } }
 var root = path.join(__dirname, '..');
-var SRC = fs.readFileSync(path.join(root, 'js/app/screener.js'), 'utf8');
+var SRC = fs.readFileSync(path.join(root, 'js/app/research/screener.js'), 'utf8');
 
 // the grouping, lifted out of the module exactly as the app runs it
 var gsrc = SRC.match(/function scrScoreGroups\(rows\) \{[\s\S]*?\n\}/)[0];

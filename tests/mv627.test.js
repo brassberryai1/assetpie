@@ -13,14 +13,14 @@ function check(name, fn) {
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
 
-var home = rd('js/app/home.js');
+var home = rd('js/app/portfolio/home.js');
 var css = rd('css/app.css');
 var app = rd('js/app.js');
 
 // ---- load the real event functions out of home.js, with only the app around them stubbed ----
 var start = home.indexOf('function rowSyms(');
 var end = home.indexOf('function insightHtml(');
-assert(start > 0 && end > start, 'the event functions are still in js/app/home.js');
+assert(start > 0 && end > start, 'the event functions are still in js/app/portfolio/home.js');
 var src = home.slice(start, end);
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
 function make(lang, holdings, events) {
@@ -120,7 +120,7 @@ check('the panel reads in his language, and there is no Roman-script Hindi', fun
 
 // ---- the screen it lands on ----
 check('every screen that lists events uses the same row, so none is left dead', function () {
-  var reports = rd('js/app/reports.js');
+  var reports = rd('js/app/research/reports.js');
   assert(home.indexOf('up2.slice(0, 8).map(eventHtml)') > 0, 'Home');
   assert(reports.indexOf('upcoming.map(eventHtml)') > 0 && reports.indexOf('up.slice(0, 12).map(eventHtml)') > 0, 'Reports');
   assert((home.match(/eventHtml/g) || []).length === 2, 'one builder, one place that calls it');

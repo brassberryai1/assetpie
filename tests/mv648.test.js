@@ -23,15 +23,15 @@ const TOKENS = {
   satrana: ['#043934', '#0E5F56', '#C49A5B', '#FCECD5'],
   olivecitron: ['#2A2621', '#6D6F66', '#C9C555', '#E8E6DC']
 };
-const shell = rd('js/app/shell.js');
+const shell = rd('js/app/core/shell.js');
 const css = rd('css/kits-6-47-sculpted.css');
 const dcss = rd('css/dial-detail-6-48.css');
-const dial = rd('js/app/dial.js');
-const home = rd('js/app/home.js');
-const hold = rd('js/app/holdings.js');
+const dial = rd('js/app/portfolio/dial.js');
+const home = rd('js/app/portfolio/home.js');
+const hold = rd('js/app/portfolio/holdings.js');
 const idx = rd('index.html');
 const sw = rd('sw.js');
-const common = rd('js/app/common.js');
+const common = rd('js/app/core/common.js');
 
 check('1. the seven themes are in THEMES, on the Dial layout, with a tabs menu', function () {
   SEVEN.forEach(id => {
@@ -81,10 +81,10 @@ check('5. the nine ids are the "New" group, and nothing else moved into it', fun
 
 check('6. the new sheet and the new script are linked and precached', function () {
   assert.ok(idx.indexOf('css/kits-6-47-sculpted.css') > 0 && idx.indexOf('css/dial-detail-6-48.css') > 0, 'both sheets are linked');
-  assert.ok(idx.indexOf('js/app/dial.js') > 0, 'the dial module is loaded');
+  assert.ok(idx.indexOf('js/app/portfolio/dial.js') > 0, 'the dial module is loaded');
   assert.ok(sw.indexOf("'css/kits-6-47-sculpted.css'") > 0 && sw.indexOf("'css/dial-detail-6-48.css'") > 0, 'both sheets are precached');
-  assert.ok(sw.indexOf("'js/app/dial.js'") > 0, 'the dial module is precached');
-  assert.ok(idx.indexOf('js/app/dial.js') > idx.indexOf('js/app/home.js'), 'dial.js loads after home.js');
+  assert.ok(sw.indexOf("'js/app/portfolio/dial.js'") > 0, 'the dial module is precached');
+  assert.ok(idx.indexOf('js/app/portfolio/dial.js') > idx.indexOf('js/app/portfolio/home.js'), 'dial.js loads after home.js');
 });
 
 check('7. five orbs, and the class each one picks is a real class filter', function () {

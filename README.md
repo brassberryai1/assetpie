@@ -1,8 +1,12 @@
-# MarketPulse Pro (web app) v7.198
+# MarketPulse Pro (web app) v7.203
 
 **MarketPulse Pro** · Portfolio tracker
 
 Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all data stays in the browser on the device; optional account (2.9.0) keeps an encrypted copy in the user's own Google Drive (no server).
+
+## New in 7.203
+
+7.203: After the 3:30 close the app no longer puts the previous day's bhavcopy close on your holdings. Until the day's own bhavcopy is published (about 6:45 pm) it keeps the session's own prices with their times, asks once for the session's closing quote so every row ends on the same figure, counts a last tick at 15:29 as the session's close, and swaps in the official close the moment it arrives. Day P&L reads a dash instead of Rs 0 when today's move is not known. A holding with no average cost saved now says so where the 0 was, and its gain is no longer counted as profit in the P&L total. CYIENT DLM gets its small-cap bucket.
 
 ## New in 7.191
 

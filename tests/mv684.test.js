@@ -109,7 +109,7 @@ check('the constructed advices still read their holders', function () {
 
 // ---------- the duplicate check runs as the form is filled (6.84) ----------
 var rd = function (f) { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); };
-var SCAN = rd('js/app/fdscan.js'), FORM = rd('js/app/forms.js');
+var SCAN = rd('js/app/portfolio/fdscan.js'), FORM = rd('js/app/portfolio/forms.js');
 check('the form checks for a duplicate the moment the scan fills it', function () {
   assert.ok(/function fdLiveDup\(/.test(SCAN), 'fdLiveDup is defined');
   assert.ok(/st\.scanned = true;\s*\n\s*if \(typeof fdLiveDup === 'function'\) fdLiveDup\(body, h, st\.isNew !== false, st\);/.test(SCAN), 'the scan runs the check');

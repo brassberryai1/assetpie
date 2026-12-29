@@ -14,9 +14,9 @@ function check(name, fn) { try { fn(); console.log('ok   ' + name); } catch (e) 
 var NEW5 = ['rosecream', 'maroonglass', 'bronzepaper', 'navyteal', 'tangerine'];
 var HIDDEN = ['slate', 'coral', 'sage', 'vcream', 'forest', 'ledger'];
 
-var commonSrc = rd('js/app/common.js');
-var themeSrc = rd('js/app/themes.js');
-var shellSrc = rd('js/app/shell.js');
+var commonSrc = rd('js/app/core/common.js');
+var themeSrc = rd('js/app/core/themes.js');
+var shellSrc = rd('js/app/core/shell.js');
 var kitSrc = themeSrc.slice(themeSrc.indexOf('var THEME_KITS = ['), themeSrc.indexOf('function themesPickerHtml'));
 
 function arrayLiteral(src, name) {

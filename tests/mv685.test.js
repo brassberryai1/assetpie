@@ -61,7 +61,7 @@ check('a receipt with no number at all still matches a numbered stored FD on the
 check('a renewal is never matched: the caller skips the check for it', function () {
   var r = { id: 'n', type: 'fd', fdNo: 'SFL-70060646', renewedFrom: 'old', bank: 'Shriram Finance', principal: 93514, startDate: '2026-12-09' };
   assert.ok(C.fdDuplicateIn(SAVED_NUMBER, r), 'the core still reports the match; the form is what exempts a renewal');
-  assert.ok(/h && h\.renewedFrom/.test(rd('js/app/fdscan.js')), 'and the form does exempt it');
+  assert.ok(/h && h\.renewedFrom/.test(rd('js/app/portfolio/fdscan.js')), 'and the form does exempt it');
 });
 
 // ---------- when the check could not be made ----------
@@ -83,7 +83,7 @@ check('no number but a triple: certain (it compares against every row)', functio
 });
 
 // ---------- the form says so instead of staying silent ----------
-var SCAN = rd('js/app/fdscan.js'), FORM = rd('js/app/forms.js');
+var SCAN = rd('js/app/portfolio/fdscan.js'), FORM = rd('js/app/portfolio/forms.js');
 check('the form passes the stored FDs to the check', function () {
   assert.ok(/C\.fdDupUnknown\(cand, S\.holdings\)/.test(SCAN), 'scan side');
   assert.ok(/C\.fdDupUnknown\(h, S\.holdings\)/.test(FORM), 'Add side');

@@ -12,7 +12,7 @@ function check(name, fn) { fn(); n++; console.log('ok ' + n + ' - ' + name); }
 
 const lay = rd('css/layout-dial.css');
 const kits = rd('css/kits-6-45.css');
-const home = rd('js/app/home.js');
+const home = rd('js/app/portfolio/home.js');
 
 check('1. the card layout has an index panel rule of its own', function () {
   assert.ok(/body\.layout-hero \.dd-nifty \{ display: grid;/.test(lay), 'layout-hero shows .dd-nifty');

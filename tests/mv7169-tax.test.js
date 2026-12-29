@@ -55,7 +55,7 @@ check('ltcgMeter handles empty fy cleanly', function () {
 });
 
 check('openTaxHelper wires meter and tax-loss harvesting card with escaping', function () {
-  const src = rd('js/app/v5.js');
+  const src = rd('js/app/core/v5.js');
   assert.ok(/V5\.taxHarvestCandidates\(/.test(src), 'calls V5.taxHarvestCandidates');
   assert.ok(/LTCG Exemption Meter/.test(src), 'renders exemption meter');
   assert.ok(/Tax-Loss Harvesting/.test(src), 'renders harvesting section');

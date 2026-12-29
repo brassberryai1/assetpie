@@ -14,7 +14,7 @@ function check(name, fn) {
 function assert(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
 
 var css = rd('css/app.css');
-var nav = rd('js/app/nav.js');
+var nav = rd('js/app/core/nav.js');
 var tabCss = css.slice(css.indexOf('.sp-tab {'), css.indexOf('@media (prefers-reduced-motion: reduce) { body.sp-pulse .sp-tab::before'));
 var tabMarkup = nav.slice(nav.indexOf('class="sp-tab"'), nav.indexOf('class="sp-tab"') + 400);
 

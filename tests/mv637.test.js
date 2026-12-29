@@ -49,7 +49,7 @@ check('new boot scripts and kits-6-37.css exist and are precached in sw.js SHELL
 
 check('PBKDF2 uses 600,000 rounds for new records while honoring stored iter for older backups', function () {
   const sec = rd('js/secure.js');
-  const upx = rd('js/app/upstox.js');
+  const upx = rd('js/app/market/upstox.js');
   assert.ok(/const ITER = 600000;/.test(sec), 'secure.js ITER = 600000');
   assert.ok(/const ITER = 600000;/.test(upx), 'upstox.js ITER = 600000');
   assert.ok(/env\.iter \|\| ITER/.test(sec), 'decryptText honors stored env.iter');

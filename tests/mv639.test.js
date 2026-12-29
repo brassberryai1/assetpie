@@ -56,16 +56,16 @@ check('every identifier that touches saved data or the Drive backup is unchanged
   has('js/vault.js', "'dugar_portfolio_vault'");
   has('js/account.js', "'dugar_portfolio_keys'", "'dugar-sync'", 'dugar-portfolio-account');
   has('js/secure.js', "'dugar-enc'", 'dugar-portfolio-vault', "opts.userName || 'dugar-portfolio'");
-  has('js/app/account.js', "app: 'DugarPortfolio'");
-  has('js/app/settings.js', "app: 'DugarPortfolio'");
+  has('js/app/system/account.js', "app: 'DugarPortfolio'");
+  has('js/app/system/settings.js', "app: 'DugarPortfolio'");
   has('js/app.js', "app: 'DugarPortfolio'");
-  has('js/app/reminders.js', '@dugar-portfolio');
-  has('js/app/upstox.js', 'marketview-upstox', 'marketview-upstox-token-v1');
+  has('js/app/system/reminders.js', '@dugar-portfolio');
+  has('js/app/market/upstox.js', 'marketview-upstox', 'marketview-upstox-token-v1');
   has('sw.js', "k.indexOf('b2-web-') === 0", "var VERSION = 'b2-web-v");
   has('relay/wrangler.toml', 'dugar-relay');
   // the state key and the other browser keys keep their names too
   ['fp_state_v1', 'fp_cache_v1', 'fp_cover', 'fp_ui_hint', 'fp_upstox_lock_v1', 'b2_bars'].forEach(k => {
-    const found = ['js/app.js', 'js/core.js', 'js/barstore.js', 'js/app/upstox.js', 'js/app/cover.js', 'js/app/shell.js']
+    const found = ['js/app.js', 'js/core.js', 'js/barstore.js', 'js/app/market/upstox.js', 'js/app/core/cover.js', 'js/app/core/shell.js']
       .some(rel => rd(rel).indexOf(k) >= 0);
     assert.ok(found, k + ' still used by name');
   });

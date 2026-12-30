@@ -29,26 +29,26 @@ var WORLD_CACHE_KEY = 'fp_calls_world_v1';
 // Note: global houses publish India calls primarily via news feeds (Moneycontrol, ET Markets, CNBC-TV18, NDTV Profit),
 // not free public tables, so every house card links to a live India-filtered news search and never fabricates calls.
 var CALLS_WORLD_TOP = [
-  { name: 'Jefferies', region: 'USA', match: /jefferies/i },
-  { name: 'Nomura', region: 'Japan', match: /nomura/i },
-  { name: 'Goldman Sachs', region: 'USA', match: /goldman/i },
-  { name: 'Morgan Stanley', region: 'USA', match: /morgan stanley/i },
-  { name: 'CLSA', region: 'Hong Kong', match: /\bclsa\b/i },
-  { name: 'J.P. Morgan', region: 'USA', match: /j\.?\s*p\.?\s*morgan|jpmorgan/i },
-  { name: 'Citi', region: 'USA', note: 'Citigroup', match: /\bciti\b|citigroup/i },
-  { name: 'UBS', region: 'Switzerland', note: 'Credit Suisse merged into UBS', match: /\bubs\b|credit suisse/i },
-  { name: 'Macquarie', region: 'Australia', match: /macquarie/i },
-  { name: 'BofA Securities', region: 'USA', note: 'Bank of America', match: /bofa|bank of america|merrill/i },
-  { name: 'HSBC', region: 'UK / Hong Kong', match: /\bhsbc\b/i },
-  { name: 'Bernstein', region: 'USA', match: /bernstein/i }
+  { name: 'Jefferies', site: 'https://www.jefferies.com/', region: 'USA', match: /jefferies/i },
+  { name: 'Nomura', site: 'https://www.nomura.com/', region: 'Japan', match: /nomura/i },
+  { name: 'Goldman Sachs', site: 'https://www.goldmansachs.com/', region: 'USA', match: /goldman/i },
+  { name: 'Morgan Stanley', site: 'https://www.morganstanley.com/', region: 'USA', match: /morgan stanley/i },
+  { name: 'CLSA', site: 'https://www.clsa.com/', region: 'Hong Kong', match: /\bclsa\b/i },
+  { name: 'J.P. Morgan', site: 'https://www.jpmorgan.com/', region: 'USA', match: /j\.?\s*p\.?\s*morgan|jpmorgan/i },
+  { name: 'Citi', site: 'https://www.citigroup.com/', region: 'USA', note: 'Citigroup', match: /\bciti\b|citigroup/i },
+  { name: 'UBS', site: 'https://www.ubs.com/', region: 'Switzerland', note: 'Credit Suisse merged into UBS', match: /\bubs\b|credit suisse/i },
+  { name: 'Macquarie', site: 'https://www.macquarie.com/', region: 'Australia', match: /macquarie/i },
+  { name: 'BofA Securities', site: 'https://business.bofa.com/', region: 'USA', note: 'Bank of America', match: /bofa|bank of america|merrill/i },
+  { name: 'HSBC', site: 'https://www.hsbc.com/', region: 'UK / Hong Kong', match: /\bhsbc\b/i },
+  { name: 'Bernstein', site: 'https://www.bernstein.com/', region: 'USA', match: /bernstein/i }
 ];
 var CALLS_WORLD_MORE = [
-  { name: 'Investec', region: 'UK / South Africa', note: 'Active on midcaps & financials', match: /investec/i },
-  { name: 'BNP Paribas', region: 'France', match: /bnp\s*paribas/i },
-  { name: 'Barclays', region: 'UK', match: /barclays/i },
-  { name: 'Deutsche Bank', region: 'Germany', match: /deutsche/i },
-  { name: 'Daiwa', region: 'Japan', match: /daiwa/i },
-  { name: 'Société Générale', region: 'France', match: /soci[eé]t[eé]\s*g[eé]n[eé]rale|socgen/i }
+  { name: 'Investec', site: 'https://www.investec.com/', region: 'UK / South Africa', note: 'Active on midcaps & financials', match: /investec/i },
+  { name: 'BNP Paribas', site: 'https://group.bnpparibas/en/', region: 'France', match: /bnp\s*paribas/i },
+  { name: 'Barclays', site: 'https://home.barclays/', region: 'UK', match: /barclays/i },
+  { name: 'Deutsche Bank', site: 'https://www.db.com/', region: 'Germany', match: /deutsche/i },
+  { name: 'Daiwa', site: 'https://www.daiwa-grp.jp/english/', region: 'Japan', match: /daiwa/i },
+  { name: 'Société Générale', site: 'https://www.societegenerale.com/en', region: 'France', match: /soci[eé]t[eé]\s*g[eé]n[eé]rale|socgen/i }
 ];
 var CALLS_WORLD_ALL = CALLS_WORLD_TOP.concat(CALLS_WORLD_MORE);
 
@@ -87,6 +87,7 @@ function callsWorldHouseRowHtml(h, list, active) {
     + '<div class="cl-main"><div class="cl-name">' + esc(h.name) + '</div>'
     + '<div class="cl-meta">' + esc(meta) + '</div></div>'
     + '<div class="cl-wacts">' + filterBtn
+    + (h.site ? '<a class="cl-go" href="' + esc(h.site) + '" target="_blank" rel="noopener" title="Open ' + esc(h.name) + '\u2019s own site">Open \u2197</a>' : '')
     + '<a class="cl-go" href="' + esc(callsWorldNewsUrl(h.name)) + '" target="_blank" rel="noopener">India calls \u2197</a></div></div>';
 }
 function callsWorldTopChipsHtml(list, active) {
@@ -177,6 +178,43 @@ function callsParseWorld(html, docFor) {
     sources: [{ name: WORLD_SRC_NAME, url: WORLD_SRC_URL }] };
 }
 
+// 7.206: a failed read never leaves a dead screen. The last good read on this device is used first, then the dated
+// copy read on this device; the screen says which one it is showing and from when. Nothing is invented.
+function callsWorldFallback(reason) {
+  CALLS.worldErr = reason || 'the page could not be reached';
+  CALLS.worldStale = '';
+  var held = null;
+  try { held = JSON.parse(localStorage.getItem(WORLD_CACHE_KEY) || 'null'); } catch (e) { held = null; }
+  if (held && held.calls && held.calls.length) { CALLS.world = held; CALLS.worldStale = 'device'; return held; }
+  return null;
+}
+function callsWorldStaleHtml(d) {
+  if (!CALLS.worldStale) return '';
+  return '<div class="cl-cov cl-stale">' + esc('The live read failed just now. Showing the last copy read on this device, from ' + callsFmtLong(d.asOf) + '. The Indian list is unaffected.') + '</div>';
+}
+
+// 7.210: two routes, in this order. First the page itself; if that host cannot be reached from this network - his phone
+// cannot reach it at all while the same URL answers from elsewhere - the free public relay the app already uses for NSE
+// and BSE quotes reads the same page and hands back its HTML, so the same parser reads it. Same source, same date, and
+// the screen says when the relay was the route. Nothing is stored in the build either way.
+var WORLD_RELAY = 'https://r.jina.ai/';
+function callsWorldRead() {
+  function parse(html, what) {
+    var d = callsParseWorld(html);
+    if (!d) throw new Error(what);
+    return d;
+  }
+  return fetch(WORLD_SRC_URL, { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function (html) { CALLS.worldRoute = 'direct'; return parse(html, 'the page did not have the table it used to'); })
+    .catch(function (first) {
+      return fetch(WORLD_RELAY + WORLD_SRC_URL, { cache: 'no-cache', headers: { 'X-Return-Format': 'html' } })
+        .then(function (r) { if (!r.ok) throw new Error('relay HTTP ' + r.status); return r.text(); })
+        .then(function (html) { CALLS.worldRoute = 'relay'; return parse(html, 'the relay did not return the table'); })
+        .catch(function (second) { throw (first || second); });
+    });
+}
+
 function callsLoadWorld() {
   var today = callsWorldDay(), held = null;
   try { held = JSON.parse(localStorage.getItem(WORLD_CACHE_KEY) || 'null'); } catch (e) { held = null; }
@@ -188,17 +226,13 @@ function callsLoadWorld() {
     CALLS.worldErr = 'this browser cannot read another page';
     return Promise.resolve(null);
   }
-  return fetch(WORLD_SRC_URL, { cache: 'no-cache' })
-    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-    .then(function (html) {
-      var d = callsParseWorld(html);
-      if (!d) throw new Error('the page did not have the table it used to');
+  return callsWorldRead()
+    .then(function (d) {
       CALLS.world = d; CALLS.worldErr = '';
       try { localStorage.setItem(WORLD_CACHE_KEY, JSON.stringify(d)); } catch (e) { }
       return d;
     }, function (e) {
-      CALLS.worldErr = (e && e.message) || 'the page could not be reached';
-      return null;
+      return callsWorldFallback((e && e.message) || 'the page could not be reached');
     });
 }
 
@@ -592,12 +626,13 @@ function callsDrawWorld(main) {
   var list = (d && d.calls) || [];
   var x = callsSwitchHtml();
   if (!d) {
-    x += '<div class="card cl-head"><b>Live calls \u00b7 World</b>'
+    x += '<div class="card cl-head"><b>Live calls \u00b7 World</b>' + callsWorldStaleHtml(d)
       + '<div class="hint">' + esc(CALLS.worldErr
-        ? 'The live global table could not be read on this device just now (' + CALLS.worldErr + '). Nothing from that table is bundled with the app, so there is no older copy to show here. The Indian list is unaffected.'
+        ? 'The live read failed just now. Nothing has been read on this device yet \u2014 tap Retry, or open a house\u2019s own site. The Indian list is unaffected.'
         : 'Reading the live list from ' + WORLD_SRC_NAME + '\u2026') + '</div>'
       + '<div class="cl-brokers cl-wrap">' + callsWorldTopChipsHtml([], CALLS.wbroker) + '</div>'
-      + '<div class="hint mt"><a href="' + WORLD_SRC_URL + '" target="_blank" rel="noopener">Open ' + WORLD_SRC_NAME + ' in a new tab</a></div></div>';
+      + '<div class="hint mt"><a class="cl-go" href="' + WORLD_SRC_URL + '" target="_blank" rel="noopener">Open ' + WORLD_SRC_NAME + ' in a new tab</a></div>'
+      + '<div class="hint mt"><button type="button" class="btn sm" id="clWorldRetry">Retry the live read</button></div></div>';
     if (CALLS.wbroker) {
       x += '<div class="card cl-empty"><div class="hint">' + esc('Live feed is unavailable right now. Open India news for ' + CALLS.wbroker + ': ')
         + '<a href="' + esc(callsWorldNewsUrl(CALLS.wbroker)) + '" target="_blank" rel="noopener">' + esc(CALLS.wbroker) + ' India calls \u2197</a></div></div>';
@@ -611,10 +646,10 @@ function callsDrawWorld(main) {
   if (CALLS.wbroker) rows = rows.filter(function (c) { return callsWorldMatchesHouse(c, CALLS.wbroker); });
   var withTarget = list.filter(function (c) { return c.target; }).length;
   var brokers = callsBrokers(list);
-  x += '<div class="card cl-head"><b>Live calls \u00b7 World</b>'
+  x += '<div class="card cl-head"><b>Live calls \u00b7 World</b>' + callsWorldStaleHtml(d)
     + '<div class="hint">' + esc('Calls from the global houses on companies listed outside India, mostly the US. Every row names the firm, the analyst where the source names one, the date, and the target in the currency the source printed it in. Nothing here is our opinion.') + '</div>'
     + '<div class="cl-cov">' + esc(list.length + ' calls \u00b7 ' + brokers.length + ' houses \u00b7 ' + withTarget + ' with a published target') + '</div>'
-    + '<div class="cl-cov">' + esc('Read on this device on ' + callsFmtLong(d.readOn || d.asOf) + ' from ' + WORLD_SRC_NAME + '\u2019s public page, and read again the next day rather than on every open. Newest call in the list: ' + (list[0] ? callsFmtLong(list[0].date) : '\u2014') + '.') + '</div>'
+    + '<div class="cl-cov">' + esc('Read on this device on ' + callsFmtLong(d.readOn || d.asOf) + ' from ' + WORLD_SRC_NAME + '\u2019s public page' + (CALLS.worldRoute === 'relay' ? ' through the free public relay' : '') + ', and read again the next day rather than on every open. Newest call in the list: ' + (list[0] ? callsFmtLong(list[0].date) : '\u2014') + '.') + '</div>'
     + '<div class="cl-brokers cl-wrap">' + callsWorldTopChipsHtml(list, CALLS.wbroker) + '</div>'
     + '<div class="cl-filters">' + callsChips() + '</div>'
     + '<div class="cl-brokers cl-scroll">' + callsBrokerChips(list, CALLS.wbroker) + '</div>'
@@ -634,7 +669,7 @@ function callsDrawWorld(main) {
   var noPrice = rows.filter(function (c) { return c.target && callsPriceWorld(c) === null; }).length;
   x += '<div class="card"><div class="hint">' + esc('What this screen does not have, and why: no global house\'s call on an Indian share inside the table above. Those are published as news articles, so use the India calls links above for Moneycontrol, ET Markets, CNBC-TV18 and NDTV Profit.') + '</div>'
     + (noPrice ? '<div class="hint mt">' + esc(noPrice + ' of these ' + rows.length + ' have no live price on this device yet, so their upside is left blank rather than borrowed from a website.') + '</div>' : '')
-    + '<div class="hint mt">' + esc('Read on this device from ' + WORLD_SRC_NAME + '\u2019s public page, which is linked on every row. No copy of that table is kept with the app.') + '</div></div>';
+    + '<div class="hint mt">' + esc('Read on this device from ' + WORLD_SRC_NAME + '\u2019s public page, which is linked on every row. When the live read fails, the app shows the last copy read on this device and says so.') + '</div></div>';
 
   main.innerHTML = x;
   callsWire(main);

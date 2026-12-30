@@ -78,20 +78,70 @@ var ErrLog = (function () {
       scheduleFlush();
     } catch (e) { }
   }
+  // 7.209: answers that are not faults. An Upstox intraday-candle 400 means "no bars for this key" (the caller already
+  // remembers the key and stops asking), a 404 on a candle or quote path is the same thing, and the websocket feed
+  // authorize refuses an Analytics Token by design - none of those is a bug, so none of them is reported.
+  function expected(url, status) {
+    if (!status) return false;
+    if (status === 400 && /historical-candle/.test(url)) return true;
+    if (status === 404 && /historical-candle|market-quote/.test(url)) return true;
+    if (status === 401 && /feed\/market-data-feed\/authorize/.test(url)) return true;
+    return false;
+  }
+  // 7.209: one outage, one record. A blip that fails forty requests in six minutes is one line saying so, with the
+  // window and the hosts, not forty separate reports.
+  var NET = { id: '', start: 0, end: 0, n: 0, hosts: {} };
+  function netHost(u) {
+    try { var h = new URL(u, location.href).host; return h || 'unknown host'; } catch (e) { return 'unknown host'; }
+  }
+  function clockOf(ts) {
+    var d = new Date(ts), h = d.getHours(), m = d.getMinutes(), ap = h < 12 ? 'am' : 'pm';
+    h = h % 12 || 12;
+    return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+  }
+  function netFail(url, msg) {
+    var now = Date.now();
+    if (!NET.start || now - NET.end > 10 * 60000) { NET = { id: 'net|' + now, start: now, end: now, n: 0, hosts: {} }; }
+    NET.end = now; NET.n++;
+    NET.hosts[netHost(url)] = (NET.hosts[netHost(url)] || 0) + 1;
+    var hosts = Object.keys(NET.hosts).slice(0, 6);
+    var line = 'Network down: ' + NET.n + ' request' + (NET.n === 1 ? '' : 's') + ' failed between ' + clockOf(NET.start) + ' and ' + clockOf(NET.end) + ' (' + hosts.join(', ') + ')';
+    if (msg) line += ' \u00b7 ' + String(msg).slice(0, 80);
+    var list = load();
+    var at = -1;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === NET.id) { at = i; break; } }
+    if (at >= 0) { list[at].m = line; list[at].n = NET.n; list[at].t = NET.end; }
+    else {
+      list.unshift({ id: NET.id, k: 'net', m: line, w: hosts.slice(0, 3).join(', '), s: screenName(), v: (typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''), d: deviceLine(), t: NET.end, n: NET.n });
+      if (list.length > MAX) list.length = MAX;
+    }
+    save();
+    scheduleFlush();
+  }
   function wrapFetch() {
     if (!window.fetch || window.fetch.__errlog) return;
     var orig = window.fetch;
     var wrapped = function (input, init) {
       var url = (typeof input === 'string') ? input : ((input && input.url) || '');
       if (/\/appdata\/main\/errors\b/i.test(url)) return orig.apply(this, arguments);
+      const init0 = arguments[1] || {};
+      const retryable = String(init0.method || 'GET').toUpperCase() === 'GET' && !init0.__errlogRetried;
       return orig.apply(this, arguments).then(function (res) {
-        try { if (res && !res.ok) { const say = why => { note('fetch', 'HTTP ' + res.status + ' ' + (res.statusText || '') + why, { where: cleanUrl(url) }); };
+        try { if (res && !res.ok && !expected(url, res.status)) { const say = why => { note('fetch', 'HTTP ' + res.status + ' ' + (res.statusText || '') + why, { where: cleanUrl(url) }); };
           // Upstox says why in the body; keep its error code
           if (url.indexOf('api.upstox.com') >= 0) res.clone().json().then(j => { const x = j && j.errors && j.errors[0]; say(x ? ' ' + (x.errorCode || x.error_code || '') : ''); }, () => { say(''); });
           else say(''); } } catch (e) { }
         return res;
       }, function (err) {
-        try { note('fetch', String((err && err.message) || err || 'network error'), { where: cleanUrl(url) }); } catch (e) { }
+        // 7.209: one short retry for a GET that never reached the server, then one line for the whole outage
+        const msg = String((err && err.message) || err || 'network error');
+        if (retryable) {
+          const again = Object.assign({}, init0, { __errlogRetried: 1 });
+          return new Promise(function (res) { setTimeout(res, 900 + Math.random() * 600); })
+            .then(function () { return wrapped(input, again); })
+            .catch(function () { try { netFail(url, msg); } catch (e) { } throw err; });
+        }
+        try { netFail(url, msg); } catch (e) { }
         throw err;
       });
     };

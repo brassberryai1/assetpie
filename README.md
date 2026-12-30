@@ -1,8 +1,12 @@
-# MarketPulse Pro (web app) v7.205
+# MarketPulse Pro (web app) v7.212
 
 **MarketPulse Pro** · Portfolio tracker
 
 Family portfolio tracker (stocks, MFs, FDs, PPF/EPF/NPS…). Static PWA: all data stays in the browser on the device; optional account (2.9.0) keeps an encrypted copy in the user's own Google Drive (no server).
+
+## New in 7.212
+
+7.212: A refresh reads a fund's previous NAV from the AMFI file this device already has instead of one mfapi request per scheme, and an Upstox feed token the feed route refuses is asked once instead of on every backoff cycle. Display and network only; no figure or data file is touched.
 
 ## New in 7.205
 

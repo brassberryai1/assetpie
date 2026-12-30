@@ -3478,3 +3478,8 @@ html, body { overscroll-behavior-x: none; }
 .nav-route-search .nav-grp-hint { margin-left: 0; }
 .menu-find-empty { padding: 12px 14px; text-align: center; }
 .side-rail .menu-find-wrap { display: none; }
+/* 7.206: the line that says a failed live read is showing the bundled copy. Amber, so it reads as a notice, not a figure. */
+.cl-stale { color: #e8a21c; font-weight: 600; }
+/* 7.211: the Analyst Ledger link on the World tab takes the theme accent instead of the browser default blue. */
+#main .cl-head .hint a[href^="https://analystledger.com"] { color: var(--accent); text-decoration: none; font-weight: 600; }
+#main .cl-head .hint a[href^="https://analystledger.com"]:hover { text-decoration: underline; }

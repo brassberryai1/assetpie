@@ -200,6 +200,12 @@ function fetchAmfi(codes) {
     const m = C.parseAmfiNav(t, codes);
     Object.keys(m).forEach(c => {
       const old = CACHE.navs[c];
+      // 7.212: keep the NAV this device read on the earlier day, so a fund's previous NAV comes from the AMFI file it
+      // has already read instead of one mfapi request per scheme (see fillNavPrev).
+      try {
+        const kd = old && C.navDayKey(old.date);
+        if (kd && +old.nav > 0) { const h = CACHE.navHist || (CACHE.navHist = {}); if (!h[c] || !h[c].d || C.navDayKey(h[c].d) < kd) h[c] = { d: old.date, n: +old.nav }; }
+      } catch (e) { }
       // 2.17.1: never replace a newer NAV with an older one
       if (old && C.navDayKey(old.date) && C.navDayKey(m[c].date) && C.navDayKey(m[c].date) < C.navDayKey(old.date)) { delete m[c]; return; }
       if (old && C.navDayKey(old.date) === C.navDayKey(m[c].date)) { m[c].prevNav = old.prevNav; } else m[c].prevNav = amfiPrevNav(old, m[c]);
@@ -905,9 +911,20 @@ function refreshAll(opts) {
       : pool(rest, 6, s => { return fetchQuote(s).catch(() => { errs++; }); });
   });
   const fillNavPrev = list => {
-    const needPrev = (list || []).filter(c => { const n = CACHE.navs[c]; return n && !(n.prevNav > 0); }).slice(0, 15);
+    const needPrev = (list || []).filter(c => { const n = CACHE.navs[c]; return n && !(n.prevNav > 0); });
     if (!needPrev.length) return;
-    pool(needPrev, 3, c => { return fetchNav(c).catch(() => { }); }).then(() => { saveCache(); if (window.render && !sheetStack.length) render(true); });
+    // 7.212: a fund's previous NAV is already on this device - the AMFI file read on the earlier day kept each
+    // scheme's NAV in CACHE.navHist. Only the funds with nothing stored go to mfapi (at most 8), so a refresh spends
+    // 0 relay calls here instead of up to 15 one-scheme calls.
+    const hist = CACHE.navHist || {}, left = [];
+    needPrev.forEach(c => {
+      const n = CACHE.navs[c], h = hist[c];
+      const kn = C.navDayKey(n.date), kh = h && C.navDayKey(h.d);
+      if (kn && kh && kh < kn && (Date.parse(kn) - Date.parse(kh)) / 86400000 <= 7 && +h.n > 0) n.prevNav = +h.n;
+      else left.push(c);
+    });
+    if (!left.length) { saveCache(); return; }
+    pool(left.slice(0, 8), 3, c => { return fetchNav(c).catch(() => { }); }).then(() => { saveCache(); if (window.render && !sheetStack.length) render(true); });
   };
   const navViaMfapi = list => pool(list, 6, c => { return fetchNav(c).catch(() => { return `fail:${c}`; }); }).then(res => {
     const failed = res.filter(r => { return typeof r === 'string'; }).map(r => { return r.slice(5); });

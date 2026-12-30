@@ -27,7 +27,7 @@
     });
     return out;
   }
-  let ws = null, sig = '', map = {}, rank = {}, pending = {}, busy = false, wait = 0, fails = 0, lastTick = 0, lastDraw = 0;
+  let ws = null, sig = '', map = {}, rank = {}, pending = {}, busy = false, wait = 0, fails = 0, lastTick = 0, lastDraw = 0, feedErr = null;
   function mine() {
     const seen = {};
     (S.holdings || []).forEach(h => {
@@ -60,7 +60,20 @@
         });
       };
       ws.onclose = retry;
-    }, () => { busy = false; retry(); });
+    }, (e) => {
+      busy = false;
+      // 7.212: a token the feed route refuses (UDAPI100058 on /v3/feed/market-data-feed/authorize) used to be asked
+      // again on every backoff cycle, so one refused token kept the request going for as long as the app stayed open.
+      // It is asked once now, its own errorCode is kept for the Settings test, and the feed stays off for 30 minutes.
+      const body = String((e && (e.body || e.message)) || '');
+      let code = '';
+      try { const j = JSON.parse(body); code = String(((j && j.errors && j.errors[0] && j.errors[0].errorCode) || (j && j.errorCode)) || ''); } catch (x) { }
+      if (e && (e.kind === 'token' || e.status === 401 || e.status === 403)) {
+        feedErr = { code: code || (e.status ? 'HTTP ' + e.status : 'refused'), at: Date.now() };
+        stop(); wait = Date.now() + 30 * 60000; return;
+      }
+      retry();
+    });
   }
   const view = () => (typeof S !== 'undefined' && S && S.settings.strips) || 'both';
   const priced = x => CACHE.quotes[x.ys] && CACHE.quotes[x.ys].price > 0;

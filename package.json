@@ -1,6 +1,6 @@
 {
   "name": "marketpulse-pro",
-  "version": "7.202.0",
+  "version": "7.205.0",
   "private": true,
   "description": "MarketPulse Pro: track family stocks, mutual funds, FDs and more. Data stays on your device.",
   "main": "server.js",

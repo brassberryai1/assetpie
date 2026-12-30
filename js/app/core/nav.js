@@ -73,6 +73,404 @@ var MENU_DESC = {
   reports: 'Reports · Ratios · Screener · Scans',
   settings: 'Alerts · Import · Audit · API'
 };
+// 7.204: short 1-2 line labels for the 4-column StockEdge-style icon grid in the Navigate / Menu sheet
+var MENU_GRID_LBL = {
+  dashboard: 'Home',
+  holdings: 'All Holdings',
+  stocks: 'Stocks',
+  mfs: 'Mutual Funds',
+  fds: 'Fixed Deposits',
+  sgbs: 'Gold Bonds',
+  bonds: 'Bonds',
+  family: 'Family',
+  profiles: 'Profiles',
+  docs: 'Documents',
+  downloads: 'Downloads',
+  market: 'Live Market',
+  breadth: 'Market Breadth',
+  calls: 'Live Calls',
+  news: 'News & Updates',
+  reports: 'Reports',
+  analysis: 'Sector Analysis',
+  fundamentals: 'Fundamentals',
+  screener: 'Screener',
+  scans: 'Scans',
+  candle: 'Candle Patterns',
+  signals: 'Signals & Setups',
+  settings: 'Settings',
+  reminders: 'Alerts',
+  import: 'Import Data',
+  datacheck: 'Data Check',
+  apikeys: 'API Keys'
+};
+// Shared gradients for glossy 3D isometric blue + amber/orange icons (works offline & across light/dark themes)
+function ensureNav3dDefs() {
+  if (typeof document === 'undefined' || !document.body) return;
+  if (document.getElementById('mp3dDefs')) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = '<svg id="mp3dDefs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;left:-9999px;top:-9999px;pointer-events:none"><defs>'
+    + '<linearGradient id="mp3d-b1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4FC3F7"/><stop offset="48%" stop-color="#1E88E5"/><stop offset="100%" stop-color="#1565C0"/></linearGradient>'
+    + '<linearGradient id="mp3d-b2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1976D2"/><stop offset="100%" stop-color="#0D47A1"/></linearGradient>'
+    + '<linearGradient id="mp3d-b3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#B3E5FC"/><stop offset="55%" stop-color="#42A5F5"/><stop offset="100%" stop-color="#1E88E5"/></linearGradient>'
+    + '<linearGradient id="mp3d-a1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE082"/><stop offset="45%" stop-color="#FFB300"/><stop offset="100%" stop-color="#EF6C00"/></linearGradient>'
+    + '<linearGradient id="mp3d-a2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFA726"/><stop offset="100%" stop-color="#E65100"/></linearGradient>'
+    + '<linearGradient id="mp3d-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DCEEFF"/></linearGradient>'
+    + '<linearGradient id="mp3d-g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#69F0AE"/><stop offset="100%" stop-color="#00897B"/></linearGradient>'
+    + '<radialGradient id="mp3d-sh" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0D47A1" stop-opacity=".26"/><stop offset="100%" stop-color="#0D47A1" stop-opacity="0"/></radialGradient>'
+    + '</defs></svg>';
+  if (wrap.firstChild) document.body.appendChild(wrap.firstChild);
+}
+var NAV_ICONS_3D = {
+  // ---- Home ----
+  dashboard: '<ellipse cx="24" cy="42" rx="16" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<rect x="7" y="9" width="15" height="16" rx="4" fill="url(#mp3d-b2)" transform="translate(1 1.5)" opacity=".55"/>'
+    + '<rect x="6" y="8" width="15" height="16" rx="4" fill="url(#mp3d-b1)"/>'
+    + '<rect x="8.5" y="10.5" width="6" height="2.4" rx="1.2" fill="#fff" opacity=".65"/>'
+    + '<rect x="25" y="8" width="16" height="10" rx="3.5" fill="url(#mp3d-a1)"/>'
+    + '<path d="M28 15l3.2-3 2.5 2 3.8-3.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+    + '<rect x="6" y="27" width="15" height="11" rx="3.5" fill="url(#mp3d-b3)"/>'
+    + '<rect x="9.5" y="31.5" width="8" height="2.6" rx="1.3" fill="#fff" opacity=".88"/>'
+    + '<rect x="25" y="21" width="16" height="17" rx="4" fill="url(#mp3d-b1)"/>'
+    + '<rect x="28.5" y="30" width="2.8" height="5" rx="1.2" fill="#fff" opacity=".9"/>'
+    + '<rect x="32.6" y="26.5" width="2.8" height="8.5" rx="1.2" fill="url(#mp3d-a1)"/>'
+    + '<rect x="36.6" y="24" width="2.8" height="11" rx="1.2" fill="#fff"/>',
+  // ---- My Portfolio ----
+  holdings: '<ellipse cx="24" cy="42" rx="16" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<rect x="9" y="10" width="32" height="22" rx="4.5" fill="url(#mp3d-b2)" transform="rotate(-7 25 21)"/>'
+    + '<rect x="7" y="15" width="34" height="23" rx="4.5" fill="url(#mp3d-b1)"/>'
+    + '<rect x="7" y="15" width="34" height="6" rx="3" fill="url(#mp3d-b3)" opacity=".7"/>'
+    + '<rect x="28" y="23" width="14" height="8" rx="3" fill="url(#mp3d-a1)"/>'
+    + '<circle cx="32.5" cy="27" r="2" fill="#fff"/>'
+    + '<rect x="11" y="25" width="11" height="2.4" rx="1.2" fill="#fff" opacity=".82"/>'
+    + '<rect x="11" y="30" width="7" height="2.2" rx="1.1" fill="#fff" opacity=".55"/>',
+  stocks: '<ellipse cx="24" cy="42" rx="16" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<path d="M8 35l8-8 6 5 11-12 5 4.2V12H26l4.6 3.8-8.6 9.5-6-5L5.5 31.8a2.2 2.2 0 1 0 2.5 3.2z" fill="url(#mp3d-b2)" transform="translate(0 2.2)" opacity=".55"/>'
+    + '<rect x="8" y="27" width="5.5" height="11" rx="2" fill="url(#mp3d-b3)"/>'
+    + '<rect x="16.5" y="22" width="5.5" height="16" rx="2" fill="url(#mp3d-b1)"/>'
+    + '<rect x="25" y="17" width="5.5" height="21" rx="2" fill="url(#mp3d-b1)"/>'
+    + '<rect x="33.5" y="12" width="5.5" height="26" rx="2" fill="url(#mp3d-b2)"/>'
+    + '<path d="M7.5 23.5l9-7 7 4.5 14-12.5" fill="none" stroke="url(#mp3d-a1)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<circle cx="37.5" cy="8.5" r="3.4" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.2"/>',
+  mfs: '<ellipse cx="24" cy="42" rx="15.5" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<path d="M8 18c0-5 7.2-9 16-9s16 4 16 9v5c0 4.4-7.2 8-16 8S8 27.4 8 23v-5z" fill="url(#mp3d-b2)"/>'
+    + '<ellipse cx="24" cy="18" rx="16" ry="7.8" fill="url(#mp3d-b3)"/>'
+    + '<path d="M8 23v7c0 4.4 7.2 8 16 8s16-3.6 16-8v-7c0 4.4-7.2 8-16 8S8 27.4 8 23z" fill="url(#mp3d-b1)"/>'
+    + '<ellipse cx="33" cy="17" rx="8.5" ry="4" fill="url(#mp3d-a2)" transform="translate(0 6)"/>'
+    + '<path d="M24.5 17v6c0 2.2 3.8 4 8.5 4s8.5-1.8 8.5-4v-6" fill="url(#mp3d-a2)"/>'
+    + '<ellipse cx="33" cy="17" rx="8.5" ry="4" fill="url(#mp3d-a1)"/>'
+    + '<text x="33" y="18.7" text-anchor="middle" font-size="6.4" font-weight="800" fill="#fff">₹</text>'
+    + '<rect x="13" y="15.5" width="9" height="2.4" rx="1.2" fill="#fff" opacity=".75"/>',
+  fds: '<ellipse cx="24" cy="42" rx="15.5" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<rect x="8" y="12" width="32" height="26" rx="5.5" fill="url(#mp3d-b2)" transform="translate(0 2)" opacity=".6"/>'
+    + '<rect x="8" y="10" width="32" height="26" rx="5.5" fill="url(#mp3d-b1)"/>'
+    + '<rect x="8" y="10" width="32" height="8" rx="4.5" fill="url(#mp3d-b3)"/>'
+    + '<rect x="15" y="7" width="4" height="7" rx="2" fill="url(#mp3d-a1)"/>'
+    + '<rect x="29" y="7" width="4" height="7" rx="2" fill="url(#mp3d-a1)"/>'
+    + '<circle cx="24" cy="26.5" r="7.2" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.3"/>'
+    + '<text x="24" y="29.4" text-anchor="middle" font-size="9" font-weight="900" fill="#fff">₹</text>',
+  sgbs: '<ellipse cx="24" cy="42" rx="16.5" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<path d="M5 32l6-9h14l6 9z" fill="url(#mp3d-a2)"/>'
+    + '<path d="M7.5 31l4.8-7h11.4l4.8 7z" fill="url(#mp3d-a1)"/>'
+    + '<path d="M17 32l6-9h14l6 9z" fill="url(#mp3d-a2)"/>'
+    + '<path d="M19.5 31l4.8-7h11.4l4.8 7z" fill="url(#mp3d-a1)"/>'
+    + '<path d="M11 21l6-9h14l6 9z" fill="url(#mp3d-a2)"/>'
+    + '<path d="M13.5 20l4.8-7h11.4l4.8 7z" fill="url(#mp3d-a1)"/>'
+    + '<path d="M16 14.5h16l-1.5 2.2H17.5z" fill="#fff" opacity=".65"/>'
+    + '<rect x="5" y="32" width="38" height="5.5" rx="2.75" fill="url(#mp3d-b1)"/>',
+  bonds: '<ellipse cx="24" cy="42" rx="15" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<rect x="10" y="7" width="26" height="32" rx="4" fill="url(#mp3d-b2)" transform="rotate(4 23 23)"/>'
+    + '<rect x="8" y="6" width="26" height="32" rx="4" fill="url(#mp3d-b1)"/>'
+    + '<rect x="12.5" y="12" width="16" height="2.8" rx="1.4" fill="#fff" opacity=".9"/>'
+    + '<rect x="12.5" y="18" width="13" height="2.4" rx="1.2" fill="#fff" opacity=".7"/>'
+    + '<rect x="12.5" y="23.5" width="9" height="2.4" rx="1.2" fill="#fff" opacity=".55"/>'
+    + '<path d="M29 31l-2.5 9 4-2.2 4 2.2-2.5-9z" fill="url(#mp3d-a2)"/>'
+    + '<circle cx="30.5" cy="28" r="7" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.3"/>'
+    + '<path d="M28 28l1.8 1.9 3.6-3.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  // ---- Family & Records ----
+  family: '<ellipse cx="24" cy="42" rx="16.5" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<circle cx="31" cy="17.5" r="6.2" fill="url(#mp3d-a1)"/>'
+    + '<path d="M22.5 36.5c0-6 4.2-10 9.5-10s9.5 4 9.5 10c0 1.4-1.1 2.5-2.5 2.5H25c-1.4 0-2.5-1.1-2.5-2.5z" fill="url(#mp3d-a2)"/>'
+    + '<circle cx="18" cy="15.5" r="7" fill="url(#mp3d-b3)"/>'
+    + '<path d="M7.5 37c0-6.8 4.8-11.5 11-11.5S29.5 30.2 29.5 37c0 1.7-1.3 3-3 3h-16c-1.7 0-3-1.3-3-3z" fill="url(#mp3d-b1)"/>'
+    + '<path d="M11 31.5c1.7-2.7 4.4-4 7.5-4s5.7 1.3 7.5 4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>',
+  profiles: '<ellipse cx="24" cy="42" rx="16" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<rect x="7" y="12" width="34" height="25" rx="5" fill="url(#mp3d-b2)" transform="translate(0 1.8)" opacity=".55"/>'
+    + '<rect x="7" y="11" width="34" height="25" rx="5" fill="url(#mp3d-b1)"/>'
+    + '<circle cx="17.5" cy="21" r="4.6" fill="url(#mp3d-a1)"/>'
+    + '<path d="M11 32c.5-4 3.1-6.2 6.5-6.2s6 2.2 6.5 6.2" fill="url(#mp3d-a2)"/>'
+    + '<rect x="27" y="18" width="10" height="2.6" rx="1.3" fill="#fff" opacity=".9"/>'
+    + '<rect x="27" y="23.5" width="8.5" height="2.3" rx="1.15" fill="#fff" opacity=".7"/>'
+    + '<rect x="27" y="28.5" width="6" height="2.3" rx="1.15" fill="url(#mp3d-a1)"/>',
+  docs: '<ellipse cx="24" cy="42" rx="16" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<path d="M6 15a4 4 0 0 1 4-4h8l3.5 4H38a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V15z" fill="url(#mp3d-b2)"/>'
+    + '<rect x="11" y="9" width="24" height="19" rx="2.5" fill="url(#mp3d-w)" transform="rotate(-4 23 18)"/>'
+    + '<rect x="15" y="13" width="13" height="2.2" rx="1.1" fill="url(#mp3d-a1)"/>'
+    + '<rect x="15" y="17.5" width="10" height="2" rx="1" fill="#90CAF9"/>'
+    + '<path d="M5 21.5a3.5 3.5 0 0 1 3.5-3.5h31a3.5 3.5 0 0 1 3.4 4.3l-2.6 12.2A4 4 0 0 1 36.4 38H11.6a4 4 0 0 1-3.9-3.2L5 21.5z" fill="url(#mp3d-b1)"/>'
+    + '<rect x="9" y="21.5" width="18" height="2.2" rx="1.1" fill="#fff" opacity=".45"/>',
+  downloads: '<ellipse cx="24" cy="42" rx="16" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<rect x="7" y="27" width="34" height="11" rx="4" fill="url(#mp3d-b1)"/>'
+    + '<rect x="10" y="29" width="28" height="3.2" rx="1.6" fill="url(#mp3d-b3)" opacity=".65"/>'
+    + '<path d="M20.5 7h7v12.5h5.2L24 30l-8.7-10.5h5.2z" fill="url(#mp3d-a2)" transform="translate(0 1.6)" opacity=".5"/>'
+    + '<path d="M20.5 7h7v12.5h5.2L24 30l-8.7-10.5h5.2z" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>'
+    + '<circle cx="35.5" cy="33.5" r="2" fill="#fff" opacity=".9"/>',
+  // ---- Market & News (StockEdge-style hero 3D icons) ----
+  market: '<ellipse cx="24" cy="42" rx="16" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<circle cx="23.5" cy="24.5" r="15.5" fill="url(#mp3d-b2)" transform="translate(0 1.8)" opacity=".55"/>'
+    + '<circle cx="23.5" cy="23.5" r="15.5" fill="url(#mp3d-b1)"/>'
+    + '<circle cx="23.5" cy="23.5" r="11" fill="url(#mp3d-w)"/>'
+    + '<path d="M23.5 14v9.5l6.5 4" fill="none" stroke="url(#mp3d-b2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<path d="M23.5 8A15.5 15.5 0 0 1 39 23.5" fill="none" stroke="url(#mp3d-a1)" stroke-width="3.4" stroke-linecap="round"/>'
+    + '<circle cx="37.5" cy="10.5" r="5.5" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.6"/>'
+    + '<circle cx="23.5" cy="23.5" r="2.6" fill="url(#mp3d-a2)"/>',
+  breadth: '<ellipse cx="24" cy="42" rx="17" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<path d="M6 34l18-5.5L42 34l-18 5.5z" fill="url(#mp3d-w)" stroke="#BBDEFB" stroke-width="1"/>'
+    + '<rect x="9" y="19" width="6.5" height="16" rx="2" fill="url(#mp3d-b3)"/>'
+    + '<rect x="17.5" y="10" width="6.5" height="25" rx="2" fill="url(#mp3d-b1)"/>'
+    + '<rect x="26" y="15" width="6.5" height="20" rx="2" fill="url(#mp3d-a1)"/>'
+    + '<rect x="34.5" y="23" width="6" height="12" rx="2" fill="url(#mp3d-b2)"/>'
+    + '<circle cx="20.75" cy="7.5" r="3" fill="url(#mp3d-a1)"/>',
+  calls: '<ellipse cx="24" cy="42" rx="15.5" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<path d="M10 21l20-9.5v22L10 26.5z" fill="url(#mp3d-b2)" transform="translate(0 1.8)" opacity=".5"/>'
+    + '<rect x="6.5" y="20" width="7" height="11" rx="2.5" fill="url(#mp3d-b2)"/>'
+    + '<path d="M12.5 21l17.5-9.5v23.5L12.5 29z" fill="url(#mp3d-b1)"/>'
+    + '<rect x="14" y="29" width="4.8" height="9" rx="2.2" fill="url(#mp3d-b2)" transform="rotate(-10 16 33)"/>'
+    + '<ellipse cx="30" cy="23.2" rx="3.4" ry="11.7" fill="url(#mp3d-b3)"/>'
+    + '<path d="M36 16.5l3.5-2.5M37.5 23.2H42M36 30l3.5 2.5" stroke="url(#mp3d-a1)" stroke-width="2.8" stroke-linecap="round"/>'
+    + '<circle cx="34.5" cy="10.5" r="4.6" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.2"/>',
+  news: '<ellipse cx="24" cy="42" rx="16" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<rect x="9" y="11" width="32" height="27" rx="4.5" fill="url(#mp3d-b2)" transform="rotate(-5 25 24)"/>'
+    + '<rect x="7" y="9" width="31" height="28" rx="4.5" fill="url(#mp3d-b1)"/>'
+    + '<rect x="11" y="14" width="11" height="9.5" rx="2.2" fill="url(#mp3d-a1)"/>'
+    + '<rect x="25" y="14.5" width="9" height="2.6" rx="1.3" fill="#fff"/>'
+    + '<rect x="25" y="19.5" width="8" height="2.4" rx="1.2" fill="#fff" opacity=".78"/>'
+    + '<rect x="11" y="27" width="23" height="2.5" rx="1.25" fill="#fff" opacity=".88"/>'
+    + '<rect x="11" y="31.5" width="16" height="2.3" rx="1.15" fill="#fff" opacity=".62"/>'
+    + '<circle cx="38" cy="10" r="4.6" fill="url(#mp3d-a2)" stroke="#fff" stroke-width="1.4"/>',
+  // ---- Research & Tools (StockEdge-style hero 3D icons) ----
+  reports: '<ellipse cx="24" cy="42" rx="16" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<rect x="7" y="9" width="34" height="28" rx="5.5" fill="url(#mp3d-b2)" transform="translate(0 1.8)" opacity=".55"/>'
+    + '<rect x="7" y="8" width="34" height="28" rx="5.5" fill="url(#mp3d-w)" stroke="#90CAF9" stroke-width="1.2"/>'
+    + '<path d="M7 13.5A5.5 5.5 0 0 1 12.5 8h23A5.5 5.5 0 0 1 41 13.5V15H7z" fill="url(#mp3d-b1)"/>'
+    + '<rect x="12" y="25" width="5.2" height="7.5" rx="1.8" fill="url(#mp3d-b3)"/>'
+    + '<rect x="19.5" y="20" width="5.2" height="12.5" rx="1.8" fill="url(#mp3d-b1)"/>'
+    + '<rect x="27" y="17" width="5.2" height="15.5" rx="1.8" fill="url(#mp3d-a1)"/>'
+    + '<rect x="34.2" y="22.5" width="3.6" height="10" rx="1.6" fill="url(#mp3d-b2)"/>',
+  analysis: '<ellipse cx="24" cy="42" rx="16" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<path d="M22 25L9.5 31A14 14 0 1 1 25 11v14z" fill="url(#mp3d-b2)" transform="translate(0 2)" opacity=".5"/>'
+    + '<path d="M22 23L9.5 29A13.5 13.5 0 1 1 24 9.5V23z" fill="url(#mp3d-b1)"/>'
+    + '<path d="M25.5 8.5A13.5 13.5 0 0 1 39 22H25.5z" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.2"/>'
+    + '<circle cx="23.5" cy="24.5" r="8" fill="rgba(255,255,255,.32)" stroke="url(#mp3d-b2)" stroke-width="3.2"/>'
+    + '<path d="M29.5 30.5l7 7" stroke="url(#mp3d-b2)" stroke-width="4.2" stroke-linecap="round"/>',
+  fundamentals: '<ellipse cx="24" cy="42" rx="14.5" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<path d="M24 5.5l14.5 9.5v16L24 39.5 9.5 31V15z" fill="url(#mp3d-b2)" transform="translate(0 1.8)" opacity=".5"/>'
+    + '<path d="M24 5l14.5 9.5v15.5L24 38.5 9.5 30V14.5z" fill="url(#mp3d-b1)" stroke="#B3E5FC" stroke-width="1"/>'
+    + '<path d="M24 12.2l8.2 5.2v10L24 32.6l-8.2-5.2v-10z" fill="url(#mp3d-b3)" opacity=".45"/>'
+    + '<polygon points="24,13.5 26.8,19.4 33.2,20.2 28.4,24.7 29.7,31 24,27.8 18.3,31 19.6,24.7 14.8,20.2 21.2,19.4" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1"/>',
+  screener: '<ellipse cx="24" cy="42" rx="14" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<circle cx="19" cy="9.5" r="3.4" fill="url(#mp3d-a1)"/>'
+    + '<circle cx="29" cy="11.5" r="2.7" fill="url(#mp3d-a2)"/>'
+    + '<path d="M7.5 14h33l-12.5 14.5v10l-8-4v-6z" fill="url(#mp3d-b2)" transform="translate(0 1.8)" opacity=".5"/>'
+    + '<path d="M7.5 13h33L28 27.5v10l-8-4v-6z" fill="url(#mp3d-b1)"/>'
+    + '<ellipse cx="24" cy="13.5" rx="16.5" ry="3.8" fill="url(#mp3d-b3)"/>'
+    + '<circle cx="24" cy="36.5" r="3" fill="url(#mp3d-a1)"/>',
+  scans: '<ellipse cx="24" cy="42" rx="12" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<rect x="17.5" y="31" width="13" height="6.8" rx="3" fill="url(#mp3d-b2)"/>'
+    + '<path d="M18.5 33.8h11" stroke="#B3E5FC" stroke-width="1.4" stroke-linecap="round"/>'
+    + '<circle cx="24" cy="19" r="12.5" fill="url(#mp3d-a2)" transform="translate(0 1.5)" opacity=".45"/>'
+    + '<path d="M24 6.5A12.2 12.2 0 0 0 15.2 27.2c1.4 1.4 2.3 2.8 2.5 4.3h12.6c.2-1.5 1.1-2.9 2.5-4.3A12.2 12.2 0 0 0 24 6.5z" fill="url(#mp3d-a1)"/>'
+    + '<path d="M17.5 12.5a7.5 7.5 0 0 1 6-3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>'
+    + '<text x="24" y="24" text-anchor="middle" font-size="14.5" font-weight="900" fill="#fff">₹</text>',
+  candle: '<ellipse cx="24" cy="42" rx="16.5" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<path d="M12 7v30M24 10v28M36 6v32" stroke="url(#mp3d-b2)" stroke-width="2.4" stroke-linecap="round"/>'
+    + '<rect x="7.5" y="13" width="9" height="17" rx="3" fill="url(#mp3d-b3)"/>'
+    + '<rect x="19.5" y="16" width="9" height="14" rx="3" fill="url(#mp3d-a1)"/>'
+    + '<rect x="31.5" y="10" width="9" height="20" rx="3" fill="url(#mp3d-b1)"/>'
+    + '<rect x="9.5" y="15.5" width="2.2" height="7" rx="1.1" fill="#fff" opacity=".65"/>'
+    + '<rect x="21.5" y="18.5" width="2.2" height="5.5" rx="1.1" fill="#fff" opacity=".65"/>'
+    + '<rect x="33.5" y="12.5" width="2.2" height="8" rx="1.1" fill="#fff" opacity=".65"/>',
+  signals: '<ellipse cx="24" cy="42" rx="16" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<rect x="19" y="33" width="10" height="5.5" rx="2" fill="url(#mp3d-b2)"/>'
+    + '<rect x="14" y="36.5" width="20" height="3.2" rx="1.6" fill="url(#mp3d-b1)"/>'
+    + '<rect x="6" y="9" width="36" height="25" rx="4.5" fill="url(#mp3d-b1)"/>'
+    + '<rect x="9" y="12" width="30" height="19" rx="2.5" fill="url(#mp3d-w)"/>'
+    + '<path d="M12.5 26.5l6.5-6 5 3.6 9.5-9" fill="none" stroke="url(#mp3d-b1)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<circle cx="19" cy="20.5" r="2.2" fill="url(#mp3d-b2)"/>'
+    + '<circle cx="24" cy="24.1" r="2.2" fill="url(#mp3d-a2)"/>'
+    + '<circle cx="33.5" cy="15.1" r="3.2" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1"/>',
+  // ---- System & Data ----
+  settings: '<ellipse cx="24" cy="42" rx="15" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<path d="M21 6h6l1.3 4.2a13 13 0 0 1 3.7 1.5l3.9-2.1 4.2 4.2-2.1 3.9a13 13 0 0 1 1.5 3.7L43.5 22v6l-4.2 1.3a13 13 0 0 1-1.5 3.7l2.1 3.9-4.2 4.2-3.9-2.1a13 13 0 0 1-3.7 1.5L27 42h-6l-1.3-4.2a13 13 0 0 1-3.7-1.5l-3.9 2.1-4.2-4.2 2.1-3.9a13 13 0 0 1-1.5-3.7L4.5 28v-6l4.2-1.3a13 13 0 0 1 1.5-3.7l-2.1-3.9 4.2-4.2 3.9 2.1a13 13 0 0 1 3.7-1.5z" fill="url(#mp3d-b1)" transform="scale(.86) translate(3.9 1.5)"/>'
+    + '<circle cx="24" cy="22.8" r="7.2" fill="url(#mp3d-w)"/>'
+    + '<circle cx="24" cy="22.8" r="4" fill="url(#mp3d-a1)"/>',
+  reminders: '<ellipse cx="24" cy="42" rx="14" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<circle cx="24" cy="36.5" r="4" fill="url(#mp3d-a2)"/>'
+    + '<path d="M24 7a11 11 0 0 0-11 11v7.5L9.5 32v2h29v-2L35 25.5V18A11 11 0 0 0 24 7z" fill="url(#mp3d-b1)"/>'
+    + '<rect x="8.5" y="31.5" width="31" height="4" rx="2" fill="url(#mp3d-b3)"/>'
+    + '<circle cx="33.5" cy="11.5" r="5" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.5"/>',
+  import: '<ellipse cx="24" cy="42" rx="16" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<rect x="7" y="23" width="34" height="15" rx="4.5" fill="url(#mp3d-b1)"/>'
+    + '<path d="M12 27h24l-2.2 6H14.2z" fill="url(#mp3d-b2)" opacity=".45"/>'
+    + '<path d="M20.5 7h7v12.5h5.2L24 29.5l-8.7-10h5.2z" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>',
+  datacheck: '<ellipse cx="24" cy="42" rx="13.5" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<path d="M24 6l15 5.5v11.2c0 8.8-6 14.5-15 17.8-9-3.3-15-9-15-17.8V11.5z" fill="url(#mp3d-b1)"/>'
+    + '<path d="M24 9.5l11.5 4.2v8.8c0 6.8-4.5 11.4-11.5 14.1z" fill="url(#mp3d-b3)" opacity=".35"/>'
+    + '<circle cx="24" cy="22.8" r="8.2" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.2"/>'
+    + '<path d="M20.2 22.8l2.6 2.8 5.4-5.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  apikeys: '<ellipse cx="24" cy="42" rx="15.5" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<rect x="8" y="8" width="32" height="30" rx="7" fill="url(#mp3d-b1)"/>'
+    + '<circle cx="19" cy="23" r="6.8" fill="none" stroke="url(#mp3d-a1)" stroke-width="4.2"/>'
+    + '<path d="M25 23h10.5M31 23v4.5M35 23v3.5" stroke="url(#mp3d-a1)" stroke-width="3.6" stroke-linecap="round"/>'
+    + '<circle cx="19" cy="23" r="2.2" fill="#fff" opacity=".85"/>',
+  // ---- Dedicated Mutual Funds section (StockEdge-style piggy bank, AMC tower, classes, stars, plan, search) ----
+  mf_home: '<ellipse cx="24" cy="42" rx="15.5" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<circle cx="24" cy="11" r="4.8" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.2"/>'
+    + '<text x="24" y="12.9" text-anchor="middle" font-size="6.2" font-weight="900" fill="#fff">₹</text>'
+    + '<ellipse cx="24" cy="25.5" rx="14.5" ry="11.2" fill="url(#mp3d-b1)"/>'
+    + '<ellipse cx="22.5" cy="22.5" rx="10" ry="6.2" fill="url(#mp3d-b3)" opacity=".38"/>'
+    + '<rect x="19" y="16.8" width="10" height="2.4" rx="1.2" fill="url(#mp3d-b2)"/>'
+    + '<ellipse cx="10.2" cy="26.5" rx="3.8" ry="4.5" fill="url(#mp3d-b3)"/>'
+    + '<circle cx="9.2" cy="25.8" r=".9" fill="#0D47A1"/><circle cx="11.4" cy="25.8" r=".9" fill="#0D47A1"/>'
+    + '<path d="M14 15.5l4-3.8 2.2 4.8z" fill="url(#mp3d-b2)"/>'
+    + '<rect x="14.5" y="34" width="4.2" height="5" rx="1.8" fill="url(#mp3d-b2)"/>'
+    + '<rect x="29" y="34" width="4.2" height="5" rx="1.8" fill="url(#mp3d-b2)"/>'
+    + '<circle cx="16.5" cy="22.5" r="1.4" fill="#fff"/>',
+  mf_amc: '<ellipse cx="24" cy="42" rx="15" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<rect x="13" y="8" width="22" height="31" rx="3.5" fill="url(#mp3d-b1)"/>'
+    + '<path d="M13 11.5h22v3H13zM13 18h22v2.4H13zM13 24h22v2.4H13zM13 30h22v2.4H13z" fill="url(#mp3d-b3)" opacity=".55"/>'
+    + '<rect x="20" y="31.5" width="8" height="7.5" rx="1.8" fill="url(#mp3d-a1)"/>'
+    + '<path d="M17 8l7-3.5 7 3.5z" fill="url(#mp3d-b2)"/>'
+    + '<rect x="17" y="13.8" width="4" height="2.8" rx=".8" fill="#fff" opacity=".9"/>'
+    + '<rect x="27" y="13.8" width="4" height="2.8" rx=".8" fill="#fff" opacity=".9"/>'
+    + '<rect x="17" y="20.4" width="4" height="2.8" rx=".8" fill="#fff" opacity=".82"/>'
+    + '<rect x="27" y="20.4" width="4" height="2.8" rx=".8" fill="#fff" opacity=".82"/>'
+    + '<rect x="17" y="26.4" width="4" height="2.8" rx=".8" fill="#fff" opacity=".75"/>'
+    + '<rect x="27" y="26.4" width="4" height="2.8" rx=".8" fill="#fff" opacity=".75"/>',
+  mf_cat: '<ellipse cx="24" cy="42" rx="16" ry="3.5" fill="url(#mp3d-sh)"/>'
+    + '<rect x="7" y="12" width="16" height="12" rx="3.5" fill="url(#mp3d-b1)"/>'
+    + '<rect x="25" y="12" width="16" height="12" rx="3.5" fill="url(#mp3d-b3)"/>'
+    + '<rect x="7" y="26" width="16" height="12" rx="3.5" fill="url(#mp3d-b2)"/>'
+    + '<rect x="25" y="26" width="16" height="12" rx="3.5" fill="url(#mp3d-a1)"/>'
+    + '<rect x="10.5" y="16.5" width="9" height="2.6" rx="1.3" fill="#fff" opacity=".85"/>'
+    + '<rect x="28.5" y="16.5" width="9" height="2.6" rx="1.3" fill="#fff" opacity=".85"/>'
+    + '<rect x="10.5" y="30.5" width="9" height="2.6" rx="1.3" fill="#fff" opacity=".75"/>'
+    + '<circle cx="33" cy="32" r="3.4" fill="#fff" opacity=".9"/>',
+  mf_broker: '<ellipse cx="24" cy="42" rx="16.5" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<circle cx="31.5" cy="17" r="6" fill="url(#mp3d-a1)"/>'
+    + '<path d="M23 36.5c0-5.8 4-9.6 9-9.6s9 3.8 9 9.6c0 1.4-1 2.5-2.4 2.5H25.4c-1.4 0-2.4-1.1-2.4-2.5z" fill="url(#mp3d-a2)"/>'
+    + '<circle cx="17.5" cy="15.5" r="6.8" fill="url(#mp3d-b3)"/>'
+    + '<path d="M7 37c0-6.6 4.7-11.2 10.6-11.2s10.6 4.6 10.6 11.2c0 1.6-1.3 3-2.9 3H9.9C8.3 40 7 38.6 7 37z" fill="url(#mp3d-b1)"/>'
+    + '<path d="M17.6 25.8l-2 4.5 2 3.2 2-3.2z" fill="#fff" opacity=".88"/>',
+  mf_stars: '<ellipse cx="24" cy="42" rx="14.5" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<path d="M24 6l14 5.2v11c0 8.5-5.6 14-14 17.2-8.4-3.2-14-8.7-14-17.2v-11z" fill="url(#mp3d-b1)"/>'
+    + '<path d="M24 9.5l10.8 4v8.6c0 6.5-4.3 10.9-10.8 13.4z" fill="url(#mp3d-b3)" opacity=".35"/>'
+    + '<polygon points="24,12.5 27.1,18.9 34.1,19.9 29,24.8 30.2,31.8 24,28.5 17.8,31.8 19,24.8 13.9,19.9 20.9,18.9" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>',
+  mf_plan: '<ellipse cx="24" cy="42" rx="16" ry="3.6" fill="url(#mp3d-sh)"/>'
+    + '<path d="M23 24L10 30A14 14 0 1 1 26 10v14z" fill="url(#mp3d-b2)" transform="translate(0 1.8)" opacity=".5"/>'
+    + '<path d="M23 22.5L10 28.5A13.8 13.8 0 1 1 23 8.7v13.8z" fill="url(#mp3d-b1)"/>'
+    + '<path d="M25.5 7.5A14 14 0 0 1 39.5 21.5H25.5z" fill="url(#mp3d-a1)" stroke="#fff" stroke-width="1.2"/>'
+    + '<circle cx="23" cy="22.5" r="4.8" fill="url(#mp3d-w)"/>',
+  mf_search: '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<rect x="8" y="7" width="23" height="29" rx="4" fill="url(#mp3d-b1)"/>'
+    + '<rect x="12" y="13" width="14" height="2.6" rx="1.3" fill="#fff" opacity=".9"/>'
+    + '<rect x="12" y="18.5" width="11" height="2.3" rx="1.15" fill="#fff" opacity=".7"/>'
+    + '<rect x="12" y="23.5" width="8" height="2.3" rx="1.15" fill="#fff" opacity=".55"/>'
+    + '<circle cx="30" cy="26.5" r="8.2" fill="url(#mp3d-w)" stroke="url(#mp3d-a1)" stroke-width="3.6"/>'
+    + '<path d="M36 32.5l6.2 6.2" stroke="url(#mp3d-a2)" stroke-width="4.2" stroke-linecap="round"/>',
+  an_home: '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<rect x="8" y="25" width="7" height="13" rx="2" fill="url(#mp3d-b2)"/>'
+    + '<rect x="18" y="18" width="7" height="20" rx="2" fill="url(#mp3d-b1)"/>'
+    + '<rect x="28" y="11" width="7" height="27" rx="2" fill="url(#mp3d-a1)"/>'
+    + '<circle cx="29" cy="25" r="8.5" fill="url(#mp3d-w)" fill-opacity=".85" stroke="url(#mp3d-b1)" stroke-width="3"/>'
+    + '<path d="M35.5 31.5l6 6" stroke="url(#mp3d-b3)" stroke-width="4" stroke-linecap="round"/>',
+  an_rotation: '<ellipse cx="24" cy="42" rx="14" ry="3.2" fill="url(#mp3d-sh)"/>'
+    + '<path d="M24 9a15 15 0 0 1 13.8 9.2l-5 2.1A9.5 9.5 0 0 0 24 14.5z" fill="url(#mp3d-b1)"/>'
+    + '<path d="M39 24a15 15 0 0 1-9.2 13.8l-2.1-5A9.5 9.5 0 0 0 33.5 24z" fill="url(#mp3d-a1)"/>'
+    + '<path d="M24 39a15 15 0 0 1-13.8-9.2l5-2.1A9.5 9.5 0 0 0 24 33.5z" fill="url(#mp3d-b2)"/>'
+    + '<path d="M9 24a15 15 0 0 1 9.2-13.8l2.1 5A9.5 9.5 0 0 0 14.5 24z" fill="url(#mp3d-a2)"/>'
+    + '<circle cx="24" cy="24" r="5" fill="url(#mp3d-w)"/>',
+  an_drawdown: '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<rect x="7" y="8" width="34" height="27" rx="5" fill="url(#mp3d-w)" stroke="url(#mp3d-b2)" stroke-width="1.6"/>'
+    + '<path d="M12 16l8 5 6-3 10 10" fill="none" stroke="url(#mp3d-a1)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<path d="M31 28h5.5v-5.5" fill="none" stroke="url(#mp3d-a2)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<line x1="11" y1="12.5" x2="37" y2="12.5" stroke="url(#mp3d-b1)" stroke-width="2" stroke-dasharray="3 2.5"/>',
+  an_rs: '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<path d="M24 8l13 5.5v10.5c0 8.5-5.6 14.8-13 17.8-7.4-3-13-9.3-13-17.8V13.5z" fill="url(#mp3d-b1)"/>'
+    + '<path d="M24 14l2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.8-5.4 2.8 1-6-4.4-4.3 6.1-.9z" fill="url(#mp3d-a1)"/>',
+  an_patterns: '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<rect x="8" y="10" width="32" height="24" rx="4" fill="url(#mp3d-w)" stroke="url(#mp3d-b1)" stroke-width="2.4"/>'
+    + '<path d="M13 27l5.5-7 5 4.5 6.5-8.5 5 5" fill="none" stroke="url(#mp3d-b1)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<circle cx="30" cy="16" r="3" fill="url(#mp3d-a1)"/>'
+    + '<rect x="19" y="34" width="10" height="4" rx="2" fill="url(#mp3d-b2)"/>',
+  an_score: '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<polygon points="24,6 39,14.5 39,31.5 24,40 9,31.5 9,14.5" fill="url(#mp3d-b1)"/>'
+    + '<polygon points="24,13 33,18 33,28 24,33 15,28 15,18" fill="none" stroke="url(#mp3d-a1)" stroke-width="2.6"/>'
+    + '<path d="M19 23.5l3.2 3.2 6.8-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  an_calendar: '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<rect x="8" y="11" width="32" height="28" rx="5" fill="url(#mp3d-w)" stroke="url(#mp3d-b2)" stroke-width="1.6"/>'
+    + '<path d="M8 16a5 5 0 0 1 5-5h22a5 5 0 0 1 5 5v5H8z" fill="url(#mp3d-b1)"/>'
+    + '<rect x="15" y="7" width="4" height="8" rx="2" fill="url(#mp3d-a1)"/>'
+    + '<rect x="29" y="7" width="4" height="8" rx="2" fill="url(#mp3d-a1)"/>'
+    + '<circle cx="17" cy="28" r="3" fill="url(#mp3d-b2)"/>'
+    + '<circle cx="24" cy="28" r="3" fill="url(#mp3d-a1)"/>'
+    + '<circle cx="31" cy="28" r="3" fill="url(#mp3d-b1)"/>',
+  an_radar: '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="url(#mp3d-sh)"/>'
+    + '<path d="M9 19l15-10 15 10v4H9z" fill="url(#mp3d-b1)"/>'
+    + '<rect x="12" y="23" width="5" height="12" rx="1.5" fill="url(#mp3d-b2)"/>'
+    + '<rect x="21.5" y="23" width="5" height="12" rx="1.5" fill="url(#mp3d-b2)"/>'
+    + '<rect x="31" y="23" width="5" height="12" rx="1.5" fill="url(#mp3d-b2)"/>'
+    + '<rect x="8" y="34" width="32" height="5" rx="2" fill="url(#mp3d-a1)"/>'
+};
+var MF_HUB_TILES = [
+  { key: 'all', label: 'MF Home', icon: 'mf_home', desc: 'Overview & holdings' },
+  { key: 'amc', label: 'AMCs', icon: 'mf_amc', desc: 'By fund house' },
+  { key: 'cat', label: 'MF Classes', icon: 'mf_cat', desc: 'By SEBI category' },
+  { key: 'broker', label: 'By Broker', icon: 'mf_broker', desc: 'Coin, Groww, Angel…' },
+  { key: 'stars', label: 'Star Ratings', icon: 'mf_stars', desc: 'Peer ranking' },
+  { key: 'plan', label: 'Plan Split', icon: 'mf_plan', desc: 'Direct vs Regular' },
+  { key: 'search', label: 'Scheme Search', icon: 'mf_search', desc: 'All AMFI schemes' }
+];
+function mfHubOpen(key) {
+  window.mfHubPending = key || 'all';
+  if (tab === 'mfs') {
+    if (typeof window.mfHubSelect === 'function') window.mfHubSelect(window.mfHubPending);
+    else render(true);
+  } else {
+    setTab('mfs');
+  }
+}
+function mfMenuSectionHtml() {
+  const tiles = MF_HUB_TILES.map(t => {
+    return '<button type="button" class="nav-route nav-route-sheet nav-route-subitem' + (t.key === 'all' ? ' nrg-self' : '') + '" data-mfhub="' + esc(t.key) + '"><span class="nrg-icbox">' + navIcon3d(t.icon) + '</span><span class="nrg-glbl">' + esc(t.label) + '</span></button>';
+  }).join('');
+  return '<section class="nrg-card nrg-se-sec open nrg-mf-sec">'
+    + '<button type="button" class="nav-route nav-route-sheet nrg-se-head nrg-mf-head open" data-mfsec="1" aria-expanded="true" aria-controls="nrg-mfhub"><span class="nrg-txt"><b>Mutual Funds</b><small class="nrg-desc">AMCs · Classes · Broker · Ratings · Plans · Search</small></span><small class="nrg-cnt">' + MF_HUB_TILES.length + '</small><i class="cz-chev nav-grp-chev" data-open="1" aria-hidden="true"></i></button>'
+    + '<div class="nrg-subs nrg-se-grid" id="nrg-mfhub">' + tiles + '</div>'
+    + '</section>';
+}
+var EDGE_MENU_TILES = [
+  { key: 'home', label: 'Analytics Home', icon: 'an_home', desc: 'ADR & breadth summary' },
+  { key: 'rotation', label: 'Sector Rotation', icon: 'an_rotation', desc: 'RRG 4 quadrants' },
+  { key: 'drawdown', label: '52W Drawdown', icon: 'an_drawdown', desc: 'High correction %' },
+  { key: 'rs', label: 'RS Rating', icon: 'an_rs', desc: '1–99 relative rank' },
+  { key: 'patterns', label: 'NR7 & Breakouts', icon: 'an_patterns', desc: '4,683 NSE scans' },
+  { key: 'score', label: 'Fund. Score', icon: 'an_score', desc: '0–100 checklist' },
+  { key: 'calendar', label: 'Action Calendar', icon: 'an_calendar', desc: 'Div · Split · FD' },
+  { key: 'radar', label: 'Deals & Filings', icon: 'an_radar', desc: 'FII · IPO · SME' }
+];
+function edgeMenuSectionHtml() {
+  const tiles = EDGE_MENU_TILES.map(t => {
+    return '<button type="button" class="nav-route nav-route-sheet nav-route-subitem' + (t.key === 'home' ? ' nrg-self' : '') + '" data-edgehub="' + esc(t.key) + '"><span class="nrg-icbox">' + navIcon3d(t.icon) + '</span><span class="nrg-glbl">' + esc(t.label) + '</span></button>';
+  }).join('');
+  return '<section class="nrg-card nrg-se-sec open nrg-edge-sec">'
+    + '<button type="button" class="nav-route nav-route-sheet nrg-se-head nrg-mf-head open" data-edgesec="1" aria-expanded="true" aria-controls="nrg-edgehub"><span class="nrg-txt"><b>Analytics</b><small class="nrg-desc">Rotation · Drawdown · RS · Scans · Score · Deals · IPO</small></span><small class="nrg-cnt">' + EDGE_MENU_TILES.length + '</small><i class="cz-chev nav-grp-chev" data-open="1" aria-hidden="true"></i></button>'
+    + '<div class="nrg-subs nrg-se-grid" id="nrg-edgehub">' + tiles + '</div>'
+    + '</section>';
+}
+function navIcon3d(tabId) {
+  const body = NAV_ICONS_3D[tabId] || NAV_ICONS_3D.dashboard;
+  return '<svg class="ic3d" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + body + '</svg>';
+}
 var MENU_FIND_KEYS = {
   dashboard: 'home overview net worth summary',
   holdings: 'portfolio all holdings invested value',
@@ -168,9 +566,14 @@ function menuSubsApply() {
       if (vis.length) lastVisibleChild[r[0]] = vis[vis.length - 1][0];
     });
   }
+  if (typeof ensureNav3dDefs === 'function') ensureNav3dDefs();
   let shown = 0;
   all.forEach(b => {
     const t = b.getAttribute('data-tab');
+    const oldSvg = $('svg', b);
+    if (oldSvg && !oldSvg.classList.contains('ic3d') && NAV_ICONS_3D[t]) {
+      oldSvg.outerHTML = navIcon3d(t);
+    }
     const lblEl = $('span', b);
     if (lblEl && lblEl.getAttribute('data-lbl-orig') === null) lblEl.setAttribute('data-lbl-orig', lblEl.textContent || t);
     const origLbl = lblEl ? (lblEl.getAttribute('data-lbl-orig') || t) : t;
@@ -267,16 +670,18 @@ function menuModeMigrate612() {
 }
 function navigationRoutes() {
   syncDebtNav();
+  if (typeof ensureNav3dDefs === 'function') ensureNav3dDefs();
   const btns = $$('#tabbar [data-tab]').filter(b => { return !b.hidden; });
   if (menuMode() === 'simple') {
     const byTab = {}; btns.forEach(b => { byTab[b.getAttribute('data-tab')] = b; });
     const out = [];
-    const add = (r, sub) => { const b = byTab[r[0]]; if (b) out.push({ tab: r[0], label: r[1], sub: sub, icon: $('svg', b) ? $('svg', b).outerHTML : '' }); };
+    const add = (r, sub) => { const b = byTab[r[0]]; if (b) out.push({ tab: r[0], label: r[1], sub: sub, icon: navIcon3d(r[0]) }); };
     MENU_SIMPLE.forEach(r => { add(r, false); (MENU_SUBS[r[0]] || []).forEach(c => { add(c, true); }); });
     return out;
   }
   return btns.map(b => {
-    return { tab: b.getAttribute('data-tab'), label: ($('span', b) || {}).textContent || b.getAttribute('data-tab'), icon: $('svg', b) ? $('svg', b).outerHTML : '' };
+    const t = b.getAttribute('data-tab');
+    return { tab: t, label: ($('span', b) || {}).textContent || t, icon: navIcon3d(t) };
   });
 }
 function navThemeControlHtml() {
@@ -308,33 +713,48 @@ function navRouteHtml(route, style) {
   return `<button type="button"${role} class="nav-route nav-route-${esc(style)}${(route.sub ? ' nav-route-subitem' : '')}" data-navroute="${esc(route.tab)}">${route.icon}<span>${esc(route.label)}</span></button>`;
 }
 function navSheetSoloHtml(r, descHtml) {
-  return '<div class="nrg-card nrg-card-solo"><button type="button" class="nav-route nav-route-sheet nav-route-solo" data-navroute="' + esc(r.tab) + '">' + r.icon + '<span class="nrg-txt"><b>' + esc(r.label) + '</b>' + descHtml + '</span></button></div>';
+  return '<div class="nrg-card nrg-card-solo nrg-se-solo"><button type="button" class="nav-route nav-route-sheet nav-route-solo" data-navroute="' + esc(r.tab) + '"><span class="nrg-icbox-sm">' + r.icon + '</span><span class="nrg-txt"><b>' + esc(r.label) + '</b>' + descHtml + '</span></button></div>';
 }
 function navSheetSubHtml(tiles, selfLbl) {
   return tiles.map((t, idx) => {
-    const extraCls = idx === 0 && selfLbl ? ' nrg-self' : '';
-    return '<button type="button" class="nav-route nav-route-sheet nav-route-subitem' + extraCls + '" data-navroute="' + esc(t.tab) + '">' + t.icon + '<span>' + esc(t.label) + '</span></button>';
+    const extraCls = (idx === 0 && selfLbl ? ' nrg-self' : '') + (t.tab === tab ? ' nrg-active' : '');
+    const lbl = MENU_GRID_LBL[t.tab] || t.label;
+    return '<button type="button" class="nav-route nav-route-sheet nav-route-subitem' + extraCls + '" data-navroute="' + esc(t.tab) + '"><span class="nrg-icbox">' + t.icon + '</span><span class="nrg-glbl">' + esc(lbl) + '</span></button>';
   }).join('');
 }
-// 6.11: the Navigate sheet follows the simple menu's groups. Top-level entries are full-width rows;
-// a group with screens under it opens its sub tiles in place (same open/close state as the drawer menu).
-// Full menu mode keeps the flat 2-column grid.
+// 6.11: the Navigate sheet follows the simple menu's groups.
+// 7.204: open StockEdge-style 4-column glossy 3D icon grid with a standalone Mutual Funds section.
 function navSheetHtml(filterQ) {
+  ensureNav3dDefs();
   const routes = navigationRoutes();
   const q = String(filterQ || '').trim();
   if (q) {
-    const byTab = {}; routes.forEach(r => { byTab[r.tab] = r; });
+    const ql = q.toLowerCase();
     const hits = routes.filter(r => menuMatchesFind(r.tab, r.label, q));
-    if (!hits.length) return `<div class="menu-find-empty hint">No screen found for "${esc(q)}"</div>`;
-    return `<nav aria-label="Matching screens" class="nav-route-list nav-route-sheet nav-route-search">${hits.map(r => {
+    const mfHits = MF_HUB_TILES.filter(t => (t.label + ' ' + t.desc + ' mutual funds mf').toLowerCase().indexOf(ql) >= 0);
+    const edgeHits = EDGE_MENU_TILES.filter(t => (t.label + ' ' + t.desc + ' analytics sector rotation rrg drawdown rs score fii dii deals ipo sme calendar filings').toLowerCase().indexOf(ql) >= 0);
+    if (!hits.length && !mfHits.length && !edgeHits.length) return `<div class="menu-find-empty hint">No screen found for "${esc(q)}"</div>`;
+    const routeHtml = hits.map(r => {
       const grp = menuGroupLabelOf(r.tab);
-      const subLbl = MENU_SELF_TILE[r.tab] || r.label;
-      return `<button type="button" class="nav-route nav-route-sheet" data-navroute="${esc(r.tab)}">${r.icon}<span>${esc(subLbl)}${grp ? `<small class="nav-grp-hint">${esc(grp)}</small>` : ''}</span></button>`;
+      const subLbl = MENU_GRID_LBL[r.tab] || MENU_SELF_TILE[r.tab] || r.label;
+      return `<button type="button" class="nav-route nav-route-sheet${r.tab === tab ? ' nrg-active' : ''}" data-navroute="${esc(r.tab)}"><span class="nrg-icbox">${r.icon}</span><span class="nrg-glbl">${esc(subLbl)}${grp ? `<small class="nav-grp-hint">${esc(grp)}</small>` : ''}</span></button>`;
+    }).join('');
+    const mfHtml = mfHits.map(t => {
+      return `<button type="button" class="nav-route nav-route-sheet" data-mfhub="${esc(t.key)}"><span class="nrg-icbox">${navIcon3d(t.icon)}</span><span class="nrg-glbl">${esc(t.label)}<small class="nav-grp-hint">Mutual Funds</small></span></button>`;
+    }).join('');
+    const edgeHtml = edgeHits.map(t => {
+      return `<button type="button" class="nav-route nav-route-sheet" data-edgehub="${esc(t.key)}"><span class="nrg-icbox">${navIcon3d(t.icon)}</span><span class="nrg-glbl">${esc(t.label)}<small class="nav-grp-hint">Analytics</small></span></button>`;
+    }).join('');
+    return `<nav aria-label="Matching screens" class="nav-route-list nav-route-sheet nav-route-search nav-grid-4">${routeHtml}${mfHtml}${edgeHtml}</nav>`;
+  }
+  if (menuMode() !== 'simple') {
+    return `<nav aria-label="Main navigation" class="nav-route-list nav-route-sheet nav-grid-4">${routes.map(r => {
+      const lbl = MENU_GRID_LBL[r.tab] || r.label;
+      return `<button type="button" class="nav-route nav-route-sheet${r.tab === tab ? ' nrg-active' : ''}" data-navroute="${esc(r.tab)}"><span class="nrg-icbox">${r.icon}</span><span class="nrg-glbl">${esc(lbl)}</span></button>`;
     }).join('')}</nav>`;
   }
-  if (menuMode() !== 'simple') return `<nav aria-label="Main navigation" class="nav-route-list nav-route-sheet">${routes.map(r => { return navRouteHtml(r, 'sheet'); }).join('')}</nav>`;
   const byTab = {}; routes.forEach(r => { byTab[r.tab] = r; });
-  let h = '<nav aria-label="Main navigation" class="nav-route-list nav-route-sheet nav-route-grouped">';
+  let h = '<nav aria-label="Main navigation" class="nav-route-list nav-route-sheet nav-route-grouped nav-se-menu">';
   MENU_SIMPLE.forEach(mr => {
     const r = byTab[mr[0]]; if (!r) return;
     const kids = (MENU_SUBS[mr[0]] || []).filter(c => { return byTab[c[0]]; });
@@ -342,15 +762,17 @@ function navSheetHtml(filterQ) {
     if (!kids.length) { h += navSheetSoloHtml(r, descHtml); return; }
     // 6.30: the group row is a switch, not a door. Every door is a tile inside, with the group's own screen first.
     const touched = Object.prototype.hasOwnProperty.call(menuOpenSubs, mr[0]);
-    const open = touched ? !!menuOpenSubs[mr[0]] : (menuSubParent(tab) === mr[0]);
+    const open = touched ? !!menuOpenSubs[mr[0]] : true;
     const SELF_TILE = MENU_SELF_TILE;
     const tiles = kids.map(c => { return byTab[c[0]]; });
     if (SELF_TILE[mr[0]]) tiles.unshift(Object.assign({}, r, { label: SELF_TILE[mr[0]], sub: true }));
     const subHtml = navSheetSubHtml(tiles, SELF_TILE[mr[0]]);
-    h += '<div class="nrg-card' + (open ? ' open' : '') + '">';
-    h += `<button type="button" class="nav-route nav-route-sheet nav-route-group${(open ? ' open' : '')}" data-navgrp="${esc(mr[0])}" aria-expanded="${open}" aria-controls="nrg-${esc(mr[0])}" aria-label="${(open ? 'Hide' : 'Show')} ${tiles.length} screens under ${esc(r.label)}">${r.icon}<span class="nrg-txt"><b>${esc(r.label)}</b>${descHtml}</span><small class="nrg-cnt">${tiles.length}</small><i class="cz-chev nav-grp-chev" data-open="${(open ? 1 : 0)}" aria-hidden="true"></i></button>`;
-    h += `<div class="nrg-subs" id="nrg-${esc(mr[0])}"${(open ? '' : ' hidden')}>${subHtml}</div>`;
-    h += '</div>';
+    h += '<section class="nrg-card nrg-se-sec' + (open ? ' open' : '') + '">';
+    h += `<button type="button" class="nav-route nav-route-sheet nav-route-group nrg-se-head${(open ? ' open' : '')}" data-navgrp="${esc(mr[0])}" aria-expanded="${open}" aria-controls="nrg-${esc(mr[0])}" aria-label="${(open ? 'Hide' : 'Show')} ${tiles.length} screens under ${esc(r.label)}"><span class="nrg-txt"><b>${esc(r.label)}</b>${descHtml}</span><small class="nrg-cnt">${tiles.length}</small><i class="cz-chev nav-grp-chev" data-open="${(open ? 1 : 0)}" aria-hidden="true"></i></button>`;
+    h += `<div class="nrg-subs nrg-se-grid" id="nrg-${esc(mr[0])}"${(open ? '' : ' hidden')}>${subHtml}</div>`;
+    h += '</section>';
+    if (mr[0] === 'holdings') h += mfMenuSectionHtml();
+    if (mr[0] === 'market') h += edgeMenuSectionHtml();
   });
   return h + '</nav>';
 }
@@ -362,19 +784,45 @@ function openNavSheet() {
       const box = $('#navSheetList', body);
       if (box) box.innerHTML = navSheetHtml(q) + navThemeControlHtml();
     };
-    body.innerHTML = `<div class="nav-find-wrap"><input id="navSheetFind" type="search" class="menu-find-inp" placeholder="Find a screen (FD, news, ratio, API, backup…)" aria-label="Find a screen"></div><div id="navSheetList"></div>`;
+    body.innerHTML = `<div class="nav-find-wrap"><input id="navSheetFind" type="search" class="menu-find-inp" placeholder="Find a screen (MF, AMC, FD, news, ratio, API…)" aria-label="Find a screen"></div><div id="navSheetList"></div>`;
     paintList();
     const inp = $('#navSheetFind', body);
     if (inp) {
       inp.addEventListener('input', () => { q = inp.value || ''; paintList(); });
       inp.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
-          const first = $('[data-navroute]', body);
-          if (first) { const d = first.getAttribute('data-navroute'); closeTop(); setTab(d); }
+          const first = $('[data-navroute], [data-mfhub], [data-edgehub]', body);
+          if (first) {
+            const mf = first.getAttribute('data-mfhub');
+            if (mf) { closeTop(); mfHubOpen(mf); return; }
+            const eh = first.getAttribute('data-edgehub');
+            if (eh) { closeTop(); openEdgeHub(eh); return; }
+            const d = first.getAttribute('data-navroute');
+            if (d) { closeTop(); setTab(d); }
+          }
         }
       });
     }
+    const toggleCustomSec = (btn, secCls, gridId) => {
+      const sec = btn.closest(secCls);
+      const grid = $(gridId, body);
+      const next = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', String(next));
+      btn.classList.toggle('open', next);
+      if (sec) sec.classList.toggle('open', next);
+      const chev = $('.cz-chev', btn);
+      if (chev) chev.setAttribute('data-open', next ? '1' : '0');
+      if (grid) grid.hidden = !next;
+    };
     body.onclick = e => {
+      const mg = e.target.closest('[data-mfsec]');
+      if (mg) { e.stopPropagation(); e.preventDefault(); toggleCustomSec(mg, '.nrg-mf-sec', '#nrg-mfhub'); return; }
+      const eg = e.target.closest('[data-edgesec]');
+      if (eg) { e.stopPropagation(); e.preventDefault(); toggleCustomSec(eg, '.nrg-edge-sec', '#nrg-edgehub'); return; }
+      const mh = e.target.closest('[data-mfhub]');
+      if (mh) { e.stopPropagation(); e.preventDefault(); const k = mh.getAttribute('data-mfhub'); closeTop(); mfHubOpen(k); return; }
+      const eh = e.target.closest('[data-edgehub]');
+      if (eh) { e.stopPropagation(); e.preventDefault(); const k = eh.getAttribute('data-edgehub'); closeTop(); openEdgeHub(k); return; }
       const g = e.target.closest('[data-navgrp]');
       if (g) { e.stopPropagation(); e.preventDefault(); menuToggleSub(g.getAttribute('data-navgrp'), g.getAttribute('aria-expanded') !== 'true'); paintList(); return; }
       const b = e.target.closest('[data-navroute]'); if (!b) return;
@@ -384,6 +832,10 @@ function openNavSheet() {
     body.onkeydown = e => {
       if (e.target && e.target.id === 'navSheetFind') return;
       if (e.key !== 'Enter' && e.key !== ' ') return;
+      const mg = e.target.closest('[data-mfsec]');
+      if (mg) { e.stopPropagation(); e.preventDefault(); toggleCustomSec(mg, '.nrg-mf-sec', '#nrg-mfhub'); return; }
+      const eg = e.target.closest('[data-edgesec]');
+      if (eg) { e.stopPropagation(); e.preventDefault(); toggleCustomSec(eg, '.nrg-edge-sec', '#nrg-edgehub'); return; }
       const g = e.target.closest('[data-navgrp]'); if (!g) return;
       e.stopPropagation(); e.preventDefault(); menuToggleSub(g.getAttribute('data-navgrp'), g.getAttribute('aria-expanded') !== 'true'); paintList();
     };

@@ -83,6 +83,7 @@ var ErrLog = (function () {
     var orig = window.fetch;
     var wrapped = function (input, init) {
       var url = (typeof input === 'string') ? input : ((input && input.url) || '');
+      if (/\/appdata\/main\/errors\b/i.test(url)) return orig.apply(this, arguments);
       return orig.apply(this, arguments).then(function (res) {
         try { if (res && !res.ok) { const say = why => { note('fetch', 'HTTP ' + res.status + ' ' + (res.statusText || '') + why, { where: cleanUrl(url) }); };
           // Upstox says why in the body; keep its error code

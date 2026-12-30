@@ -169,7 +169,8 @@
     if (/(^|\.)(accounts\.google\.com|googleapis\.com|googleusercontent\.com)$/i.test(host)) return [{ lane: 'direct', url: url, target: host }];
     const expect = /finance\.yahoo\.com$|mfapi\.in$/.test(host) || (/nseindia\.com$/.test(host) && !/(^|\.)n?s?e?archives\.nseindia\.com$/.test(host) && !/\.(csv|xls|zip|txt)$/i.test(u.pathname)) ? 'json' : 'text'; // 2.19.0: NSE archive CSVs are text
     const relayHdr = isJinaish() ? { 'X-Return-Format': 'text' } : {};
-    function relay(target) { if (cfg.relay) out.push({ lane: 'relay', url: viaRelay(target), headers: relayHdr, unwrap: expect }); }
+    const hasHealthyLocal = localProxyOk === true && localProxyAllowed();
+    function relay(target) { if (cfg.relay && !hasHealthyLocal) out.push({ lane: 'relay', url: viaRelay(target), headers: relayHdr, unwrap: expect }); }
     function local(target, exp) { if (localProxyAllowed()) out.push({ lane: 'local', url: `/api/proxy?url=${encodeURIComponent(target)}`, unwrap: exp !== undefined ? exp : expect, target: host }); }
     if (cfg.custom) out.push({ lane: 'custom', url: viaCustom(url), unwrap: expect });
     if (/mfapi\.in$/.test(host)) {
@@ -183,20 +184,20 @@
       relay(q1);relay(q2);
     } else if (host === 'news.google.com') {
       local(url, 'text');
-      if (cfg.rss) out.push({ lane: 'rss', url: viaRss(url), rss2json: true });
+      if (cfg.rss && !hasHealthyLocal) out.push({ lane: 'rss', url: viaRss(url), rss2json: true });
       relay(url);
     } else if (/bseindia\.com$/.test(host)) {
       local(url, 'text');
       // BSE APIs answer only with a bseindia.com Referer; r.jina.ai forwards X-Referer upstream
-      if (cfg.relay) out.push({ lane: 'relay', url: viaRelay(url), headers: Object.assign({ 'X-Referer': 'https://www.bseindia.com/' }, relayHdr), unwrap: 'text' });
+      if (cfg.relay && !hasHealthyLocal) out.push({ lane: 'relay', url: viaRelay(url), headers: Object.assign({ 'X-Referer': 'https://www.bseindia.com/' }, relayHdr), unwrap: 'text' });
     } else if (/nseindia\.com$|screener\.in$/.test(host)) {
       local(url, expect);
       relay(url); // no CORS and bot-protected: proxy / relay only
     } else if (/(^|\.)(ncdex\.com|ibjarates\.com)$/.test(host)) {
       local(url, 'text');
       // 2.16.0: NCDEX / IBJA send no CORS header; ask r.jina.ai for the raw page (not its markdown), then allorigins
-      if (cfg.relay) out.push({ lane: 'relay', url: viaRelay(url), headers: isJinaish() ? { 'X-Return-Format': 'html' } : {}, unwrap: 'text' });
-      if (cfg.relay2) out.push({ lane: 'relay2', url: cfg.relay2.trim() + encodeURIComponent(url) });
+      if (cfg.relay && !hasHealthyLocal) out.push({ lane: 'relay', url: viaRelay(url), headers: isJinaish() ? { 'X-Return-Format': 'html' } : {}, unwrap: 'text' });
+      if (cfg.relay2 && !hasHealthyLocal) out.push({ lane: 'relay2', url: cfg.relay2.trim() + encodeURIComponent(url) });
     } else if (/amfiindia\.com$/.test(host)) {
       const amfiUrl = url.replace('//www.amfiindia.com/', '//portal.amfiindia.com/');
       local(amfiUrl, 'text');

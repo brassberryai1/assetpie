@@ -35,7 +35,8 @@ var LAZY = {
   acctui: { files: ["js/app/system/acctui.js"] },
   downloads: { files: ["js/health.js", "js/pdfdocs.js", "js/app/portfolio/downloads.js"] },
   plus: { files: ["js/health.js", "js/app/core/plus.js"] },
-  v5: { deps: ["plus"], files: ["js/v5.js", "js/app/core/v5.js"] }
+  v5: { deps: ["plus"], files: ["js/v5.js", "js/app/core/v5.js"] },
+  edgehub: { files: ["js/app/research/edgehub.js"] }
 };
 var lazyP = {};
 // load a group (and its deps) once; resolves when every file has run
@@ -95,6 +96,8 @@ function openWlNotes() { return lazyCall('v5', 'openWlNotes', this, arguments); 
 function openEarnings() { return lazyCall('v5', 'openEarnings', this, arguments); }
 function openTaxHelper() { return lazyCall('v5', 'openTaxHelper', this, arguments); }
 function openBgPicker() { return lazyCall('v5', 'openBgPicker', this, arguments); }
+// edgehub
+function openEdgeHub() { return lazyCall('edgehub', 'openEdgeHub', this, arguments); }
 // cover
 // debt
 function openDebtForm() { return lazyCall('debt', 'openDebtForm', this, arguments); }
@@ -221,7 +224,7 @@ markStubs([
   'homePlus', 'homeV5', 'openShWatch', 'openGoals', 'openWlNotes', 'openEarnings',
   'openTaxHelper', 'openBgPicker', 'openHealth', 'openDivCal', 'renderApiKeys', 'renderSettings',
   'ensureSignals', 'renderSignals', 'runStockSuggest', 'renderMfs', 'renderStocks', 'renderThemesTab',
-  'themeSummary', 'tpMark'
+  'themeSummary', 'tpMark', 'openEdgeHub'
 ].map(function (n) {
   // 7.155: look each name up instead of naming it directly. A screen that is removed later then leaves a warning
   // naming it, instead of a ReferenceError that stops this file half-way and leaves every screen after it unmarked.

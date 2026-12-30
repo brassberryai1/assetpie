@@ -367,16 +367,17 @@
     // 7.106: and never while the strip has no measured width - that is the case where it cannot move at all, and the old
     // loop kept asking for frames sixty times a second to move it by nothing. On his machine the strip is in a layout
     // where the measure comes back zero, so the loop ran flat out with a frozen bar.
-    return !!(MQ.on && MQ.w > 0 && !MQ.hold && !MQ.drag && !document.hidden && MQ.visible !== false && !reducedMotion());
+    // 7.202: respect cfg.marqueeForce so the "Scroll the ticker even so" switch actually runs the marquee.
+    return !!(MQ.on && MQ.w > 0 && !MQ.hold && !MQ.drag && !document.hidden && MQ.visible !== false && (cfg.marqueeForce || !reducedMotion()));
   }
   function mqStart() { if (!MQ.raf && mqActive() && typeof requestAnimationFrame === 'function') { MQ.last = 0; MQ.raf = requestAnimationFrame(mqFrame); } }
   function mqStop() { if (MQ.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(MQ.raf); MQ.raf = 0; }
   function mqCopies(track, html) {
-    // need = total copies (the original + data-copy 1..need-1): enough that one full copy plus the visible width is always covered
-    const run = $('.lb-run', track);
+    // need = total copies (the original + data-copy 1..need-1): always >= 2 so data-copy="1" exists for mqMeasure()
+    const run = $('.lb-run', track); if (!run) return;
     const one = run.querySelector('.lb-chip[data-copy="1"]') ? null : run.scrollWidth;
     const w = one || MQ.w || run.scrollWidth;
-    const need = Math.max(1, Math.ceil(track.clientWidth / Math.max(1, w)) + 1);
+    const need = Math.max(2, Math.ceil(track.clientWidth / Math.max(1, w)) + 1);
     let have = 0; $$('.lb-chip', run).forEach(c => { const k = +(c.getAttribute('data-copy') || 0); if (k > have) have = k; });
     for (let k = have + 1; k < need; k++) run.insertAdjacentHTML('beforeend', html.replace(/<button type="button" class="lb-chip"/g, `<button type="button" class="lb-chip" data-copy="${k}" aria-hidden="true" tabindex="-1"`));
   }
@@ -403,7 +404,7 @@
     track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
     track.addEventListener('click', e => { if (MQ.moved) { e.preventDefault(); e.stopPropagation(); MQ.moved = false; } }, true); // a drag is not a tap
     track.addEventListener('wheel', e => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0); if (!d) return; e.preventDefault(); MQ.off = mqWrap(MQ.off + d, MQ.w); mqApply(); MQ.hold = Math.max(MQ.hold, 1); holdOff(1500); }, { passive: false });
-    if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { mqCopies(track, html); mqMeasure(); mqApply(); }); ro.observe(track); }
+    if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { mqCopies(track, html); mqMeasure(); mqApply(); mqStart(); }); ro.observe(track); }
     // 7.105: nothing is drawn while the strip is off the screen or the tab is hidden
     if (typeof IntersectionObserver === 'function') {
       try {
@@ -411,7 +412,8 @@
         io.observe(track);
       } catch (e) { }
     }
-    document.addEventListener('visibilitychange', () => { if (document.hidden) mqStop(); else mqStart(); });
+    window.addEventListener('blur', () => { MQ.drag = null; MQ.hold = 0; clearTimeout(MQ.resume); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) mqStop(); else { MQ.drag = null; MQ.hold = 0; mqMeasure(); mqStart(); } });
   }
 
   // ---------------- painting (no re-render: only text / classes change, so scroll and taps survive) ----------------
@@ -473,7 +475,7 @@
     }
   }
   function paint() {
-    $$('[data-lq]').forEach(paintEl); movers(); if (MQ.on) mqMeasure();
+    $$('[data-lq]').forEach(paintEl); movers(); if (MQ.on) { mqMeasure(); mqStart(); }
     try { if (typeof CustomEvent === 'function' && document.dispatchEvent) document.dispatchEvent(new CustomEvent('market:paint')); } catch (e) { } // 2.19.3: Home hero ticker
   }
 
@@ -516,6 +518,7 @@
     const items = barItems();
     const my = window.MyShares, html = (my && my.view() === 'mine' ? '' : items.map(chipHtml).join('')) + (my ? my.html() : '');
     mqStop();
+    MQ.hold = 0; MQ.drag = null; MQ.visible = true; clearTimeout(MQ.resume);
     // 6.20: the phone's "reduce motion" setting freezes the ticker by default. He can override it explicitly,
     // and the bar says so in Settings > Live ticker, instead of looking broken.
     document.documentElement.classList.toggle('mq-force', !!(cfg.marquee && cfg.marqueeForce));
@@ -529,7 +532,12 @@
     // one delegated handler: covers the repeated copies too
     track.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.lb-chip'); if (b && b.getAttribute('data-open')) openQuote(b.getAttribute('data-open')); });
     paint(); setStatus();
-    if (MQ.on) { mqMeasure(); mqApply(); mqStart(); }
+    if (MQ.on) {
+      mqMeasure(); mqApply(); mqStart();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => { mqCopies(track, html); mqMeasure(); mqApply(); mqStart(); });
+      }
+    }
   }
 
   // ---------------- Market tab ----------------

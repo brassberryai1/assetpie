@@ -168,7 +168,7 @@ function boot() {
       }
     } catch (e) { }
   }, 1200);
-  setTab(tab);const stale = !CACHE.lastRefresh || Date.now() - CACHE.lastRefresh > 60000;exposeBridge();if (stale) refreshAll();/* 3.13: prices start right after the first render */ renderDrawerScope();renderInstallTop();
+  const stale = !CACHE.lastRefresh || (C.isPollWindow() ? Date.now() - CACHE.lastRefresh > 60000 : CACHE.lastRefresh < C.lastPollEnd());exposeBridge();if (stale) refreshAll();/* 3.13: prices start right after the first render */ renderDrawerScope();renderInstallTop();
   acctBoot(); // 2.9.0: account sign-in screen when this device has an account
   hideSplash(false, showAppLock); // show the app PIN / fingerprint prompt only after the opening screen
   window.__mpReady = true; // 7.39: the boot watchdog in js/boot-cover.js stands down once the first screen is up

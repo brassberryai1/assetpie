@@ -616,6 +616,12 @@ html.dark .hcard { background: rgba(255,255,255,.04); }
 .pf-chev { color: var(--muted); font-size: 18px; line-height: 1; transform: rotate(90deg); transition: transform .15s; }
 .pf-acct.open .pf-chev { transform: rotate(-90deg); }
 .pf-ab { border-top: 1px solid var(--line); padding: 10px 10px 4px; }
+.hcard, .rep-card { contain: layout style; }
+.hcard.rp-tot { background: var(--card); border: 1px solid var(--line); cursor: default; }
+.hcard.rp-tot:active { opacity: 1; }
+.hcard .rbar { display: inline-block; width: 52px; height: 5px; vertical-align: middle; margin-left: 4px; }
+.rp-tbl-wrap { display: none; }
+.rp-cards { display: block; }
   /* editable import table */
   .tbl.cardify.edit tr { grid-template-columns: 1fr 1fr 1fr; }
   .tbl.cardify.edit td:first-child { grid-column: auto; border: 0; padding: 0; margin: 0; font-size: 13px; flex-direction: row; align-items: center; gap: 8px; }
@@ -630,6 +636,7 @@ html.dark .hcard { background: rgba(255,255,255,.04); }
 @media (max-width: 380px) { .grid2 { grid-template-columns: 1fr; gap: 0; } .btn-grid { grid-template-columns: 1fr; } }
 /* ---------- tablets: dialogs centred ---------- */
 @media (min-width: 700px) {
+  .rp-cards { display: none; }
   .sheet-wrap { align-items: center; padding: 24px; }
   .sheet { border-radius: 20px; height: min(92vh, 980px); max-width: 980px; box-shadow: 0 24px 60px rgba(0, 0, 0, .3); animation: popin .22s var(--ease); }
   .sheet-wrap.sz-form .sheet { max-width: 620px; height: auto; max-height: 90vh; }

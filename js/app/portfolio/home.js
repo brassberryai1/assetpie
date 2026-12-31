@@ -677,7 +677,8 @@ insWire();
 var evJob = null;
 function ensureEvents(force) {
   if (evJob) return evJob;
-  if (!force && CACHE.events && CACHE.events.day === istDayKey() && CACHE.events.ok) return Promise.resolve();
+  const pollEnd = !C.isPollWindow() ? C.lastPollEnd() : 0;
+  if (!force && CACHE.events && CACHE.events.ok && (CACHE.events.day === istDayKey() || (pollEnd && CACHE.events.t >= pollEnd))) return Promise.resolve();
   if (!force && CACHE.events && CACHE.events.t && Date.now() - CACHE.events.t < 5 * 60000) return Promise.resolve(); // 2.19.1: a failed load no longer retries in a render loop
   const set = nseSymSet();if (!Object.keys(set).length) return Promise.resolve();
   const now = Date.now();
@@ -705,8 +706,14 @@ function ensureStats(force) {
   CACHE.stats = CACHE.stats || {};
   const today = istDayKey();
   const qk = A.periodRefs().qeKey;
+  const pollEnd = !C.isPollWindow() ? C.lastPollEnd() : 0;
   const tnow = Date.now(); statsTried = statsTried || {};
-  const syms = stockSymbols().filter(s => { const st = CACHE.stats[s]; return force || ((!st || istDayKey(st.ts) !== today || st.qeKey !== qk || !('firstTrade' in st)) && !(tnow - (statsTried[s] || 0) < 5 * 60000)); });
+  const syms = stockSymbols().filter(s => {
+    if (!force && CACHE.noprice && CACHE.noprice[s]) return false;
+    const st = CACHE.stats[s];
+    const settled = st && st.qeKey === qk && ('firstTrade' in st) && (istDayKey(st.ts) === today || (pollEnd && st.ts >= pollEnd));
+    return force || (!settled && !(tnow - (statsTried[s] || 0) < 5 * 60000));
+  });
   if (!syms.length) return Promise.resolve();
   syms.forEach(s => { statsTried[s] = tnow; }); // 2.19.1: failed symbols wait 5 min instead of looping
   const batches = []; for (let i = 0; i < syms.length; i += 20) batches.push(syms.slice(i, i + 20));
@@ -714,8 +721,8 @@ function ensureStats(force) {
   function upd() { const p = $('#statsProg'); if (p) { p.querySelector('i').style.width = (statsProgress.done / statsProgress.total * 100).toFixed(0) + '%'; p.querySelector('span').textContent = statsProgress.done + ' / ' + statsProgress.total; } }
   function round(list) {
     const failed = [];
-    return pool(list, 2, b => {
-      return yahoo(`/v7/finance/spark?symbols=${b.map(encodeURIComponent).join(',')}&range=max&interval=1mo`).then(t => {
+    return pool(list, 2, (b, idx) => {
+      return yahoo(`/v7/finance/spark?symbols=${b.map(encodeURIComponent).join(',')}&range=max&interval=1mo`, false, idx).then(t => {
         const m = A.parseSparkStats(t);
         b.forEach(s => { const st = m[s]; if (st) { CACHE.stats[s] = { ts: Date.now(), ath: st.ath, atl: st.atl, athClose: st.athClose, atlClose: st.atlClose, athDate: st.athDate, atlDate: st.atlDate, athSince: st.athSince, high52: st.high52, low52: st.low52, yeClose: st.yeClose, qeClose: st.qeClose, yeKey: st.yeKey, qeKey: st.qeKey, firstTrade: st.firstTrade || 0, listClose: st.listClose, m1Close: st.m1Close }; } });
         done += b.length; statsProgress.done = Math.min(done, syms.length); upd();
@@ -786,7 +793,7 @@ var idxJob = null;
 function loadIndices(force) {
   if (idxJob) return idxJob;
   const c = CACHE.indices;
-  if (!force && c && Date.now() - c.ts < quoteTtl()) return Promise.resolve();
+  if (quoteFresh(c, force, quoteTtl())) return Promise.resolve();
   if (typeof upxIndexSync === 'function') { try { upxIndexSync(force); } catch (e) { } }   // 6.28: Upstox first
   idxJob = sparkBatch(INDICES.map(i => { return i[0]; })).then(m => {
     // 6.28: an index Upstox answered for keeps the Upstox price and its age; Yahoo only fills the rest.

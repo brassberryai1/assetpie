@@ -22,10 +22,22 @@ function openBreadth() {
         const s = `<div class="section-title">${title} (${list.length})</div>`;
         if (!list.length) return s + '<div class="muted small">None right now.</div>';
         if (mode === 'heat') return s + '<div class="treemap" id="' + id + '"></div>';
-        return s + '<div class="tbl-wrap br-wrap"><table class="tbl br-tbl"><thead><tr><th>Stock</th><th class="num">LTP</th><th class="num">Prev close</th><th class="num">% chg</th><th class="num">₹ chg / sh</th><th class="num">Qty</th><th class="num">Your ₹ chg</th></tr></thead><tbody>' + list.map(a => {
+        const tbl = '<div class="tbl-wrap br-wrap rp-tbl-wrap"><table class="tbl br-tbl"><thead><tr><th>Stock</th><th class="num">LTP</th><th class="num">Prev close</th><th class="num">% chg</th><th class="num">₹ chg / sh</th><th class="num">Qty</th><th class="num">Your ₹ chg</th></tr></thead><tbody>' + list.map(a => {
           const per = isFinite(a.prevClose) && a.prevClose ? a.price - a.prevClose : (a.qty ? (a.dayChange || 0) / a.qty : 0);
           return `<tr class="br-tile" data-sym="${esc(a.ys)}"><td><b>${esc(a.label || a.symbol)}</b></td><td class="num">${C.fmtNum(a.price, 2)}</td><td class="num">${(isFinite(a.prevClose) ? C.fmtNum(a.prevClose, 2) : '—')}</td><td class="num" style="${heatBg(a.dayPct, 5)}"><b class="${cls(a.dayPct)}">${C.fmtPct(a.dayPct)}</b></td><td class="num ${cls(per)}">${(per >= 0 ? '+' : '')}${C.fmtNum(per, 2)}</td><td class="num">${C.fmtNum(a.qty, 0)}</td><td class="num"><b class="${cls(a.dayChange)}">${moneyS(a.dayChange || 0)}</b></td></tr>`;
         }).join('') + '<tr class="br-tot"><td colspan="6"><b>Total</b></td><td class="num"><b class="' + cls(sum(list)) + '">' + moneyS(sum(list)) + '</b></td></tr></tbody></table></div>';
+        const cards = '<div class="rp-cards">' + list.map(a => {
+          const per = isFinite(a.prevClose) && a.prevClose ? a.price - a.prevClose : (a.qty ? (a.dayChange || 0) / a.qty : 0);
+          return rpCardHtml({
+            clsName: 'br-tile',
+            attr: ` data-sym="${esc(a.ys)}"`,
+            sym: esc(a.label || a.symbol),
+            ov: rpOv(a.dayChange || 0, a.dayPct, true),
+            l2: `<span>Prev ${(isFinite(a.prevClose) ? C.fmtNum(a.prevClose, 2) : '—')}</span><span>LTP ${C.fmtNum(a.price, 2)} <i class="${rpCls(a.dayPct)}">(${C.fmtPct(a.dayPct)})</i></span>`,
+            l3: `<span>Shares ${C.fmtNum(a.qty, 0)}</span><span>Chg/sh <b class="${rpCls(per)}">${(per >= 0 ? '+' : '')}${C.fmtNum(per, 2)}</b></span>`
+          });
+        }).join('') + rpCardHtml({ clsName: 'rp-tot', sym: 'Total', ov: rpOv(sum(list), NaN, true) }) + '</div>';
+        return s + tbl + cards;
       }
       x += section('📈 Advances', adv, 'brAdv') + section('📉 Declines', dec, 'brDec');
       if (!agg.length) x += '<p class="hint">No live prices yet. Pull down or tap ⟳ to refresh prices.</p>';
@@ -88,12 +100,17 @@ function ensureAvgVol(force) {
   if (avgVolJob) return avgVolJob;
   CACHE.avgVol = CACHE.avgVol || {};
   const today = istDayKey();
-  const syms = stockSymbols().filter(sy => { const v = CACHE.avgVol[sy]; return force || !v || istDayKey(v.ts) !== today; });
+  const pollEnd = !C.isPollWindow() ? C.lastPollEnd() : 0;
+  const syms = stockSymbols().filter(sy => {
+    if (!force && CACHE.noprice && CACHE.noprice[sy]) return false;
+    const v = CACHE.avgVol[sy];
+    return force || !v || (istDayKey(v.ts) !== today && !(pollEnd && v.ts >= pollEnd));
+  });
   if (!syms.length) return Promise.resolve();
   const batches = []; for (let i = 0; i < syms.length; i += 20) batches.push(syms.slice(i, i + 20));
   function miss(b) { b.forEach(sy => { if (!CACHE.avgVol[sy]) CACHE.avgVol[sy] = { ts: Date.now(), avg: null, bars: 0 }; else CACHE.avgVol[sy].ts = Date.now(); }); }
-  avgVolJob = pool(batches, 2, b => {
-    return yahoo(`/v7/finance/spark?symbols=${b.map(encodeURIComponent).join(',')}&range=3mo&interval=1d`).then(t => {
+  avgVolJob = pool(batches, 2, (b, idx) => {
+    return yahoo(`/v7/finance/spark?symbols=${b.map(encodeURIComponent).join(',')}&range=3mo&interval=1d`, false, idx).then(t => {
       const m = A.parseAvgVolume(t);
       b.forEach(sy => { const v = m[sy]; CACHE.avgVol[sy] = v && v.avg > 0 ? { ts: Date.now(), avg: v.avg, bars: v.bars } : { ts: Date.now(), avg: null, bars: 0 }; });
     }, () => { miss(b); });
@@ -163,6 +180,53 @@ function mfCols(extra, base) {
   );
   return cols;
 }
+function rpCls(n) { return (isFinite(n) && n > 0) ? 'gain' : ((isFinite(n) && n < 0) ? 'loss' : ''); }
+function rpArrow(n) { return (isFinite(n) && n > 0) ? '↑ ' : ((isFinite(n) && n < 0) ? '↓ ' : ''); }
+function rpSigned(n, d) { return (isFinite(n) && n < 0 ? '−' : '') + C.fmtINR(Math.abs(n), d == null ? 0 : d); }
+function rpDots(a) { return a && a.memberIds && a.memberIds.length && !memberFilter ? ' ' + a.memberIds.map(memberDot).join('') : ''; }
+function rpOv(val, pct, isMoney) {
+  if (!isFinite(val)) return '<span class="hc-ov muted">—</span>';
+  const txt = isMoney ? (rpSigned(val) + (isFinite(pct) ? ' (' + C.fmtPct(pct) + ')' : '')) : C.fmtPct(val);
+  return `<span class="hc-ov ${rpCls(val)}">${rpArrow(val)}${txt}</span>`;
+}
+function rpCardHtml(o) {
+  return `<div class="hcard${(o.clsName ? ' ' + o.clsName : '')}"${(o.attr || '')}>`
+    + `<div class="hc-l1"><b class="hc-sym">${o.sym}</b>${(o.dots || '')}${(o.ov || '')}</div>`
+    + (o.l2 ? `<div class="hc-l2">${o.l2}</div>` : '')
+    + (o.l3 ? `<div class="hc-l3">${o.l3}</div>` : '')
+    + (o.l4 ? `<div class="hc-l4">${o.l4}</div>` : '')
+    + '</div>';
+}
+function rpStockCard(a, o) {
+  o = o || {};
+  const atp = a.qty && a.cost > 0 ? C.fmtINR(a.cost / Math.abs(a.qty)) : '—';
+  const ltp = a.hasPrice ? C.fmtINR(a.price) : '—';
+  const dp = isFinite(a.dayPct) ? ` <i class="${rpCls(a.dayPct)}">(${C.fmtPct(a.dayPct)})</i>` : '';
+  const dayTxt = isFinite(a.dayChange) && a.hasPrice ? `<b class="${rpCls(a.dayChange)}">${rpArrow(a.dayChange)}${rpSigned(a.dayChange)}${(isFinite(a.dayPct) ? ' (' + C.fmtPct(a.dayPct) + ')' : '')}</b>` : '<b class="muted">—</b>';
+  return rpCardHtml({
+    attr: symAttr(a),
+    sym: esc(a.label || a.symbol),
+    dots: rpDots(a),
+    ov: o.ov != null ? o.ov : rpOv(a.pnl, a.pnlPct, true),
+    l2: o.l2 != null ? o.l2 : `<span>ATP ${atp}</span><span>LTP ${ltp}${dp}</span>`,
+    l3: o.l3 != null ? o.l3 : `<span>Shares ${C.fmtNum(a.qty, 0)}</span><span>Today's gain ${dayTxt}</span>`,
+    l4: o.l4 != null ? o.l4 : `<span>Invested ${C.fmtINR(a.cost, 0)}</span><span>Current ${C.fmtINR(a.value, 0)}</span>`
+  });
+}
+function rpMfCard(a, o) {
+  o = o || {};
+  const nav = a.hasPrice ? C.fmtNum(a.price, 4) : '—';
+  const dp = a.dayKnown && isFinite(a.dayPct) ? ` <i class="${rpCls(a.dayPct)}">(${C.fmtPct(a.dayPct)})</i>` : '';
+  const dayTxt = a.dayKnown && isFinite(a.dayChange) ? `<b class="${rpCls(a.dayChange)}">${rpArrow(a.dayChange)}${rpSigned(a.dayChange)}${(isFinite(a.dayPct) ? ' (' + C.fmtPct(a.dayPct) + ')' : '')}</b>` : '<b class="muted">—</b>';
+  return rpCardHtml({
+    attr: idAttr(a),
+    sym: esc(a.name),
+    ov: o.ov != null ? o.ov : rpOv(a.pnl, a.pnlPct, true),
+    l2: o.l2 != null ? o.l2 : `<span>${esc(a.code || 'MF')}</span><span>NAV ${nav}${dp}</span>`,
+    l3: o.l3 != null ? o.l3 : `<span>P&amp;L ${(isFinite(a.pnlPct) ? `<b class="${rpCls(a.pnlPct)}">${C.fmtPct(a.pnlPct)}</b>` : '—')}</span><span>Today's gain ${dayTxt}</span>`,
+    l4: o.l4 != null ? o.l4 : `<span>Invested ${C.fmtINR(a.cost, 0)}</span><span>Current ${C.fmtINR(a.value, 0)}</span>`
+  });
+}
 function renderReports(el) {
   if (isSigSec(rpSec)) { sigSec = rpSec; rpSec = 'summary'; return setTab('signals'); } // old Reports links -> Signals
   const t = C.summarize(S, ctx(), scopeOpts());
@@ -178,7 +242,7 @@ function renderReports(el) {
   let x = `<div class="chips rp-chips">${RP_SECTIONS.map(s => { return `<button class="chip${(rpSec === s[0] ? ' on' : '')}" data-rp="${s[0]}">${s[1]}</button>`; }).join('')}</div>`;
   const pinned = spItems().indexOf(`rp:${rpSec}`) >= 0;
   const rm = RP_META[rpSec] || ['📊', rpSec];
-  x += `<div class="rp-pinbar"><span class="muted small">${rm[0]} ${esc(rm[1])}</span><button type="button" class="btn sm ghost${(pinned ? ' on' : '')}" id="rpPin" data-pin="rp:${esc(rpSec)}">${(pinned ? '📌 In side panel' : '📌 Add to side panel')}</button></div>`;
+  x += `<div class="rp-pinbar"><span class="muted small">${rm[0]} ${esc(rm[1])}</span><span class="row gap"><button type="button" class="btn sm ghost" data-act="unpriced">⚠ Missing data</button><button type="button" class="btn sm ghost${(pinned ? ' on' : '')}" id="rpPin" data-pin="rp:${esc(rpSec)}">${(pinned ? '📌 In side panel' : '📌 Add to side panel')}</button></span></div>`;
   x += `<div class="rp-status">${priceStatusHtml(t, true)}`;
   if (statsProgress && !mfMode) x += `<div class="pstat" id="statsProg">📈 Loading 52-week / all-time data <span>${statsProgress.done} / ${statsProgress.total}</span><div class="prog"><i style="width:${(statsProgress.done / statsProgress.total * 100).toFixed(0)}%"></i></div></div>`;
   // 6.53: every number in this line comes from the rows in view; a filtered count next to an unfiltered folder total read as "0 stocks across 17 folders"
@@ -216,8 +280,19 @@ function renderReports(el) {
       { k: 'dp', label: 'Day %', num: 1, v: p => { return p.dayPct; }, td: p => { return fmtPctCell(p.dayPct, 3); } }
     ];
     const T = P.total;
+    const pfCard = (p, isTot) => {
+      const dayTxt = isFinite(p.day) ? `<b class="${rpCls(p.day)}">${rpArrow(p.day)}${rpSigned(p.day)}${(isFinite(p.dayPct) ? ' (' + C.fmtPct(p.dayPct) + ')' : '')}</b>` : '<b class="muted">—</b>';
+      return rpCardHtml({
+        clsName: isTot ? 'rp-tot' : '',
+        attr: isTot ? '' : ` data-pf="${esc(p.id)}"`,
+        sym: (isTot ? '' : `<i class="dot" style="background:${esc(p.color || '#999')}"></i>`) + esc(p.name),
+        ov: rpOv(p.pnl, p.pnlPct, true),
+        l2: `<span>Holdings ${p.count}${(p.unpriced ? ` · ${p.unpriced} at cost` : '')}</span><span>Today ${dayTxt}</span>`,
+        l4: `<span>Invested ${C.fmtINR(p.invested, 0)}</span><span>Current ${C.fmtINR(p.value, 0)}</span>`
+      });
+    };
     const foot = `<td><b>Total</b></td><td class="num hide-sm">${T.count}</td><td class="num hide-sm">${money(T.invested)}</td><td class="num"><b>${money(T.value)}</b></td><td class="num hide-sm ${cls(T.pnl)}">${moneyS(T.pnl)}</td><td class="num ${cls(T.pnl)}">${C.fmtPct(T.pnlPct)}</td><td class="num hide-sm ${cls(T.day)}">${moneyS(T.day)}</td><td class="num ${cls(T.day)}">${C.fmtPct(T.dayPct)}</td>`;
-    body = `<div class="card wide"><h3>Portfolio summary <span class="muted small">tap a portfolio for its full report</span></h3>${tableHtml('pf', cols, P, { sort: 'v', rowAttr: p => { return ` data-pf="${esc(p.id)}"`; }, foot: foot })}</div>`;
+    body = `<div class="card wide"><h3>Portfolio summary <span class="muted small">tap a portfolio for its full report</span></h3>${tableHtml('pf', cols, P, { sort: 'v', rowAttr: p => { return ` data-pf="${esc(p.id)}"`; }, foot: foot, card: p => pfCard(p, false), footCard: P.length ? pfCard(T, true) : '' })}</div>`;
     body += `<div class="card"><h3>Value by portfolio</h3>${barsHtml(P.slice().sort((a, b) => { return b.value - a.value; }).map(p => { return { label: p.name, value: p.value, color: p.color, sub: C.fmtPct(p.pnlPct), attr: ` data-pf="${esc(p.id)}"` }; }))}</div>`;
   } else if (sec === 'realised') {
     // 4.01: also holdings sold in full and FDs closed early (out of the totals, kept with their realised P&L)
@@ -230,14 +305,24 @@ function renderReports(el) {
   { k: 'fy', label: 'Financial year', v: y => { return y.fy; }, td: y => { return `<td class="nm"><b>${esc(C.fyLabel(y.fy))}</b><small>1 Apr ${esc(String(y.fy).slice(0, 4))} – 31 Mar 20${esc(String(y.fy).slice(5))}</small></td>`; } },
   { k: 'n', label: 'Exits', num: 1, v: y => { return y.count; }, td: y => { return `<td class="num">${y.count}</td>`; } },
   { k: 'pnl', label: 'Realised P&amp;L', num: 1, v: y => { return y.pnl; }, td: y => { return `<td class="num ${cls(y.pnl)}">${moneyS(y.pnl)}</td>`; } }
-], L.years, { sort: 'fy', dir: 'desc' }) : '<div class="muted small">No dated exits yet. Sell a share or fund, cover a short, redeem a bond or record an FD credit, and it appears here.</div>')}${(L.undated.count ? `<p class="hint">${L.undated.count} imported figure${(L.undated.count === 1 ? '' : 's')} with no date (${moneyS(L.undated.pnl)}) ${(L.undated.count === 1 ? 'is' : 'are')} kept out of the years above: a statement header cannot say which year it belongs to.</p>` : '')}</div>`;
+], L.years, { sort: 'fy', dir: 'desc', card: y => rpCardHtml({ sym: esc(C.fyLabel(y.fy)), ov: rpOv(y.pnl, NaN, true), l2: `<span>1 Apr ${esc(String(y.fy).slice(0, 4))} – 31 Mar 20${esc(String(y.fy).slice(5))}</span><span>Exits ${y.count}</span>` }) }) : '<div class="muted small">No dated exits yet. Sell a share or fund, cover a short, redeem a bond or record an FD credit, and it appears here.</div>')}${(L.undated.count ? `<p class="hint">${L.undated.count} imported figure${(L.undated.count === 1 ? '' : 's')} with no date (${moneyS(L.undated.pnl)}) ${(L.undated.count === 1 ? 'is' : 'are')} kept out of the years above: a statement header cannot say which year it belongs to.</p>` : '')}</div>`;
     body += `<div class="card wide">${tableHtml('realised', [
   { k: 'name', label: 'Holding', v: r => { return r.name.toLowerCase(); }, td: r => { return `<td class="nm"><b>${esc(r.name)}</b><small>${esc(r.h.symbol || r.h.schemeCode || r.h.isin || '')}</small></td>`; } },
   { k: 'member', label: 'Folder', v: r => { return r.member; }, td: r => { return `<td>${esc(r.member)}</td>`; } },
   { k: 'date', label: 'Purchase date', v: r => { return r.h.buyDate || ''; }, td: r => { return `<td>${(r.h.buyDate ? C.fmtDate(r.h.buyDate) : '—')}</td>`; } },
   { k: 'realized', label: 'Realised P&amp;L', num: 1, v: r => { return +r.h.realizedPnl; }, td: r => { return `<td class="num ${cls(+r.h.realizedPnl)}">${moneyS(+r.h.realizedPnl)}</td>`; } },
   { k: 'statementUnrealised', label: 'Statement unrealised P&amp;L', num: 1, v: r => { return hasImportedPnl(r.h, 'statementUnrealisedPnl') ? +r.h.statementUnrealisedPnl : NaN; }, td: r => { return `<td class="num">${(hasImportedPnl(r.h, 'statementUnrealisedPnl') ? moneyS(+r.h.statementUnrealisedPnl) : '—')}</td>`; } }
-], realisedRows, { sort: 'realized', dir: 'desc', rowAttr: r => { return ` data-id="${esc(r.id)}"`; }, empty: 'No realised P&amp;L imported yet. Map the statement’s Realised P&amp;L column during import.' })}</div>`;
+], realisedRows, { sort: 'realized', dir: 'desc', rowAttr: r => { return ` data-id="${esc(r.id)}"`; }, empty: 'No realised P&amp;L imported yet. Map the statement’s Realised P&amp;L column during import.', card: r => {
+  const code = r.h.symbol || r.h.schemeCode || r.h.isin || '';
+  const unr = hasImportedPnl(r.h, 'statementUnrealisedPnl') ? `<b class="${rpCls(+r.h.statementUnrealisedPnl)}">${rpSigned(+r.h.statementUnrealisedPnl)}</b>` : '—';
+  return rpCardHtml({
+    attr: ` data-id="${esc(r.id)}"`,
+    sym: esc(r.name),
+    ov: rpOv(+r.h.realizedPnl, NaN, true),
+    l2: `<span>${esc(r.member)}</span><span>Bought ${(r.h.buyDate ? C.fmtDate(r.h.buyDate) : '—')}</span>`,
+    l4: `<span>${esc(code || 'Realised')}</span><span>Unrealised ${unr}</span>`
+  });
+} })}</div>`;
   } else if (sec === 'heatmaps') {
     body = `<div class="card wide"><h3>My holdings heatmap <span class="muted small">size = current value · colour = today\'s % change${(isScoped() ? ` · ${esc(scopeName())}` : ' · whole family (use the filter above)')}</span></h3><div class="treemap big" id="rpTmap"></div><div class="heat-legend"><span>-4%</span><i></i><span>+4%</span></div></div>${indicesCard('wide')}`;
   } else if (sec === 'movers') {
@@ -246,11 +331,13 @@ function renderReports(el) {
     } else if (mfMode) {
       const mfG = mfList.filter(a => { return a.dayKnown && isFinite(a.dayPct) && a.dayPct > 0; }).sort((a, b) => { return b.dayPct - a.dayPct; }).slice(0, 15);
       const mfL = mfList.filter(a => { return a.dayKnown && isFinite(a.dayPct) && a.dayPct < 0; }).sort((a, b) => { return a.dayPct - b.dayPct; }).slice(0, 15);
-      body = `<div class="rp-2"><div class="card"><h3>🚀 Top gainers today <span class="muted small">mutual funds</span></h3>${tableHtml('g', mfCols(), mfG, { sort: 'day', rowAttr: idAttr, empty: 'No mutual fund gainers yet' })}</div>`;
-      body += `<div class="card"><h3>🔻 Top losers today <span class="muted small">mutual funds</span></h3>${tableHtml('l', mfCols(), mfL, { sort: 'day', dir: 'asc', rowAttr: idAttr, empty: 'No mutual fund losers yet' })}</div></div>`;
+      const mfMoverCard = a => rpMfCard(a, { ov: rpOv(a.dayChange, a.dayPct, true) });
+      body = `<div class="rp-2"><div class="card"><h3>🚀 Top gainers today <span class="muted small">mutual funds</span></h3>${tableHtml('g', mfCols(), mfG, { sort: 'day', rowAttr: idAttr, empty: 'No mutual fund gainers yet', card: mfMoverCard })}</div>`;
+      body += `<div class="card"><h3>🔻 Top losers today <span class="muted small">mutual funds</span></h3>${tableHtml('l', mfCols(), mfL, { sort: 'day', dir: 'asc', rowAttr: idAttr, empty: 'No mutual fund losers yet', card: mfMoverCard })}</div></div>`;
     } else {
-      body = `<div class="rp-2"><div class="card"><h3>🚀 Top gainers today</h3>${tableHtml('g', stockCols(), R.gainers, { sort: 'day', rowAttr: symAttr, empty: 'No gainers yet' })}</div>`;
-      body += `<div class="card"><h3>🔻 Top losers today</h3>${tableHtml('l', stockCols(), R.losers, { sort: 'day', dir: 'asc', rowAttr: symAttr, empty: 'No losers yet' })}</div></div>`;
+      const stMoverCard = a => rpStockCard(a, { ov: isFinite(a.dayChange) ? rpOv(a.dayChange, a.dayPct, true) : rpOv(a.dayPct, NaN, false) });
+      body = `<div class="rp-2"><div class="card"><h3>🚀 Top gainers today</h3>${tableHtml('g', stockCols(), R.gainers, { sort: 'day', rowAttr: symAttr, empty: 'No gainers yet', card: stMoverCard })}</div>`;
+      body += `<div class="card"><h3>🔻 Top losers today</h3>${tableHtml('l', stockCols(), R.losers, { sort: 'day', dir: 'asc', rowAttr: symAttr, empty: 'No losers yet', card: stMoverCard })}</div></div>`;
     }
   } else if (sec === 'volume') {
     const vc = stockCols([{ k: 'vol', label: 'Volume', num: 1, v: a => { return a.volume; }, td: a => { return `<td class="num">${C.fmtNum(a.volume, 0)}</td>`; } },
@@ -258,11 +345,16 @@ function renderReports(el) {
     const xc = stockCols([{ k: 'vol', label: 'Volume', num: 1, v: a => { return a.volume; }, td: a => { return `<td class="num">${C.fmtNum(a.volume, 0)}</td>`; } },
       { k: 'avg', label: '3M avg', num: 1, hideSm: 1, v: a => { return a.avgVol; }, td: a => { return `<td class="num">${(isFinite(a.avgVol) ? C.fmtNum(a.avgVol, 0) : '—')}</td>`; } },
       { k: 'vx', label: '× avg', num: 1, v: a => { return a.volX; }, td: a => { return `<td class="num" style="${(isFinite(a.volX) ? heatBg(Math.min(a.volX - 1, 4), 4) : '')}"><b>${(isFinite(a.volX) ? a.volX.toFixed(1) + '×' : '—')}</b></td>`; } }], false);
+    const volCard = (a, isAvg) => rpStockCard(a, {
+      ov: isAvg && isFinite(a.volX) ? `<span class="hc-ov ${a.volX >= (A.VOL_SHOCK || 2) ? 'gain' : ''}">${a.volX.toFixed(1)}× avg</span>` : rpOv(a.dayPct, NaN, false),
+      l2: `<span>LTP ${(a.hasPrice ? C.fmtINR(a.price) : '—')}${(isFinite(a.dayPct) ? ` <i class="${rpCls(a.dayPct)}">(${C.fmtPct(a.dayPct)})</i>` : '')}</span><span>Vol ${C.fmtNum(a.volume, 0)}</span>`,
+      l3: isAvg ? `<span>3M avg ${(isFinite(a.avgVol) ? C.fmtNum(a.avgVol, 0) : '—')}</span><span>× avg ${(isFinite(a.volX) ? a.volX.toFixed(1) + '×' : '—')}</span>` : `<span>Turnover ${C.fmtShort(a.turnover)}</span><span>Shares ${C.fmtNum(a.qty, 0)}</span>`
+    });
     const avN = R.stocks.filter(a => { return isFinite(a.avgVol); }).length;
-    body = `<div class="card wide"><h3>⚡ Volume shockers <span class="muted small">today ≥ ${(A.VOL_SHOCK || 2)}× the 3-month average daily volume · averages ${avN} / ${R.stocks.length}</span></h3>${tableHtml('vs', xc, R.volShock, { sort: 'vx', rowAttr: symAttr, empty: avgVolJob ? 'Loading 3-month average volumes…' : `No held stock is trading at ${(A.VOL_SHOCK || 2)}× its average volume today` })}</div>`;
-    body += `<div class="rp-2"><div class="card"><h3>📊 Highest volume today</h3>${tableHtml('vh', vc, R.topVolume, { sort: 'vol', rowAttr: symAttr })}</div>`;
-    body += `<div class="card"><h3>💤 Lowest volume today</h3>${tableHtml('vl', vc, R.lowVolume, { sort: 'vol', dir: 'asc', rowAttr: symAttr })}</div></div>`;
-    body += `<div class="card wide"><h3>Volume vs 3-month average · all stocks</h3>${tableHtml('vva', xc, R.volVsAvg, { sort: 'vx', rowAttr: symAttr, empty: avgVolJob ? 'Loading 3-month average volumes…' : 'No averages yet (prices not loaded)' })}<p class="hint">Average = mean daily volume of the previous ~3 months (Yahoo Finance daily bars, today left out). Above 1× = busier than usual.</p></div>`;
+    body = `<div class="card wide"><h3>⚡ Volume shockers <span class="muted small">today ≥ ${(A.VOL_SHOCK || 2)}× the 3-month average daily volume · averages ${avN} / ${R.stocks.length}</span></h3>${tableHtml('vs', xc, R.volShock, { sort: 'vx', rowAttr: symAttr, empty: avgVolJob ? 'Loading 3-month average volumes…' : `No held stock is trading at ${(A.VOL_SHOCK || 2)}× its average volume today`, card: a => volCard(a, true) })}</div>`;
+    body += `<div class="rp-2"><div class="card"><h3>📊 Highest volume today</h3>${tableHtml('vh', vc, R.topVolume, { sort: 'vol', rowAttr: symAttr, card: a => volCard(a, false) })}</div>`;
+    body += `<div class="card"><h3>💤 Lowest volume today</h3>${tableHtml('vl', vc, R.lowVolume, { sort: 'vol', dir: 'asc', rowAttr: symAttr, card: a => volCard(a, false) })}</div></div>`;
+    body += `<div class="card wide"><h3>Volume vs 3-month average · all stocks</h3>${tableHtml('vva', xc, R.volVsAvg, { sort: 'vx', rowAttr: symAttr, empty: avgVolJob ? 'Loading 3-month average volumes…' : 'No averages yet (prices not loaded)', card: a => volCard(a, true) })}<p class="hint">Average = mean daily volume of the previous ~3 months (Yahoo Finance daily bars, today left out). Above 1× = busier than usual.</p></div>`;
   } else if (sec === 'dayrange') {
     // 7.26: the range is named, and when a quote carried no range for today the card says that instead of a figure
     const drN = {}, drRows = (R.dayRange || []);
@@ -274,7 +366,11 @@ function renderReports(el) {
     body = `<div class="card wide"><h3>Today\'s high / low <span class="muted small">position of price within the day\'s range · ${esc(drLine)}</span></h3>${tableHtml('dr', stockCols([
   { k: 'lo', label: 'Day low', num: 1, v: a => { return a.dayLow; }, td: a => { return `<td class="num">${C.fmtNum(a.dayLow)}</td>`; } },
   { k: 'hi', label: 'Day high', num: 1, v: a => { return a.dayHigh; }, td: a => { return `<td class="num">${C.fmtNum(a.dayHigh)}</td>`; } },
-  { k: 'pos', label: 'In range', v: a => { return a.dayRangePos; }, td: a => { return `<td>${rangeBar(a.dayRangePos)}</td>`; } }], false), R.dayRange, { sort: 'pos', rowAttr: symAttr })}</div>`;
+  { k: 'pos', label: 'In range', v: a => { return a.dayRangePos; }, td: a => { return `<td>${rangeBar(a.dayRangePos)}</td>`; } }], false), R.dayRange, { sort: 'pos', rowAttr: symAttr, card: a => rpStockCard(a, {
+    ov: rpOv(a.dayPct, NaN, false),
+    l2: `<span>LTP ${(a.hasPrice ? C.fmtINR(a.price) : '—')}</span><span>In range ${rangeBar(a.dayRangePos)}</span>`,
+    l3: `<span>Day low ${C.fmtNum(a.dayLow)}</span><span>Day high ${C.fmtNum(a.dayHigh)}</span>`
+  }) })}</div>`;
   } else if (sec === 'w52') {
     const wc = stockCols([
       { k: 'l52', label: '52W low', num: 1, hideSm: 1, v: a => { return a.low52; }, td: a => { return `<td class="num">${C.fmtNum(a.low52)}</td>`; } },
@@ -282,21 +378,34 @@ function renderReports(el) {
       { k: 'fh', label: 'From high', num: 1, v: a => { return a.from52h; }, td: a => { return fmtPctCell(a.from52h, 40); } },
       { k: 'fl', label: 'From low', num: 1, v: a => { return a.from52l; }, td: a => { return fmtPctCell(a.from52l, 60); } },
       { k: 'rp', label: '52W range', hideSm: 1, v: a => { return a.rangePos; }, td: a => { return `<td>${rangeBar(a.rangePos)}</td>`; } }], false);
-    body = `<div class="rp-2"><div class="card"><h3>🟢 Near 52-week high <span class="muted small">within 5%</span></h3>${tableHtml('n52h', wc, R.near52h, { sort: 'fh', rowAttr: symAttr, empty: 'None within 5% of the 52-week high' })}</div>`;
-    body += `<div class="card"><h3>🔴 Near 52-week low <span class="muted small">within 5%</span></h3>${tableHtml('n52l', wc, R.near52l, { sort: 'fl', dir: 'asc', rowAttr: symAttr, empty: 'None within 5% of the 52-week low' })}</div></div>`;
+    const w52Card = a => rpStockCard(a, {
+      ov: rpOv(a.dayPct, NaN, false),
+      l2: `<span>LTP ${(a.hasPrice ? C.fmtINR(a.price) : '—')}</span><span>52W ${rangeBar(a.rangePos)}</span>`,
+      l3: `<span>52W low ${C.fmtNum(a.low52)} <i class="${rpCls(a.from52l)}">(${C.fmtPct(a.from52l)})</i></span><span>52W high ${C.fmtNum(a.high52)} <i class="${rpCls(a.from52h)}">(${C.fmtPct(a.from52h)})</i></span>`
+    });
+    body = `<div class="rp-2"><div class="card"><h3>🟢 Near 52-week high <span class="muted small">within 5%</span></h3>${tableHtml('n52h', wc, R.near52h, { sort: 'fh', rowAttr: symAttr, empty: 'None within 5% of the 52-week high', card: w52Card })}</div>`;
+    body += `<div class="card"><h3>🔴 Near 52-week low <span class="muted small">within 5%</span></h3>${tableHtml('n52l', wc, R.near52l, { sort: 'fl', dir: 'asc', rowAttr: symAttr, empty: 'None within 5% of the 52-week low', card: w52Card })}</div></div>`;
     const w52w = R.stocks.filter(a => { return a.r52atLeast || a.r52atLeastLow; }).length;
     const w52src = (R.stocks.find(a => { return a.r52src; }) || {}).r52src || '';
     const w52date = (R.stocks.find(a => { return a.r52date; }) || {}).r52date || '';
-    body += `<div class="card wide"><h3>All stocks · 52-week range</h3>${tableHtml('all52', wc, R.stocks.filter(a => { return isFinite(a.rangePos); }), { sort: 'rp', rowAttr: symAttr })}<p class="hint">52-week high and low are the exchange's own figures${(w52src ? ' (' + esc(w52src) + (w52date ? ' ' + esc(w52date) : '') + ')' : '')}, read on every open. A 52-week high is never shown below today's high, nor a low above today's low${(w52w ? '; ' + w52w + (w52w === 1 ? ' row was' : ' rows were') + ' widened to today\'s own range because the stored figure sat inside it' : '')}.</p></div>`;
+    body += `<div class="card wide"><h3>All stocks · 52-week range</h3>${tableHtml('all52', wc, R.stocks.filter(a => { return isFinite(a.rangePos); }), { sort: 'rp', rowAttr: symAttr, card: w52Card })}<p class="hint">52-week high and low are the exchange's own figures${(w52src ? ' (' + esc(w52src) + (w52date ? ' ' + esc(w52date) : '') + ')' : '')}, read on every open. A 52-week high is never shown below today's high, nor a low above today's low${(w52w ? '; ' + w52w + (w52w === 1 ? ' row was' : ' rows were') + ' widened to today\'s own range because the stored figure sat inside it' : '')}.</p></div>`;
   } else if (sec === 'ath') {
     const ac = stockCols([
       { k: 'ath', label: 'Highest since', num: 1, v: a => { return a.ath; }, td: a => { return `<td class="num">${C.fmtNum(a.ath)}<small>${(a.athSince ? new Date(+a.athSince).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : (a.athDate ? fmtDay(a.athDate).replace(/^\d+ /, '') : ''))}</small></td>`; } },
       { k: 'fath', label: 'From high', num: 1, v: a => { return a.fromAth; }, td: a => { return fmtPctCell(a.fromAth, 60); } },
       { k: 'atl', label: 'Lowest since', num: 1, hideSm: 1, v: a => { return a.atl; }, td: a => { return `<td class="num">${C.fmtNum(a.atl)}</td>`; } },
       { k: 'fatl', label: 'From ATL', num: 1, hideSm: 1, v: a => { return a.fromAtl; }, td: a => { return fmtPctCell(a.fromAtl, 300); } }], false);
-    body = `<div class="rp-2"><div class="card"><h3>🏔️ At / near the highest close in the data <span class="muted small">within 5%</span></h3>${tableHtml('ath1', ac, R.atAth, { sort: 'fath', rowAttr: symAttr, empty: statsN ? 'None near their highest close' : 'Loading that history…' })}</div>`;
-    body += `<div class="card"><h3>🕳️ At / near the lowest close in the data <span class="muted small">within 10%</span></h3>${tableHtml('atl1', ac, R.atAtl, { sort: 'fatl', dir: 'asc', rowAttr: symAttr, empty: statsN ? 'None near their lowest close' : 'Loading that history…' })}</div></div>`;
-    body += `<div class="card wide"><h3>All stocks · % from the highest close in the data</h3>${tableHtml('athall', ac, R.stocks.filter(a => { return isFinite(a.fromAth); }), { sort: 'fath', dir: 'asc', rowAttr: symAttr })}<p class="hint">These are monthly closes from Yahoo, split-adjusted, so a peak inside a month can be higher than the figure here. The small text under each number says how far back the data goes, and the figure is not called an all-time high because monthly closes cannot prove one.</p></div>`;
+    const athCard = a => {
+      const since = a.athSince ? new Date(+a.athSince).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : (a.athDate ? fmtDay(a.athDate).replace(/^\d+ /, '') : '');
+      return rpStockCard(a, {
+        ov: rpOv(a.fromAth, NaN, false),
+        l2: `<span>LTP ${(a.hasPrice ? C.fmtINR(a.price) : '—')}${(isFinite(a.dayPct) ? ` <i class="${rpCls(a.dayPct)}">(${C.fmtPct(a.dayPct)})</i>` : '')}</span><span>From high <b class="${rpCls(a.fromAth)}">${C.fmtPct(a.fromAth)}</b></span>`,
+        l3: `<span>High ${C.fmtNum(a.ath)}${(since ? ' · ' + esc(since) : '')}</span><span>Low ${C.fmtNum(a.atl)} <i class="${rpCls(a.fromAtl)}">(${C.fmtPct(a.fromAtl)})</i></span>`
+      });
+    };
+    body = `<div class="rp-2"><div class="card"><h3>🏔️ At / near the highest close in the data <span class="muted small">within 5%</span></h3>${tableHtml('ath1', ac, R.atAth, { sort: 'fath', rowAttr: symAttr, empty: statsN ? 'None near their highest close' : 'Loading that history…', card: athCard })}</div>`;
+    body += `<div class="card"><h3>🕳️ At / near the lowest close in the data <span class="muted small">within 10%</span></h3>${tableHtml('atl1', ac, R.atAtl, { sort: 'fatl', dir: 'asc', rowAttr: symAttr, empty: statsN ? 'None near their lowest close' : 'Loading that history…', card: athCard })}</div></div>`;
+    body += `<div class="card wide"><h3>All stocks · % from the highest close in the data</h3>${tableHtml('athall', ac, R.stocks.filter(a => { return isFinite(a.fromAth); }), { sort: 'fath', dir: 'asc', rowAttr: symAttr, card: athCard })}<p class="hint">These are monthly closes from Yahoo, split-adjusted, so a peak inside a month can be higher than the figure here. The small text under each number says how far back the data goes, and the figure is not called an all-time high because monthly closes cannot prove one.</p></div>`;
   } else if (sec === 'nonperf') {
     const nc = [{ k: 'sym', label: 'Stock', v: a => { return a.label || a.symbol; }, td: stockNameTd },
       { k: 'cost', label: 'Cost', num: 1, hideSm: 1, v: a => { return a.cost; }, td: a => { return `<td class="num">${money(a.cost)}</td>`; } },
@@ -304,16 +413,24 @@ function renderReports(el) {
       { k: 'pnl', label: 'Loss', num: 1, v: a => { return a.pnl; }, td: a => { return `<td class="num ${cls(a.pnl)}">${moneyS(a.pnl)}</td>`; } },
       { k: 'pnlp', label: 'Loss %', num: 1, v: a => { return a.pnlPct; }, td: a => { return fmtPctCell(a.pnlPct, 60); } },
       { k: 'fl', label: 'vs 52W low', num: 1, hideSm: 1, v: a => { return a.from52l; }, td: a => { return fmtPctCell(a.from52l, 60); } }];
+    const npCard = a => rpStockCard(a, {
+      ov: rpOv(a.pnl, a.pnlPct, true),
+      l3: `<span>Shares ${C.fmtNum(a.qty, 0)}</span><span>vs 52W low <b class="${rpCls(a.from52l)}">${(isFinite(a.from52l) ? C.fmtPct(a.from52l) : '—')}</b></span>`
+    });
     const lossTot = R.nonPerformers.reduce((s, a) => { return s + a.pnl; }, 0);
-    body = `<div class="card wide"><h3>📉 Non-performing shares <span class="muted small">${R.nonPerformers.length} below cost · unrealised ${C.fmtShort(lossTot)}</span></h3>${tableHtml('np', nc, R.nonPerformers, { sort: 'pnlp', dir: 'asc', rowAttr: symAttr, empty: 'Every priced stock is above cost' })}</div>`;
-    body += `<div class="card wide"><h3>⚠️ At or below the 52-week low zone <span class="muted small">within 2% of the 52W low</span></h3>${tableHtml('b52', nc, R.below52l, { sort: 'fl', dir: 'asc', rowAttr: symAttr, empty: 'None' })}</div>`;
+    body = `<div class="card wide"><h3>📉 Non-performing shares <span class="muted small">${R.nonPerformers.length} below cost · unrealised ${C.fmtShort(lossTot)}</span></h3>${tableHtml('np', nc, R.nonPerformers, { sort: 'pnlp', dir: 'asc', rowAttr: symAttr, empty: 'Every priced stock is above cost', card: npCard })}</div>`;
+    body += `<div class="card wide"><h3>⚠️ At or below the 52-week low zone <span class="muted small">within 2% of the 52W low</span></h3>${tableHtml('b52', nc, R.below52l, { sort: 'fl', dir: 'asc', rowAttr: symAttr, empty: 'None', card: npCard })}</div>`;
   } else if (sec === 'biggest') {
     const tv = t.value || 1;
     if (mfMode) {
       const mfsSorted = mfList.slice().sort((a, b) => { return b.value - a.value; });
-      body = `<div class="card wide"><h3>Biggest mutual fund holdings</h3>${tableHtml('big', mfCols([{ k: 'w', label: 'Weight', num: 1, v: a => { return a.value / tv; }, td: a => { return `<td class="num">${(a.value / tv * 100).toFixed(1)}%</td>`; } }]), mfsSorted, { sort: 'val', limit: 25, rowAttr: idAttr })}</div>`;
+      body = `<div class="card wide"><h3>Biggest mutual fund holdings</h3>${tableHtml('big', mfCols([{ k: 'w', label: 'Weight', num: 1, v: a => { return a.value / tv; }, td: a => { return `<td class="num">${(a.value / tv * 100).toFixed(1)}%</td>`; } }]), mfsSorted, { sort: 'val', limit: 25, rowAttr: idAttr, card: a => rpMfCard(a, {
+        l3: `<span>Weight ${(a.value / tv * 100).toFixed(1)}%</span><span>Today's gain ${(a.dayKnown && isFinite(a.dayChange) ? `<b class="${rpCls(a.dayChange)}">${rpArrow(a.dayChange)}${rpSigned(a.dayChange)}</b>` : '<b class="muted">—</b>')}</span>`
+      }) })}</div>`;
     } else {
-      body = `<div class="rp-2"><div class="card"><h3>Biggest holdings</h3>${tableHtml('big', stockCols([{ k: 'w', label: 'Weight', num: 1, v: a => { return a.value / tv; }, td: a => { return `<td class="num">${(a.value / tv * 100).toFixed(1)}%</td>`; } }]), R.stocks, { sort: 'val', limit: 25, rowAttr: symAttr })}</div>`;
+      body = `<div class="rp-2"><div class="card"><h3>Biggest holdings</h3>${tableHtml('big', stockCols([{ k: 'w', label: 'Weight', num: 1, v: a => { return a.value / tv; }, td: a => { return `<td class="num">${(a.value / tv * 100).toFixed(1)}%</td>`; } }]), R.stocks, { sort: 'val', limit: 25, rowAttr: symAttr, card: a => rpStockCard(a, {
+        l3: `<span>Shares ${C.fmtNum(a.qty, 0)} · Wt ${(a.value / tv * 100).toFixed(1)}%</span><span>Today's gain ${(isFinite(a.dayChange) && a.hasPrice ? `<b class="${rpCls(a.dayChange)}">${rpArrow(a.dayChange)}${rpSigned(a.dayChange)}</b>` : '<b class="muted">—</b>')}</span>`
+      }) })}</div>`;
       body += `<div class="card"><h3>Allocation by stock</h3><div class="donut-wrap"><canvas id="dStock"></canvas>${legend(stockAlloc(R.stocks, 10))}</div></div></div>`;
     }
   } else if (sec === 'events') body = eventsSection(t);
@@ -431,7 +548,18 @@ function fiiDiiSection() {
   }
   x += '</div>';
   const hk = Object.keys((c.hist) || {}).sort().reverse();
-  if (hk.length > 1) x += `<div class="card wide"><h3>📅 Recent days <span class="muted small">₹ crore · collected as you open this report</span></h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th class="num">FII / FPI</th><th class="num">DII</th></tr></thead><tbody>${hk.slice(0, 20).map(k => { const r = c.hist[k]; return `<tr><td>${fmtDay(Date.parse(k))}</td><td class="num ${cls(r.fii)}">${crS(r.fii)}</td><td class="num ${cls(r.dii)}">${crS(r.dii)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+  if (hk.length > 1) {
+    const fdRows = hk.slice(0, 20).map(k => ({ k: k, fii: c.hist[k].fii, dii: c.hist[k].dii }));
+    x += `<div class="card wide"><h3>📅 Recent days <span class="muted small">₹ crore · collected as you open this report</span></h3>${tableHtml('fdhist', [
+      { k: 'k', label: 'Date', v: r => r.k, td: r => `<td>${fmtDay(Date.parse(r.k))}</td>` },
+      { k: 'fii', label: 'FII / FPI', num: 1, v: r => r.fii, td: r => `<td class="num ${cls(r.fii)}">${crS(r.fii)}</td>` },
+      { k: 'dii', label: 'DII', num: 1, v: r => r.dii, td: r => `<td class="num ${cls(r.dii)}">${crS(r.dii)}</td>` }
+    ], fdRows, { sort: 'k', dir: 'desc', card: r => rpCardHtml({
+      sym: fmtDay(Date.parse(r.k)),
+      ov: `<span class="hc-ov ${rpCls(r.fii)}">${rpArrow(r.fii)}${crS(r.fii)} Cr</span>`,
+      l2: `<span>FII / FPI <b class="${rpCls(r.fii)}">${crS(r.fii)}</b></span><span>DII <b class="${rpCls(r.dii)}">${crS(r.dii)}</b></span>`
+    }) })}</div>`;
+  }
   x += '<p class="hint">Cash figures are NSE\'s provisional numbers for NSE, BSE and MSEI combined, published after market hours (about 6–7 pm). The F&amp;O file comes out in the evening too.</p>';
   return x;
 }
@@ -448,7 +576,16 @@ function mfBrokerReport(t) {
     { k: 'v', label: 'Value', num: 1, v: x => { return x.val; }, td: x => { return `<td class="num"><b>${money(x.val)}</b></td>`; } },
     { k: 'g', label: 'Gain %', num: 1, v: x => { return x.inv ? (x.val - x.inv) / x.inv * 100 : NaN; }, td: x => { return fmtPctCell(x.inv ? (x.val - x.inv) / x.inv * 100 : NaN, 60); } },
     { k: 'w', label: 'Share', num: 1, hideSm: 1, v: x => { return x.val / (tot || 1); }, td: x => { return `<td class="num">${(x.val / (tot || 1) * 100).toFixed(1)}%</td>`; } }];
-  let x = `<div class="card wide"><h3>🧺 Mutual funds by broker / platform <span class="muted small">${rows.length} schemes · ${esc(scopeName())} · tap a broker to see its funds</span></h3>${tableHtml('mfb', cols, g, { sort: 'v', rowAttr: x => { return ` data-mfplatgo="${esc(x.key)}"`; }, empty: 'No mutual funds in this view' })}<p class="hint">Broker = the platform / distributor the fund was bought through: set on the fund (Edit › Broker / platform), else the sub-folder\'s broker, else the statement it came from (CAMS / KFintech CAS = bought direct or via an RTA).</p></div>`;
+  let x = `<div class="card wide"><h3>🧺 Mutual funds by broker / platform <span class="muted small">${rows.length} schemes · ${esc(scopeName())} · tap a broker to see its funds</span></h3>${tableHtml('mfb', cols, g, { sort: 'v', rowAttr: x => { return ` data-mfplatgo="${esc(x.key)}"`; }, empty: 'No mutual funds in this view', card: grp => {
+    const gp = grp.inv ? (grp.val - grp.inv) / grp.inv * 100 : NaN;
+    return rpCardHtml({
+      attr: ` data-mfplatgo="${esc(grp.key)}"`,
+      sym: esc(grp.label),
+      ov: rpOv(grp.val - grp.inv, gp, true),
+      l2: `<span>Schemes ${grp.n}${(grp.people.length ? ' · ' + esc(grp.people.join(', ')) : '')}</span><span>Share ${(grp.val / (tot || 1) * 100).toFixed(1)}%</span>`,
+      l4: `<span>Invested ${C.fmtINR(grp.inv, 0)}</span><span>Current ${C.fmtINR(grp.val, 0)}</span>`
+    });
+  } })}<p class="hint">Broker = the platform / distributor the fund was bought through: set on the fund (Edit › Broker / platform), else the sub-folder\'s broker, else the statement it came from (CAMS / KFintech CAS = bought direct or via an RTA).</p></div>`;
   g.forEach(grp => {
     x += `<div class="card"><h3>${esc(grp.label)} <span class="muted small">${grp.n} · ${C.fmtShort(grp.val)}</span></h3>${grp.rows.sort((a, b) => { return b.value - a.value; }).map(r => {
       const m = member(r.memberId);
@@ -470,7 +607,12 @@ function newListingsCard(R) {
     { k: 'm1', label: '1-month %', num: 1, hideSm: 1, v: a => { return a.m1Ret; }, td: a => { return fmtPctCell(a.m1Ret, 20); } },
     { k: 'sl', label: 'Since listing %', num: 1, v: a => { return a.sinceList; }, td: a => { return fmtPctCell(a.sinceList, 60); } },
     { k: 'yr', label: 'Your return %', num: 1, v: a => { return a.yourRet; }, td: a => { return fmtPctCell(a.yourRet, 60); } }];
-  return `<div class="card wide"><h3>🆕 New listings in your portfolio <span class="muted small">last 12 months · ${list.length}</span></h3>${tableHtml('newl', cols, list, { sort: 'ld', rowAttr: symAttr, empty: loading ? 'Loading listing dates…' : 'None of your stocks listed in the last 12 months' })}<p class="hint">Listed on = first trade date on Yahoo Finance. Listing price is the <b>first month\'s closing price</b> (approximate: the actual issue / listing-day price can differ). 1-month % compares today\'s price with the previous monthly close. Your return % is against your average buy price. A stock that changed its symbol (merger, demerger, re-listing) can show a recent first trade date.</p></div>`;
+  return `<div class="card wide"><h3>🆕 New listings in your portfolio <span class="muted small">last 12 months · ${list.length}</span></h3>${tableHtml('newl', cols, list, { sort: 'ld', rowAttr: symAttr, empty: loading ? 'Loading listing dates…' : 'None of your stocks listed in the last 12 months', card: a => rpStockCard(a, {
+    ov: rpOv(a.sinceList, NaN, false),
+    l2: `<span>Listed ${fmtDay(a.listedOn)}</span><span>Listing ${(a.listPrice > 0 ? C.fmtNum(a.listPrice) : '—')}</span>`,
+    l3: `<span>Current ${C.fmtNum(a.price)}</span><span>1M ${(isFinite(a.m1Ret) ? `<b class="${rpCls(a.m1Ret)}">${C.fmtPct(a.m1Ret)}</b>` : '—')}</span>`,
+    l4: `<span>Your return ${(isFinite(a.yourRet) ? `<b class="${rpCls(a.yourRet)}">${C.fmtPct(a.yourRet)}</b>` : '—')}</span><span>Current ${C.fmtINR(a.value, 0)}</span>`
+  }) })}<p class="hint">Listed on = first trade date on Yahoo Finance. Listing price is the <b>first month\'s closing price</b> (approximate: the actual issue / listing-day price can differ). 1-month % compares today\'s price with the previous monthly close. Your return % is against your average buy price. A stock that changed its symbol (merger, demerger, re-listing) can show a recent first trade date.</p></div>`;
 }
 function notTradingCard(t) {
   const list = A.notTrading(t.rows, CACHE.quotes, CACHE.vol3m || {}, { refreshed: !!CACHE.lastRefresh });
@@ -479,7 +621,13 @@ function notTradingCard(t) {
     { k: 'q', label: 'Qty', num: 1, hideSm: 1, v: x => { return +x.row.h.qty || 0; }, td: x => { return `<td class="num">${C.fmtNum(x.row.h.qty, 4)}</td>`; } },
     { k: 'v', label: 'Counted at', num: 1, v: x => { return x.row.value; }, td: x => { return `<td class="num">${money(x.row.value)}</td>`; } },
     { k: 'r', label: 'Reason', v: x => { return x.reasons[0].k; }, td: x => { return `<td class="nt-why">${x.reasons.map(z => { return esc(z.text); }).join('<br>')}</td>`; } }];
-  return `<div class="card wide"><div class="row between wrap gap"><h3 style="margin:0">💤 Not trading <span class="muted small">${list.length} holding${(list.length === 1 ? '' : 's')} · counted at ${C.fmtShort(tv)}</span></h3><button type="button" class="btn sm" data-act="ntopen">Open list · move / set value</button></div>${(CACHE.lastRefresh ? '' : '<p class="hint warn-t">Prices have not loaded yet: refresh first, or every stock looks unpriced.</p>')}${tableHtml('ntr', cols, list, { sort: 'v', rowAttr: x => { return ` data-id="${esc(x.row.id)}"`; }, empty: 'Every held stock has a recent price and volume' })}<p class="hint">A virtual folder: these stay in their own folders. Collected automatically when no price was ever found (unlisted, delisted, grey market or a wrong symbol), the last trade is older than ${A.NT_DAYS} days, or Yahoo shows zero volume over the last 3 months (checked weekly, only for stocks without volume today)${(volJob ? ' · checking volumes…' : '')}. Set a stock to “Listed” in its edit form to keep it out of here.</p></div>`;
+  return `<div class="card wide"><div class="row between wrap gap"><h3 style="margin:0">💤 Not trading <span class="muted small">${list.length} holding${(list.length === 1 ? '' : 's')} · counted at ${C.fmtShort(tv)}</span></h3><button type="button" class="btn sm" data-act="ntopen">Open list · move / set value</button></div>${(CACHE.lastRefresh ? '' : '<p class="hint warn-t">Prices have not loaded yet: refresh first, or every stock looks unpriced.</p>')}${tableHtml('ntr', cols, list, { sort: 'v', rowAttr: x => { return ` data-id="${esc(x.row.id)}"`; }, empty: 'Every held stock has a recent price and volume', card: x => rpCardHtml({
+    attr: ` data-id="${esc(x.row.id)}"`,
+    sym: esc(C.stockLabel(x.row.h)),
+    ov: `<span class="hc-ov">${C.fmtINR(x.row.value, 0)}</span>`,
+    l2: `<span>${esc(folderPathOf(x.row.memberId))}</span><span>Qty ${C.fmtNum(x.row.h.qty, 4)}</span>`,
+    l4: `<span>${x.reasons.map(z => esc(z.text)).join(' · ')}</span>`
+  }) })}<p class="hint">A virtual folder: these stay in their own folders. Collected automatically when no price was ever found (unlisted, delisted, grey market or a wrong symbol), the last trade is older than ${A.NT_DAYS} days, or Yahoo shows zero volume over the last 3 months (checked weekly, only for stocks without volume today)${(volJob ? ' · checking volumes…' : '')}. Set a stock to “Listed” in its edit form to keep it out of here.</p></div>`;
 }
 function openNotTrading() {
   let sel = {};
@@ -582,7 +730,12 @@ function eventsSection(t) {
     x += `<div class="card"><h3>Dividend income by portfolio <span class="muted small">trailing 12 months</span></h3>${tableHtml('div', [
   { k: 'n', label: 'Portfolio', v: r => { return r.name; }, td: r => { return `<td class="nm"><b><i class="dot" style="background:${esc(r.color)}"></i>${esc(r.name)}</b></td>`; } },
   { k: 'c', label: 'Payouts', num: 1, v: r => { return r.n; }, td: r => { return `<td class="num">${r.n}</td>`; } },
-  { k: 'v', label: 'Est. income', num: 1, v: r => { return r.v; }, td: r => { return `<td class="num gain">${money(r.v)}</td>`; } }], rows, { sort: 'v', rowAttr: r => { return ` data-pf="${esc(r.id)}"`; } })}<p class="hint">Estimate = current quantity × dividend per share for every NSE ex-date in the last 12 months (assumes the shares were held on the ex-date; BSE-only stocks not included).</p></div>`;
+  { k: 'v', label: 'Est. income', num: 1, v: r => { return r.v; }, td: r => { return `<td class="num gain">${money(r.v)}</td>`; } }], rows, { sort: 'v', rowAttr: r => { return ` data-pf="${esc(r.id)}"`; }, card: r => rpCardHtml({
+    attr: ` data-pf="${esc(r.id)}"`,
+    sym: `<i class="dot" style="background:${esc(r.color)}"></i>` + esc(r.name),
+    ov: `<span class="hc-ov gain">${C.fmtINR(r.v, 0)}</span>`,
+    l2: `<span>Payouts ${r.n}</span><span>Trailing 12m</span>`
+  }) })}<p class="hint">Estimate = current quantity × dividend per share for every NSE ex-date in the last 12 months (assumes the shares were held on the ex-date; BSE-only stocks not included).</p></div>`;
   }
   x += `</div><p class="hint">Source: NSE corporate actions and board-meeting calendar (nseindia.com), refreshed daily. Last loaded ${fmtTime(CACHE.events.t)}.</p>`;
   return x;
@@ -591,15 +744,24 @@ function shareSection(t, R) {
   const have = R.stocks.map(a => { const c = (CACHE.sh || {})[a.symbol]; return c && c.d ? { a: a, ch: A.shareholdingChange(c.d) } : null; }).filter(x => { return x && x.ch; });
   let x = '<div class="card wide"><h3>Shareholding changes <span class="muted small">latest quarter vs previous · screener.in</span></h3>';
   x += shJob ? `<div class="pstat">Loading shareholding… <span id="shProg">${shProgress.done} / ${shProgress.total}</span></div>` : '<button class="btn sm" id="shLoad">Load for top 30 holdings by value</button> <span class="hint">One request per stock (relay limits), cached for a week.</span>';
+  const shFmt = (v, d) => (isFinite(v) ? v.toFixed(2) + '%' : '—') + (isFinite(d) ? ` <i class="${rpCls(d)}">(${(d > 0 ? '+' : '')}${d.toFixed(2)})</i>` : '');
   x += tableHtml('sh', [
     { k: 'sym', label: 'Stock', v: r => { return r.a.label || r.a.symbol; }, td: r => { return stockNameTd(r.a); } },
     { k: 'q', label: 'Quarter', hideSm: 1, v: r => { return r.ch.quarter; }, td: r => { return `<td>${esc(r.ch.quarter)}</td>`; } },
     { k: 'pr', label: 'Promoter', num: 1, v: r => { return r.ch.dPromoter; }, td: r => { return shCell(r.ch.promoter, r.ch.dPromoter); } },
     { k: 'fii', label: 'FII', num: 1, v: r => { return r.ch.dFii; }, td: r => { return shCell(r.ch.fii, r.ch.dFii); } },
-    { k: 'dii', label: 'DII', num: 1, v: r => { return r.ch.dDii; }, td: r => { return shCell(r.ch.dii, r.ch.dDii); } },
+    { k: 'dii', label: 'DII', num: 1, v: r => { return r.ch.dDii; }, td: r => { return shCell(r.ch.dDii, r.ch.dDii); } },
     { k: 'pub', label: 'Public', num: 1, hideSm: 1, v: r => { return r.ch.dPublic; }, td: r => { return shCell(r.ch.public, r.ch.dPublic); } },
     { k: 'f', label: 'Flags', v: r => { return r.ch.flags.length; }, td: r => { return `<td>${r.ch.flags.map(f => { return `<span class="badge ${(f.bad ? 'neg' : 'pos')}">${esc(f.t)}</span>`; }).join(' ')}</td>`; } }
-  ], have, { sort: 'f', rowAttr: r => { return ` data-sym="${esc(r.a.ys)}"`; }, empty: 'No shareholding data loaded yet.' });
+  ], have, { sort: 'f', rowAttr: r => { return ` data-sym="${esc(r.a.ys)}"`; }, empty: 'No shareholding data loaded yet.', card: r => rpCardHtml({
+    attr: symAttr(r.a),
+    sym: esc(r.a.label || r.a.symbol),
+    dots: rpDots(r.a),
+    ov: r.ch.flags.length ? `<span class="hc-ov">${r.ch.flags.map(f => `<span class="badge ${(f.bad ? 'neg' : 'pos')}">${esc(f.t)}</span>`).join(' ')}</span>` : `<span class="hc-ov muted">${esc(r.ch.quarter)}</span>`,
+    l2: `<span>Promoter ${shFmt(r.ch.promoter, r.ch.dPromoter)}</span><span>FII ${shFmt(r.ch.fii, r.ch.dFii)}</span>`,
+    l3: `<span>DII ${shFmt(r.ch.dii, r.ch.dDii)}</span><span>Public ${shFmt(r.ch.public, r.ch.dPublic)}</span>`,
+    l4: `<span>Quarter ${esc(r.ch.quarter)}</span><span>Current ${C.fmtINR(r.a.value, 0)}</span>`
+  }) });
   return x + '<p class="hint">Holding % at quarter end; QoQ change in percentage points (flag at ±0.5). Pledge data is not available from this source.</p></div>';
 }
 function shCell(v, d) { return `<td class="num" style="${heatBg(d, 3)}">${(isFinite(v) ? v.toFixed(2) + '%' : '—')}<small class="${cls(d)}">${(isFinite(d) ? (d > 0 ? '+' : '') + d.toFixed(2) : '')}</small></td>`; }
@@ -620,13 +782,23 @@ function openPortfolioReport(mid) {
       x += `<div class="card"><h3>Allocation by stock</h3><div class="donut-wrap"><canvas id="pDonut"></canvas>${legend(stockAlloc(R.stocks, 8))}</div></div>`;
       x += '<div class="card"><h3>Heatmap · today</h3><div class="treemap" id="pTmap"></div></div>';
       const sc = stockCols(null, false);
-      x += `<div class="card"><h3>🚀 Top gainers today</h3>${tableHtml(`pg${mid}`, sc, R.gainers, { sort: 'day', rowAttr: symAttr, empty: 'None' })}</div>`;
-      x += `<div class="card"><h3>🔻 Top losers today</h3>${tableHtml(`pl${mid}`, sc, R.losers, { sort: 'day', dir: 'asc', rowAttr: symAttr, empty: 'None' })}</div>`;
-      x += `<div class="card"><h3>📉 Non-performers</h3>${tableHtml(`pn${mid}`, stockCols([{ k: 'pnl', label: 'Loss', num: 1, v: a => { return a.pnl; }, td: a => { return `<td class="num loss">${moneyS(a.pnl)}</td>`; } }, { k: 'pnlp', label: 'Loss %', num: 1, v: a => { return a.pnlPct; }, td: a => { return fmtPctCell(a.pnlPct, 60); } }], false), R.nonPerformers, { sort: 'pnlp', dir: 'asc', limit: 10, rowAttr: symAttr, empty: 'All above cost' })}</div>`;
+      const pmCard = a => rpStockCard(a, { ov: isFinite(a.dayChange) ? rpOv(a.dayChange, a.dayPct, true) : rpOv(a.dayPct, NaN, false) });
+      x += `<div class="card"><h3>🚀 Top gainers today</h3>${tableHtml(`pg${mid}`, sc, R.gainers, { sort: 'day', rowAttr: symAttr, empty: 'None', card: pmCard })}</div>`;
+      x += `<div class="card"><h3>🔻 Top losers today</h3>${tableHtml(`pl${mid}`, sc, R.losers, { sort: 'day', dir: 'asc', rowAttr: symAttr, empty: 'None', card: pmCard })}</div>`;
+      x += `<div class="card"><h3>📉 Non-performers</h3>${tableHtml(`pn${mid}`, stockCols([{ k: 'pnl', label: 'Loss', num: 1, v: a => { return a.pnl; }, td: a => { return `<td class="num loss">${moneyS(a.pnl)}</td>`; } }, { k: 'pnlp', label: 'Loss %', num: 1, v: a => { return a.pnlPct; }, td: a => { return fmtPctCell(a.pnlPct, 60); } }], false), R.nonPerformers, { sort: 'pnlp', dir: 'asc', limit: 10, rowAttr: symAttr, empty: 'All above cost', card: a => rpStockCard(a, { ov: rpOv(a.pnl, a.pnlPct, true) }) })}</div>`;
       const nh = R.near52h.map(a => { return { a: a, k: 'High' }; }).concat(R.near52l.map(a => { return { a: a, k: 'Low' }; }));
       x += `<div class="card"><h3>Near 52-week high / low</h3>${tableHtml(`p52${mid}`, [{ k: 'sym', label: 'Stock', v: r => { return r.a.label || r.a.symbol; }, td: r => { return stockNameTd(r.a); } },
   { k: 'k', label: 'Near', v: r => { return r.k; }, td: r => { return `<td><span class="badge ${(r.k === 'High' ? 'pos' : 'neg')}">52W ${r.k.toUpperCase()}</span></td>`; } },
-  { k: 'p', label: 'From level', num: 1, v: r => { return r.k === 'High' ? r.a.from52h : r.a.from52l; }, td: r => { return fmtPctCell(r.k === 'High' ? r.a.from52h : r.a.from52l, 10); } }], nh, { sort: 'k', rowAttr: r => { return ` data-sym="${esc(r.a.ys)}"`; }, empty: 'None within 5%' })}</div>`;
+  { k: 'p', label: 'From level', num: 1, v: r => { return r.k === 'High' ? r.a.from52h : r.a.from52l; }, td: r => { return fmtPctCell(r.k === 'High' ? r.a.from52h : r.a.from52l, 10); } }], nh, { sort: 'k', rowAttr: r => { return ` data-sym="${esc(r.a.ys)}"`; }, empty: 'None within 5%', card: r => {
+    const fl = r.k === 'High' ? r.a.from52h : r.a.from52l;
+    return rpCardHtml({
+      attr: symAttr(r.a),
+      sym: esc(r.a.label || r.a.symbol),
+      dots: rpDots(r.a),
+      ov: `<span class="hc-ov"><span class="badge ${(r.k === 'High' ? 'pos' : 'neg')}">52W ${r.k.toUpperCase()}</span></span>`,
+      l2: `<span>LTP ${(r.a.hasPrice ? C.fmtINR(r.a.price) : '—')}</span><span>From level <b class="${rpCls(fl)}">${C.fmtPct(fl)}</b></span>`
+    });
+  } })}</div>`;
       const up = upcomingEvents(t.rows, 90);
       x += `<div class="card"><h3>📅 Upcoming events</h3>${(CACHE.events ? (up.length ? up.slice(0, 12).map(eventHtml).join('') : '<div class="muted small">None announced.</div>') : '<div class="muted small">Loading…</div>')}</div>`;
       const ins = A.insights(S, ctxFull(), { memberId: mid, events: evList(), dividends: dv });

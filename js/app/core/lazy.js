@@ -240,6 +240,6 @@ markStubs([
   if (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')) return;
   const idle = window.requestIdleCallback || (f => { return setTimeout(f, 3000); });
   window.addEventListener('load', () => {
-    setTimeout(() => { idle(() => { ['settings', 'reports', 'detail'].reduce((p, g) => { return p.then(() => { return need(g).catch(() => { }); }); }, Promise.resolve()); }); }, 4000);
+    setTimeout(() => { idle(() => { Promise.all(['detail', 'reports', 'settings'].map(g => need(g).catch(() => { }))); }); }, 1200);
   });
 }))();

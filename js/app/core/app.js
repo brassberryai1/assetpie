@@ -267,7 +267,7 @@ function saveCache() {
       if (!ok) return writeCacheLocal(light);
       // 7.163: when the large store cannot be written, the bulky part is simply not kept - it is fetched again.
       // Writing it into localStorage (as before) is what pushed this site's shared 5 MB over the edge.
-      return cacheDb('readwrite', st => st.put(JSON.parse(JSON.stringify(heavy)), 'heavy')).then(() => writeCacheLocal(light), () => writeCacheLocal(light));
+      return cacheDb('readwrite', st => st.put(heavy, 'heavy')).then(() => writeCacheLocal(light), () => writeCacheLocal(light));
     });
   }, 300);
 }
@@ -405,6 +405,15 @@ function refreshMinutes() { const v = String((typeof S !== 'undefined' && S && S
 // the installed app keeps its own 60 s cache, which is now the web default too, so phone and laptop behave the same.
 // A closed market never polls: the automatic refresh only runs while the exchange is open, so this only sets market hours.
 function quoteTtl() { const mins = refreshMinutes(); return C.isPollWindow() ? (WEB ? mins * 60000 : 60000) : 15 * 60000; } // 4.20: Settings > Behaviour > Refresh speed
+function quoteFresh(q, force, ttl) {
+  if (!q || !q.ts) return false;
+  if (force) return Date.now() - q.ts < 20000;
+  if (!C.isPollWindow()) {
+    const end = C.lastPollEnd();
+    if (end && q.ts >= end) return true;
+  }
+  return Date.now() - q.ts < (ttl != null ? ttl : quoteTtl());
+}
 function webTtl(url) {
   if (/news\.google\.com/.test(url)) return 3 * 3600000;
   if (/\/v8\/finance\/chart\/[^?]*\?range=5d&interval=5m/.test(url)) return C.isMarketOpen() ? 60000 : 10 * 60000; // 2.19.3: Home hero chart
@@ -416,10 +425,12 @@ function webTtl(url) {
   if (/getQouteSearch/.test(url)) return 24 * 3600000;
   return 0;
 }
-function yahoo(path, pri) {
+function yahoo(path, pri, hostIdx) {
   const o = pri ? { pri: true } : null;
-  return httpGet(`https://query1.finance.yahoo.com${path}`, null, o).catch(() => {
-    return httpGet(`https://query2.finance.yahoo.com${path}`, null, o);
+  const h1 = (hostIdx & 1) ? 'query2' : 'query1';
+  const h2 = (hostIdx & 1) ? 'query1' : 'query2';
+  return httpGet(`https://${h1}.finance.yahoo.com${path}`, null, o).catch(() => {
+    return httpGet(`https://${h2}.finance.yahoo.com${path}`, null, o);
   });
 }
 function pool(items, n, fn) {
